@@ -1,0 +1,13 @@
+{
+  "Id": "mika.python",
+  "Name": "Python 源文件",
+  "Version": "1.0.0",
+  "Author": "Mika",
+  "Description": "使用本地索引筛选 Python 源文件",
+  "MinimumVersion": "1.0.0",
+  "Api": 1,
+  "Permissions": ["filter"],
+  "Dependencies": [],
+  "Entry": "extension",
+  "Extension": "py"
+}

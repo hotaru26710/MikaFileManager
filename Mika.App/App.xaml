@@ -1,0 +1,44 @@
+<Application x:Class="Mika.MikaApplication" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <x:Double x:Key="MikaSizeOpacity">0.20</x:Double>
+          <SolidColorBrush x:Key="MikaCanvas" Color="#EFF4FA"/>
+          <SolidColorBrush x:Key="MikaBar" Color="#F7F9FC"/>
+          <SolidColorBrush x:Key="MikaSurface" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="MikaBrand" Color="#0067B8"/>
+          <SolidColorBrush x:Key="MikaActive" Color="#DCEBFA"/>
+          <SolidColorBrush x:Key="MikaCheck" Color="#0067B8"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="#EBA82A"/>
+          <SolidColorBrush x:Key="MikaPhoto" Color="#7452AE"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Default">
+          <x:Double x:Key="MikaSizeOpacity">0.24</x:Double>
+          <SolidColorBrush x:Key="MikaCanvas" Color="#1B2027"/>
+          <SolidColorBrush x:Key="MikaBar" Color="#20262D"/>
+          <SolidColorBrush x:Key="MikaSurface" Color="#282E36"/>
+          <SolidColorBrush x:Key="MikaBrand" Color="#7DC6FF"/>
+          <SolidColorBrush x:Key="MikaActive" Color="#274260"/>
+          <SolidColorBrush x:Key="MikaCheck" Color="#7DC6FF"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="#FFD56E"/>
+          <SolidColorBrush x:Key="MikaPhoto" Color="#C4A5FF"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <x:Double x:Key="MikaSizeOpacity">0</x:Double>
+          <SolidColorBrush x:Key="MikaCanvas" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="MikaBar" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="MikaSurface" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="MikaBrand" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="MikaActive" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="MikaCheck" Color="{ThemeResource SystemColorHighlightColor}"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="MikaPhoto" Color="{ThemeResource SystemColorWindowTextColor}"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary.MergedDictionaries>
+        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls"/>
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

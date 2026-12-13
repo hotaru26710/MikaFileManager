@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Mika.App/Mika.App.csproj" />
+  <Project Path="Mika.Core/Mika.Core.csproj" />
+  <Project Path="Mika.Tests/Mika.Tests.csproj" />
+</Solution>
