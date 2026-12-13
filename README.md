@@ -1,6 +1,16 @@
-# Mika 文件管理器
+# Mika File Manager
 
-Windows x64 非打包 WinUI 3 应用。开发环境使用 .NET 10 SDK、Windows App Runtime 1.8 x64 和 Windows 10 2004 或更高版本。
+English · [简体中文](README.zh-CN.md)
+
+Mika is a Windows file manager built with WinUI 3 and .NET 10. Open two folders side by side, compare their contents, and track copies without leaving the file list. You can search a folder immediately or build an index for searches across multiple locations.
+
+The app currently uses a Simplified Chinese interface. This guide includes the Chinese labels for the main controls.
+
+## Build and run
+
+Use a 64-bit Windows 10 version 2004 or later system with the .NET 10 SDK and Windows App Runtime 1.8 (x64). Mika runs as an unpackaged desktop app.
+
+From the repository root, run these commands in PowerShell.
 
 ```powershell
 dotnet build Mika.slnx
@@ -8,50 +18,91 @@ dotnet test Mika.Tests
 dotnet run --project Mika.App
 ```
 
-Mika.App 负责界面和 Composition 动画。Mika.Core 包含 MVVM 导航、Shell 文件打开、NTFS 读取与 SQLite 索引。Mika.Tests 使用 xUnit。
+To open a specific folder in dark mode for one session, pass the folder and `--dark` after the argument separator.
 
-输入完整路径后按回车，双击或按回车打开选中项。右上角输入文件名可筛选当前目录。点击“索引搜索”可选择范围，点击“开始 / 刷新”才会建立普通权限索引。右键该按钮可继续使用原 NTFS 搜索。刷新可退出搜索结果。
+```powershell
+dotnet run --project Mika.App -- "$env:USERPROFILE" --dark
+```
 
-NTFS 索引全盘搜索需要卷读取权限和已启用的 USN Journal。程序不会申请提权或创建日志。请以普通用户身份浏览和打开文件。卷访问失败时仍可使用目录筛选。
+## Browse and organize files
 
-首次搜索通过 MFT 枚举建立索引，之后每次搜索按 USN 同步。日志更换或游标过期会触发重建。文件名、父目录编号等元数据以明文保存在 %LOCALAPPDATA%\Mika，可能包含受限目录的名称。关闭应用后可删除对应盘符的数据库以清除缓存。
+- **Dual panes** — Select **双栏** to open a second pane. Each pane keeps its own location, navigation history, selection, and filter. The panes stack vertically when the window is narrower than 940 device-independent pixels.
+- **Quick preview** — Select a local file and press **Space**. Use the left and right arrow keys to browse nearby files and **Esc** to close the preview.
+- **Workspace** — Press **Ctrl+Shift+P** to collect references to files and folders from different tabs. The session workspace clears when you exit. Removing a reference leaves the original file in place.
+- **Folder sizes** — Right-click the **大小** column to calculate sizes on demand, or enable background calculation in settings. A leading ≈ marks an estimate. Hover over it to see counts and skipped items.
 
-当前支持 USN V2，每个文件编号记录一个名称，硬链接可能不完整。原 NTFS 搜索最多显示 200 项，普通多范围索引搜索最多显示 5000 项。尚未接入手机通信。
+### Drag and drop
 
-## 第一批功能与验收
+| Drop target | Default action | Modifier |
+| --- | --- | --- |
+| A folder or sidebar location | Move | Hold **Ctrl** to copy |
+| Empty space in another pane or a list receiving files from another app | Copy | Hold **Shift** to move |
+| An insertion line in the same folder | Reorder temporarily | Refresh to restore the default order |
 
-- [交付范围、性能、手工验收、打包和限制](docs/BATCH1.md) · [开发记录](docs/PROGRESS.md)
-- 索引搜索可组合 `ext:zip size:>1GB`、`name:config modified:today`、`type:folder size:>10GB`、`py:wj`、`regex:^test`、`fuzzy:abc`。多个范围以分号分隔。选择“显示结果”后可操作原文件。
-- 设置里启用后台文件夹统计，或右击“大小”手动计算。单击按大小排序。估算值前显示 ≈，悬停查看计数与跳过项。
-- 标签栏“…”中管理分栏、栏内标签和对比。Ctrl+Shift+T 恢复关闭的顶层标签。
-- 有传输任务时，点击右下角进度环或按 Ctrl+J 查看队列。点击复制任务可以暂停或继续。
-- 右键文件夹选择“共享此文件夹”打开共享设置。点击标题栏软件名旁的笔记本图标连接远程设备。
-- 文件列表按空格预览，左右方向键切换，Esc 退出。仅自动读取本地普通文件，不加载模型外链。
-- 搜索索引、收藏、历史、布局和队列均可能包含明文路径，保存在 %LOCALAPPDATA%\\Mika。共享账号请谨慎使用。
+When dropping onto a folder row, aim at the center to move files into it. The top and bottom edges show insertion lines.
 
-## 文件操作
+## Find files
 
-- Ctrl + 单击逐项选择，Shift + 单击选择连续范围，Ctrl+A 全选。
-- Ctrl+C 复制，Ctrl+X 剪切，Ctrl+V 粘贴到当前目录。可使用工具栏或右键菜单。
-- F2 重命名单个项目，Delete 确认删除并请求系统回收，F5 刷新。若系统提示永久删除，请核对后再决定。
-- 同一目录列表中，拖至横线可临时排序，多选按原显示顺序插入。文件夹行上下边缘用于插入，中间区域用于移入。刷新或重新进入后恢复文件夹优先、名称升序。整盘索引结果不支持手动排序。
-- 拖入文件夹或侧栏位置默认移动，按住 Ctrl 复制。跨栏或从其他程序拖到列表空白处默认复制，按住 Shift 移动。拖到其他程序时由接收方决定支持的操作。
-- 全盘搜索结果中的操作作用于原文件。操作后重新加载当前目录。
+Use the filter box to narrow the current directory. Press **Ctrl+F** to search filenames in the current folder and its subfolders on a local fixed drive. This search skips reparse points and system items, returns up to 200 matches, and works without an index.
 
-## 标签和双栏
+For repeated searches across folders, select **索引搜索**, choose one or more locations separated by semicolons, and select **开始 / 刷新** to build or refresh the index. This mode uses ordinary user permissions and displays up to 5,000 results.
 
-Ctrl+T 从当前栏新建标签，Ctrl+Tab 切换，Ctrl+W 关闭。双栏各自维护路径、历史、选择和筛选。F6 切换焦点，窗口宽度低于 940 DIP 时改为上下排列。使用目录参数和可选的 --dark 启动可限定初始目录并仅在该进程使用暗色。
+| Example query | Finds |
+| --- | --- |
+| `ext:zip size:>1GB` | ZIP archives larger than 1 GB |
+| `name:config modified:today` | Items with “config” in the name that changed today |
+| `type:folder size:>10GB` | Folders larger than 10 GB |
+| `regex:^test` | Names beginning with “test” |
+| `py:wj` | Names matching the pinyin initials “wj” |
+| `fuzzy:abc` | Approximate matches for “abc” |
 
-## 本地文件和工作区
+**File operations on search results affect the original files.** Check the full path before moving or deleting a result.
 
-- Ctrl+Shift+N 在活动栏当前目录创建单层文件夹，不覆盖已有项。
-- Ctrl+F 搜索当前文件夹及子目录的文件名。支持本地固定盘的根目录及子目录，根目录递归搜索不需要 NTFS 索引，跳过重解析点和系统项，最多显示 200 条。选择结果后可定位文件，不会自动运行文件。
-- Ctrl+Shift+P 打开工作区，加入所选项或当前目录。多个标签共享本次会话的引用，退出后清空。移除引用不会修改原文件。
+### Optional NTFS volume search
 
-## 自然语言只读查询
+Right-click **索引搜索** to use the NTFS volume index. It requires volume read access and an existing USN change journal. Mika does not request elevation or create a journal.
 
-在活动栏打开文件夹或本地固定盘根目录，按 Ctrl+Q，或在 Ctrl+F 中勾选“启用 AI 搜索”。输入「文件名包含“海岸”的 PDF」，先预览范围和条件，核对后点“确认查询”。编辑文字会清除预览和结果。范围、跳过项和数量上限与文件夹搜索相同，仅列出元数据，不能从查询执行操作。
+The first search reads the Master File Table. Later searches use the change journal to update the index. Mika rebuilds it if the journal changes or the saved position expires. This mode supports USN V2, displays up to 200 results, and records one name per file ID, so some hard links may be missing.
 
-默认仅尝试已就绪且通过样例检查的 Windows 本机语言模型，无需密钥，不下载模型。设置中也可选 DeepSeek 官方或 OpenCode Go（请核对套餐是否适用），密钥按服务商存入 Windows 凭据库。选用云端后，点击预览或在输入框按回车会将固定提示与输入文字发送给服务商，可能产生费用。不要输入敏感信息。不会附带当前目录、文件列表、结果或文件内容。普通搜索不请求模型。清除密钥需选中对应服务商，勾选移除并保存。
+### Natural-language search
 
-模型不可用或输出不合规时显示“规则模式（非 AI）”。按时间、大小、名称、类型的顺序组合条件，可省略部分条件。例如「最近7天修改的 PDF 文件」「大于10MB的图片」。MB 按 MiB 计算，名称片段使用中文双引号。支持 PDF、图片、Word、Excel、文本。
+Press **Ctrl+Q**, enter a request such as `最近7天修改的 PDF 文件` (“PDF files modified in the last seven days”), and review the proposed scope and filters before selecting **确认查询**. This read-only search returns metadata. If the local Windows language model is unavailable or produces invalid filters, Mika falls back to rule-based matching.
+
+## Transfers and sharing
+
+**Local transfers.** The progress ring appears in the lower-right corner while there are active or unresolved tasks. Click it or press **Ctrl+J** to see the speed graph and individual tasks. Click a running copy to pause it, then click again to continue. Failed copies may require a restart if no usable checkpoint exists. Windows handles move operations, so precise progress and pausing are unavailable for moves.
+
+**Folder sharing.** Right-click a folder and choose **共享此文件夹**. The panel opens with the selected path filled in. Sharing is read-only by default and requires a trusted HTTPS certificate that matches the address. Keep the panel open while sharing. Closing it stops the service.
+
+**Remote devices.** Select the laptop icon beside the app name. Enter the sharing device’s HTTPS address and one-time pairing code to browse and download files over a private network.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+| --- | --- |
+| **Ctrl+T** / **Ctrl+W** | Open or close a tab |
+| **Ctrl+Tab** / **Ctrl+Shift+T** | Switch tabs or reopen a closed tab |
+| **F6** | Switch panes |
+| **Ctrl+Shift+N** | Create a folder |
+| **Ctrl+A** | Select all items |
+| **Ctrl+C** / **Ctrl+X** / **Ctrl+V** | Copy, cut, or paste |
+| **F2** / **F5** | Rename the selected item or refresh the view |
+| **Delete** | Request deletion through Windows. Check any permanent deletion warning before confirming. |
+| **Ctrl+F** / **Ctrl+Q** | Search filenames or start a natural-language query |
+| **Ctrl+J** | Open the transfer queue when tasks are present |
+| **Ctrl+Shift+P** | Open the session workspace |
+
+## Privacy and local storage
+
+Mika stores indexes, favorites, history, layouts, and queue data under `%LOCALAPPDATA%\Mika`. These files can contain plaintext paths, including names from restricted directories. To clear a cached NTFS volume index, close Mika and remove the database for that drive.
+
+Ordinary file search does not use a language model. Natural-language search defaults to local processing. If you choose DeepSeek or OpenCode Go, previewing a query sends your text and a fixed prompt to the provider and may incur charges. Mika does not automatically include the current path, file list, results, or file contents. Avoid entering sensitive information. Provider keys are stored in Windows Credential Manager.
+
+## Project structure
+
+| Directory | Contents |
+| --- | --- |
+| [Mika.App](Mika.App/) | WinUI 3 interface, window layout, and animations |
+| [Mika.Core](Mika.Core/) | Navigation, Windows Shell integration, indexing, and transfer logic |
+| [Mika.Tests](Mika.Tests/) | xUnit tests |
+| [docs](docs/) | Design notes, manual checks, and service configuration in Chinese |
