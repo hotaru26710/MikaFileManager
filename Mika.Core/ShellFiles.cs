@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
@@ -67,22 +68,22 @@ public static partial class ShellFiles
     {
         if (paths.Length == 0 || paths.Any(p => !Path.IsPathFullyQualified(p) ||
             Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(p)) == null))
-            throw new IOException("请选择有效的文件或文件夹，不能操作磁盘根目录。");
+            throw new IOException(T("请选择有效的文件或文件夹，不能操作磁盘根目录。"));
         if (action == FileAction.Rename)
         {
             if (paths.Length != 1 || string.IsNullOrWhiteSpace(target) ||
                 target.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || target.EndsWith('.') || target.EndsWith(' '))
-                throw new IOException("请输入有效的名称，不可包含路径或以空格、句点结尾。");
+                throw new IOException(T("请输入有效的名称，不可包含路径或以空格、句点结尾。"));
         }
         if (action is FileAction.Copy or FileAction.Move)
         {
-            if (!Directory.Exists(target)) throw new DirectoryNotFoundException("目标文件夹不可用。");
+            if (!Directory.Exists(target)) throw new DirectoryNotFoundException(T("目标文件夹不可用。"));
             foreach (var path in paths)
             {
                 var relative = Path.GetRelativePath(path, target);
                 if (relative == "." || (!Path.IsPathRooted(relative) && relative != ".." &&
                     !relative.StartsWith(@"..\", StringComparison.Ordinal)))
-                    throw new IOException("不能将文件夹放入自身或其子目录。");
+                    throw new IOException(T("不能将文件夹放入自身或其子目录。"));
             }
         }
     }
@@ -123,14 +124,14 @@ public static partial class ShellFiles
             }
             // The destination is the only queued shell item if every source was already there.
             if (action == FileAction.Move && items.Count == 1)
-                throw new IOException("所选项目已在此文件夹中，未移动。请粘贴到其他文件夹。");
+                throw new IOException(T("所选项目已在此文件夹中，未移动。请粘贴到其他文件夹。"));
             op.PerformOperations();
             op.GetAnyOperationsAborted(out bool aborted);
-            if (aborted) throw new OperationCanceledException("操作已取消或部分项目未完成。");
+            if (aborted) throw new OperationCanceledException(T("操作已取消或部分项目未完成。"));
         }
         catch (COMException ex) when (ex.HResult == unchecked((int)0x80270000)) // COPYENGINE_E_USER_CANCELLED
         {
-            throw new OperationCanceledException("操作已取消，请核对已完成的项目。", ex);
+            throw new OperationCanceledException(T("操作已取消，请核对已完成的项目。"), ex);
         }
         finally
         {

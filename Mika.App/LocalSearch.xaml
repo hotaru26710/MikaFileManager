@@ -8,25 +8,25 @@
    <Grid ColumnSpacing="8">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment="Center" Spacing="4">
-     <TextBlock Text="搜索" FontSize="22" FontWeight="SemiBold"/>
+     <TextBlock Text="{local:Tr Key='搜索'}" FontSize="22" FontWeight="SemiBold"/>
      <TextBlock x:Name="ScopeLabel" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
     </StackPanel>
-    <Button x:Name="CancelButton" Grid.Column="1" VerticalAlignment="Top" Click="CloseSearch" AutomationProperties.Name="返回" ToolTipService.ToolTip="返回 (Esc)" Style="{StaticResource SubtleButtonStyle}"><FontIcon Glyph="&#xE72B;" FontSize="16"/></Button>
+    <Button x:Name="CancelButton" Grid.Column="1" VerticalAlignment="Top" Click="CloseSearch" AutomationProperties.Name="{local:Tr Key='返回'}" ToolTipService.ToolTip="{local:Tr Key='返回 (Esc)'}" Style="{StaticResource SubtleButtonStyle}"><FontIcon Glyph="&#xE72B;" FontSize="16"/></Button>
    </Grid>
    <Border BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Background="{ThemeResource MikaBar}">
     <Grid ColumnSpacing="6" Padding="10,6">
      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <FontIcon Glyph="&#xE721;" Foreground="{ThemeResource MikaBrand}" FontSize="17"/>
-     <TextBox Grid.Column="1" x:Name="Query" BorderThickness="0" Background="Transparent" TextChanging="ResetResults" KeyDown="QueryKey" AutomationProperties.Name="关键词"/>
+     <TextBox Grid.Column="1" x:Name="Query" BorderThickness="0" Background="Transparent" TextChanging="ResetResults" KeyDown="QueryKey" AutomationProperties.Name="{local:Tr Key='关键词'}"/>
      <ProgressBar x:Name="SearchProgressBar" Grid.ColumnSpan="3" VerticalAlignment="Bottom"
                   Height="3" Margin="0,0,0,-5" Visibility="Collapsed" IsHitTestVisible="False"
-                  Foreground="{ThemeResource MikaBrand}" AutomationProperties.Name="正在搜索"/>
-     <Button x:Name="Run" Grid.Column="2" Click="RunSearch" Content="搜索" CornerRadius="6" Style="{StaticResource AccentButtonStyle}"/>
+                  Foreground="{ThemeResource MikaBrand}" AutomationProperties.Name="{local:Tr Key='正在搜索'}"/>
+     <Button x:Name="Run" Grid.Column="2" Click="RunSearch" Content="{local:Tr Key='搜索'}" CornerRadius="6" Style="{StaticResource AccentButtonStyle}"/>
     </Grid>
    </Border>
    <Grid ColumnSpacing="16">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <CheckBox x:Name="Natural" Content="自然语言查找" Click="ChangeMode"/>
+    <CheckBox x:Name="Natural" Content="{local:Tr Key='自然语言查找'}" Click="ChangeMode"/>
     <TextBlock Grid.Column="1" VerticalAlignment="Center" x:Name="Privacy" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" FontSize="12"/>
    </Grid>
    <TextBlock x:Name="ScanPath" Visibility="Collapsed" TextTrimming="CharacterEllipsis"
@@ -35,7 +35,7 @@
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock x:Name="Summary" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
     <ComboBox Grid.Column="1" x:Name="Types" MinWidth="116" MaxWidth="180" Visibility="Collapsed"
-     AutomationProperties.Name="筛选结果类型" ToolTipService.ToolTip="筛选结果类型" SelectionChanged="FilterResults"/>
+     AutomationProperties.Name="{local:Tr Key='筛选结果类型'}" ToolTipService.ToolTip="{local:Tr Key='筛选结果类型'}" SelectionChanged="FilterResults"/>
    </Grid>
   </StackPanel>
   <ListView Grid.Row="1" x:Name="Matches" IsItemClickEnabled="True" ItemClick="SelectResult" SelectionMode="None" Background="{ThemeResource MikaSurface}" CornerRadius="10" Padding="6" Visibility="Collapsed">

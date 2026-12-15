@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using Microsoft.Win32.SafeHandles;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -30,7 +31,7 @@ public sealed class PathEdit
 
     static SafeFileHandle Open(string path, bool rename)
     {
-        if (TreeScan.Unsafe(File.GetAttributes(path))) throw new IOException($"不能撤销链接或云占位符操作：{path}");
+        if (TreeScan.Unsafe(File.GetAttributes(path))) throw new IOException(F("不能撤销链接或云占位符操作：{0}", path));
         const uint deleteAccess = 0x10000, backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
         var handle = CreateFileW(path, rename ? deleteAccess : 0, FileShare.ReadWrite | FileShare.Delete, 0,
             FileMode.Open, backupSemantics | openReparsePoint, 0);
@@ -101,8 +102,8 @@ public sealed class PathEdit
         var matches = new List<Entry>();
         foreach (var item in changes)
         {
-            if (Path.Exists(item.Before)) throw new IOException($"目标已存在：{item.Before}");
-            if (Parent(item.Before) != item.FromParent) throw new IOException("原目录已被替换。");
+            if (Path.Exists(item.Before)) throw new IOException(F("目标已存在：{0}", item.Before));
+            if (Parent(item.Before) != item.FromParent) throw new IOException(T("原目录已被替换。"));
             Entry? match = null;
             foreach (var row in byPath[item.Before])
             {
@@ -114,7 +115,7 @@ public sealed class PathEdit
                 catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
                 { continue; } // A different deletion of the same name may have expired.
             }
-            if (match == null) throw new IOException($"未在回收站中找到原项目：{item.Before}");
+            if (match == null) throw new IOException(F("未在回收站中找到原项目：{0}", item.Before));
             matches.Add(match);
         }
         return matches.ToArray();
@@ -122,7 +123,7 @@ public sealed class PathEdit
 
     public void Replay(bool redo)
     {
-        if (IsDeletion) throw new InvalidOperationException("请使用回收站还原。");
+        if (IsDeletion) throw new InvalidOperationException(T("请使用回收站还原。"));
         var handles = new List<(SafeFileHandle File, string Target)>();
         int completed = 0;
         try
@@ -131,13 +132,13 @@ public sealed class PathEdit
             {
                 var source = redo ? item.Before : item.After;
                 var target = redo ? item.After : item.Before;
-                if (Path.Exists(target)) throw new IOException($"目标已存在：{target}");
+                if (Path.Exists(target)) throw new IOException(F("目标已存在：{0}", target));
                 if (Parent(item.Before) != item.FromParent || Parent(item.After) != item.ToParent)
-                    throw new IOException("所在文件夹已被替换。");
+                    throw new IOException(T("所在文件夹已被替换。"));
                 var handle = Open(source, true);
                 handles.Add((handle, target));
                 var info = FolderUsage.Inspect(handle);
-                if (info.Id != item.Id || info.Links > 1) throw new IOException($"原项目已被替换或链接：{source}");
+                if (info.Id != item.Id || info.Links > 1) throw new IOException(F("原项目已被替换或链接：{0}", source));
             }
             foreach (var (file, target) in handles)
             {
@@ -154,7 +155,7 @@ public sealed class PathEdit
         }
         catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
         {
-            throw new IOException($"已处理 {completed} / {Count} 项。{ex.Message}", ex);
+            throw new IOException(F("已处理 {0} / {1} 项。{2}", completed, Count, ex.Message), ex);
         }
         finally { foreach (var (file, _) in handles) file.Dispose(); }
     }

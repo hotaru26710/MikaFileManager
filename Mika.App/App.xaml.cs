@@ -28,6 +28,7 @@ public partial class MikaApplication : Application
     }
     public MikaApplication()
     {
+        Mika.Core.UiText.Initialize(Windows.System.UserProfile.GlobalizationPreferences.Languages);
         InitializeComponent();
     }
 

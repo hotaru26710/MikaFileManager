@@ -34,7 +34,7 @@ public sealed partial class BrowserPane
             Drives.Children.Clear();
             foreach (var root in roots) Add(Drives, root, root);
         }
-        VolumeCount.Text = $"{roots.Length} 个驱动器";
+        VolumeCount.Text = F("{0} 个驱动器", roots.Length);
         var existing = VolumeGrid.Children.OfType<Button>().ToArray();
         if (roots.SequenceEqual(existing.Select(card => ((VolumeInfo)card.Content).Root)))
         {
@@ -44,7 +44,7 @@ public sealed partial class BrowserPane
         VolumeGrid.Children.Clear();
         foreach (string root in roots)
         {
-            var volume = new VolumeInfo(root, "驱动器", 0, 0, "正在读取容量…");
+            var volume = new VolumeInfo(root, T("驱动器"), 0, 0, T("正在读取容量…"));
             var card = new Button
             {
                 Content = volume, ContentTemplate = (DataTemplate)Root.Resources["VolumeTemplate"],
@@ -54,7 +54,7 @@ public sealed partial class BrowserPane
             };
             card.Click += async (_, _) => await Model.Navigate(root);
             var menu = Motion.Menu();
-            var details = new MenuFlyoutItem { Text = "驱动器详情", Icon = new FontIcon { Glyph = "\uE9D2" } };
+            var details = new MenuFlyoutItem { Text = T("驱动器详情"), Icon = new FontIcon { Glyph = "\uE9D2" } };
             details.Click += async (_, _) => await ShowVolumeDetails(card);
             menu.Items.Add(details);
             card.ContextFlyout = menu;

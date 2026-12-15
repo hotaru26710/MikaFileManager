@@ -13,23 +13,23 @@ public sealed partial class MainWindow
         {
             var left = session.Left.Model.Current;
             var right = session.Right!.Model.Current;
-            if (!Path.IsPathFullyQualified(left) || !Path.IsPathFullyQualified(right)) throw new IOException("请先在两栏中打开要比较的文件夹。");
+            if (!Path.IsPathFullyQualified(left) || !Path.IsPathFullyQualified(right)) throw new IOException(T("请先在两栏中打开要比较的文件夹。"));
             var options = new StackPanel { Spacing = 6 };
-            var hash = new CheckBox { Content = "使用 SHA-256 比较同大小文件" };
-            var direction = new ComboBox { ItemsSource = new[] { "左 → 右", "右 → 左" }, SelectedIndex = 0 };
-            var filter = new ComboBox { ItemsSource = new[] { "全部", "仅左侧", "仅右侧", "大小不同", "时间不同", "内容不同", "类型冲突" }, SelectedIndex = 0 };
-            var summary = new TextBlock { Text = $"左：{left}\n右：{right}", TextWrapping = TextWrapping.Wrap };
+            var hash = new CheckBox { Content = T("使用 SHA-256 比较同大小文件") };
+            var direction = new ComboBox { ItemsSource = new[] { T("左 → 右"), T("右 → 左") }, SelectedIndex = 0 };
+            var filter = new ComboBox { ItemsSource = new[] { T("全部"), T("仅左侧"), T("仅右侧"), T("大小不同"), T("时间不同"), T("内容不同"), T("类型冲突") }, SelectedIndex = 0 };
+            var summary = new TextBlock { Text = $"{T("左")}: {left}\n{T("右")}: {right}", TextWrapping = TextWrapping.Wrap };
             var rows = new ListView { Height = 240, SelectionMode = ListViewSelectionMode.Multiple };
-            var start = new Button { Content = "递归对比" };
+            var start = new Button { Content = T("递归对比") };
             var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             foreach (var child in new FrameworkElement[] { start, direction, filter }) controls.Children.Add(child);
             foreach (var child in new FrameworkElement[] { summary, hash, controls, rows }) options.Children.Add(child);
-            var dialog = new ContentDialog { Title = "目录对比 · 前两栏", XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Content = options, PrimaryButtonText = "查看复制计划", CloseButtonText = "关闭", IsPrimaryButtonEnabled = false };
+            var dialog = new ContentDialog { Title = T("目录对比 · 前两栏"), XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
+                Content = options, PrimaryButtonText = T("查看复制计划"), CloseButtonText = T("关闭"), IsPrimaryButtonEnabled = false };
             using var cancel = new CancellationTokenSource();
             var token = cancel.Token;
             Difference[] differences = [];
-            void Filter() => rows.ItemsSource = differences.Where(d => filter.SelectedIndex == 0 || d.Reason == (string)filter.SelectedItem).ToArray();
+            void Filter() => rows.ItemsSource = differences.Where(d => filter.SelectedIndex == 0 || T(d.Reason) == (string)filter.SelectedItem).ToArray();
             filter.SelectionChanged += (_, _) => Filter();
             rows.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = rows.SelectedItems.Count > 0;
             start.Click += async (_, _) =>
@@ -37,7 +37,7 @@ public sealed partial class MainWindow
                 start.IsEnabled = hash.IsEnabled = false;
                 differences = [];
                 Filter();
-                start.Content = "计算中…";
+                start.Content = T("计算中…");
                 try
                 {
                     bool verify = hash.IsChecked == true;
@@ -45,11 +45,11 @@ public sealed partial class MainWindow
                     if (!token.IsCancellationRequested)
                     {
                         Filter();
-                        summary.Text = $"左：{left}\n右：{right}\n{differences.Length} 项差异";
+                        summary.Text = $"{T("左")}: {left}\n{T("右")}: {right}\n{F("{0} 项差异", differences.Length)}";
                     }
                 }
                 catch (Exception ex) { if (!token.IsCancellationRequested) summary.Text = ex.Message; }
-                finally { start.IsEnabled = hash.IsEnabled = true; start.Content = "递归对比"; }
+                finally { start.IsEnabled = hash.IsEnabled = true; start.Content = T("递归对比"); }
             };
             var answer = await dialog.ShowAsync();
             cancel.Cancel();
@@ -58,12 +58,12 @@ public sealed partial class MainWindow
             var destination = reverse ? left : right;
             var plan = rows.SelectedItems.Cast<Difference>().Select(d =>
             {
-                var source = (reverse ? d.Right : d.Left) ?? throw new IOException("所选方向缺少源文件，请调整选择");
-                if (d.Reason == "类型冲突" || Directory.Exists(source)) throw new IOException("请选择文件行，类型冲突请手动处理");
+                var source = (reverse ? d.Right : d.Left) ?? throw new IOException(T("所选方向缺少源文件，请调整选择"));
+                if (d.Reason == "类型冲突" || Directory.Exists(source)) throw new IOException(T("请选择文件行，类型冲突请手动处理"));
                 return new TransferSpec(source, Path.GetDirectoryName(Path.Combine(destination, d.Relative))!, false, Conflict.Replace, true, 0);
             }).ToArray();
             var confirm = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Title = $"复制 {plan.Length} 个文件并覆盖同名文件？", PrimaryButtonText = "确认复制", CloseButtonText = "取消",
+                Title = F("复制 {0} 个文件并覆盖同名文件？", plan.Length), PrimaryButtonText = T("确认复制"), CloseButtonText = T("取消"),
                 DefaultButton = ContentDialogButton.Close, Content = new ListView { Height = 280,
                     ItemsSource = plan.Select(p => $"{p.Source} → {p.Destination}").ToArray() } };
             if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;

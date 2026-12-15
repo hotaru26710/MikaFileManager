@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -124,7 +125,7 @@ public static class SystemMenu
     {
         if (paths.Length == 0 || paths.Any(p => !Path.IsPathFullyQualified(p) ||
             Path.GetDirectoryName(p) == null || Path.GetDirectoryName(p) != Path.GetDirectoryName(paths[0])))
-            throw new IOException("系统菜单需要同一文件夹中的项目。");
+            throw new IOException(T("系统菜单需要同一文件夹中的项目。"));
         var ids = new nint[paths.Length];
         var children = new nint[paths.Length];
         IShellFolder? parent = null;
@@ -144,7 +145,7 @@ public static class SystemMenu
             int count = context.QueryContextMenu(menu, 0, 1, 0x7fff, extended ? 0x100u : 0);
             Marshal.ThrowExceptionForHR(count);
             if (!show) return count;
-            if (count == 0) throw new IOException("此选择没有系统菜单命令。");
+            if (count == 0) throw new IOException(T("此选择没有系统菜单命令。"));
             int selected;
             if (track != null) selected = track(menu, context);
             else
@@ -187,7 +188,7 @@ public static class SystemMenu
             }
             return DefSubclassProc(hwnd, msg, wp, lp);
         };
-        if (!SetWindowSubclass(owner, proc, 1, 0)) throw new IOException("无法连接系统菜单与当前窗口。");
+        if (!SetWindowSubclass(owner, proc, 1, 0)) throw new IOException(T("无法连接系统菜单与当前窗口。"));
         try { return TrackPopupMenuEx(menu, 0x102, point.X, point.Y, owner, 0); }
         finally { RemoveWindowSubclass(owner, proc, 1); }
     }

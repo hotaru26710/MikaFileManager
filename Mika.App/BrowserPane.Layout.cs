@@ -32,7 +32,7 @@ public sealed partial class BrowserPane
         else for (var part = new DirectoryInfo(Model.Current); part != null; part = part.Parent)
             segments.Add(part.FullName);
         segments.Reverse();
-        Crumbs.ItemsSource = segments.Select((path, i) => i == 0 ? path : Path.GetFileName(path)).ToArray();
+        Crumbs.ItemsSource = segments.Select((path, i) => i == 0 ? T(path) : Path.GetFileName(path)).ToArray();
         var selected = CurrentPlaceButton();
         foreach (var button in Drives.Children.Concat(Places.Children).Concat(PinnedPlaces.Children).OfType<Button>())
             UpdatePlace(button, selected);
@@ -63,7 +63,7 @@ public sealed partial class BrowserPane
         for (int i = 0; i < Math.Min(25, paths.Length); i++)
         {
             int index = i;
-            var item = new MenuFlyoutItem { Text = paths[i] };
+            var item = new MenuFlyoutItem { Text = T(paths[i]) };
             ToolTipService.SetToolTip(item, paths[i]);
             item.Click += async (_, _) => await Model.JumpHistory(previous, index, paths[index]);
             menu.Items.Add(item);
@@ -167,14 +167,14 @@ public sealed partial class BrowserPane
     {
         var menu = Motion.Menu();
         AddViewChoices(menu);
-        var sort = new MenuFlyoutItem { Text = "按大小排序" };
+        var sort = new MenuFlyoutItem { Text = T("按大小排序") };
         sort.Click += async (_, _) => await Model.SortAsync("Size");
-        var refresh = new MenuFlyoutItem { Text = "重新统计文件夹大小", IsEnabled = Model.Idle && !Model.Searching };
+        var refresh = new MenuFlyoutItem { Text = T("重新统计文件夹大小"), IsEnabled = Model.Idle && !Model.Searching };
         refresh.Click += (_, _) => ResetUsage(true);
         menu.Items.Add(sort);
         if (Model.InBin)
         {
-            var deleted = new MenuFlyoutItem { Text = "按删除时间排序" };
+            var deleted = new MenuFlyoutItem { Text = T("按删除时间排序") };
             deleted.Click += async (_, _) => await Model.SortAsync("Deleted");
             menu.Items.Add(deleted);
         }
@@ -183,14 +183,14 @@ public sealed partial class BrowserPane
     }
 
     void UpdateStatus() =>
-        StatusLabel.Text = Model.Status == Model.Error ? $"{Model.Entries.Length:N0} 个项目" : Model.Status;
+        StatusLabel.Text = Model.Status == Model.Error ? F("{0:N0} 个项目", Model.Entries.Length) : Model.Status;
 
     void UpdateState()
     {
         UpdateStatus();
         var disk = Path.GetPathRoot(Model.Current)?.TrimEnd('\\') ?? "";
-        DiskSearch.Content = (Model.Searching ? Model.ResultScope : "当前目录") + " ▾";
-        ToolTipService.SetToolTip(DiskSearch, Model.Searching ? Model.ResultLocations : "搜索范围与筛选条件");
+        DiskSearch.Content = (Model.Searching ? Model.ResultScope : T("当前目录")) + " ▾";
+        ToolTipService.SetToolTip(DiskSearch, Model.Searching ? Model.ResultLocations : T("搜索范围与筛选条件"));
         ShowConditions();
         DiskSearch.IsEnabled = Model.Idle && disk.Length > 0;
         Back.IsEnabled = Model.Idle && Model.CanBack;
@@ -203,15 +203,15 @@ public sealed partial class BrowserPane
         // keyboard focus to another pane. Block input without detaching focus.
         Files.IsHitTestVisible = More.IsEnabled = Model.Idle;
         Empty.Visibility = Show(Model.Idle && Model.Entries.Length == 0);
-        EmptyLabel.Text = Model.Filter.Length == 0 && !Model.HasConditions ? (Model.InBin ? "回收站为空" : "此文件夹为空") : "没有匹配项";
+        EmptyLabel.Text = Model.Filter.Length == 0 && !Model.HasConditions ? (Model.InBin ? T("回收站为空") : T("此文件夹为空")) : T("没有匹配项");
         Clear.Visibility = Show(Model.Filter.Length > 0 || Model.HasConditions);
         Results.Visibility = Show(Model.Searching);
-        ResultsTitle.Text = $"操作将作用于原文件 · {Model.ResultLocations}";
+        ResultsTitle.Text = F("操作将作用于原文件 · {0}", Model.ResultLocations);
         string Arrow(string column) => Model.SortColumn != column ? "" : Model.Descending ? "  ↓" : "  ↑";
-        NameTitle.Text = "名称" + Arrow("Name");
-        DateTitle.Text = Model.Searching ? "所在路径" + Arrow("Location") : "修改时间" + Arrow("Date");
-        KindTitle.Text = "文件类型" + Arrow("Kind");
-        SizeTitle.Text = "大小" + Arrow("Size");
+        NameTitle.Text = T("名称") + Arrow("Name");
+        DateTitle.Text = Model.Searching ? T("所在路径") + Arrow("Location") : T("修改时间") + Arrow("Date");
+        KindTitle.Text = T("文件类型") + Arrow("Kind");
+        SizeTitle.Text = T("大小") + Arrow("Size");
         SetColumns(Header);
     }
 

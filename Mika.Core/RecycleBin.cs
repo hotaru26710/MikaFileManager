@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using System.Runtime.InteropServices;
 
 namespace Mika.Core;
@@ -41,7 +42,7 @@ public static partial class ShellFiles
                 string name = item.ExtendedProperty("System.FileName");
                 string parent = item.ExtendedProperty("System.Recycle.DeletedFrom");
                 if (Path.Combine(parent, name) != row.OriginalPath || name != Path.GetFileName(name))
-                    throw new IOException("回收站内容已变化，请刷新");
+                    throw new IOException(T("回收站内容已变化，请刷新"));
                 var target = destination ?? parent;
                 if (destination == null) Directory.CreateDirectory(target);
                 var iid = typeof(IShellItem).GUID;
@@ -56,10 +57,10 @@ public static partial class ShellFiles
                 finally { Marshal.FreeCoTaskMem(pidl); }
                 if (pending.Count == 0) break;
             }
-            if (pending.Count != 0) throw new IOException("项目已不在回收站");
+            if (pending.Count != 0) throw new IOException(T("项目已不在回收站"));
             op.PerformOperations();
             op.GetAnyOperationsAborted(out bool aborted);
-            if (aborted || rows.Any(e => Path.Exists(e.Path))) throw new IOException("部分项目未能恢复");
+            if (aborted || rows.Any(e => Path.Exists(e.Path))) throw new IOException(T("部分项目未能恢复"));
             return true;
         }
         finally { Marshal.ReleaseComObject(op); }

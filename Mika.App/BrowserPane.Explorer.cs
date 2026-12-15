@@ -38,18 +38,18 @@ public sealed partial class BrowserPane
         {
             e.Handled = true;
             var menu = Motion.Menu();
-            var open = new MenuFlyoutItem { Text = "在新标签页中打开" };
+            var open = new MenuFlyoutItem { Text = T("在新标签页中打开") };
             open.Click += (_, _) => FolderTabRequested?.Invoke(path);
             menu.Items.Add(open);
             if (path is not (Browser.Computer or Browser.Bin))
             {
                 if (button.Parent == PinnedPlaces)
                 {
-                    var unpin = new MenuFlyoutItem { Text = "从快速访问取消固定" };
+                    var unpin = new MenuFlyoutItem { Text = T("从快速访问取消固定") };
                     unpin.Click += (_, _) => TogglePinRequested?.Invoke(path);
                     menu.Items.Add(unpin);
                 }
-                var properties = new MenuFlyoutItem { Text = "属性" };
+                var properties = new MenuFlyoutItem { Text = T("属性") };
                 properties.Click += (_, _) => Properties(path);
                 menu.Items.Add(properties);
             }
@@ -106,7 +106,7 @@ public sealed partial class BrowserPane
     void Properties(string path)
     {
         if (!SHObjectProperties(ownerHandle, 2, path, null))
-            Model.Error = "无法显示此项目的系统属性。";
+            Model.Error = T("无法显示此项目的系统属性。");
     }
 
     void CopyPaths()
@@ -114,7 +114,7 @@ public sealed partial class BrowserPane
         var package = new DataPackage();
         package.SetText(string.Join(Environment.NewLine, Files.SelectedItems.Cast<Entry>().Select(e => $"\"{e.Path}\"")));
         Clipboard.SetContent(package);
-        Model.Status = $"已复制 {Files.SelectedItems.Count} 个路径";
+        Model.Status = F("已复制 {0} 个路径", Files.SelectedItems.Count);
     }
 
     void InvertSelection()
@@ -168,7 +168,7 @@ public sealed partial class BrowserPane
         try
         {
             var target = await Task.Run(() => ShellLink.Target(shortcut));
-            if (target == null) throw new IOException("此快捷方式没有文件系统目标。");
+            if (target == null) throw new IOException(T("此快捷方式没有文件系统目标。"));
             await Locate(new Entry(target, Path.GetDirectoryName(target) == null, ""));
         }
         catch (Exception ex) { Model.Error = ex.Message; }
@@ -207,56 +207,56 @@ public sealed partial class BrowserPane
         if (rows.Length == 1)
         {
             var row = rows[0];
-            Item("打开", () => _ = Model.Open(row), "Enter");
+            Item(T("打开"), () => _ = Model.Open(row), "Enter");
             if (row.Folder)
             {
-                Item("在新标签页中打开", () => FolderTabRequested?.Invoke(row.Path));
-                Item("在新窗口中打开", () => MikaApplication.OpenWindow(row.Path));
+                Item(T("在新标签页中打开"), () => FolderTabRequested?.Invoke(row.Path));
+                Item(T("在新窗口中打开"), () => MikaApplication.OpenWindow(row.Path));
             }
-            else Item("打开方式…", () =>
+            else Item(T("打开方式…"), () =>
             {
                 var info = new OpenAs { File = row.Path, Flags = 5 };
                 int hr = SHOpenWithDialog(ownerHandle, ref info);
                 if (hr != unchecked((int)0x800704C7)) Marshal.ThrowExceptionForHR(hr);
             });
             if (row.Path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
-                Item("打开目标所在位置", () => _ = LocateTarget(row.Path));
+                Item(T("打开目标所在位置"), () => _ = LocateTarget(row.Path));
             else
-                Item("创建快捷方式…", () => _ = CreateOutput("创建快捷方式", row.Name + " - 快捷方式.lnk",
+                Item(T("创建快捷方式…"), () => _ = CreateOutput(T("创建快捷方式"), row.Name + " - " + T("快捷方式") + ".lnk",
                     (name, _) => Task.FromResult(ShellLink.Create(row, name)), row.Location));
-            if (Model.Searching) Item("打开所在文件夹", () => _ = Locate(row with { Folder = false }));
+            if (Model.Searching) Item(T("打开所在文件夹"), () => _ = Locate(row with { Folder = false }));
             if (!row.Folder && row.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-                Item("解压到新文件夹…", () => _ = CreateOutput("解压到新文件夹", Path.GetFileNameWithoutExtension(row.Name),
+                Item(T("解压到新文件夹…"), () => _ = CreateOutput(T("解压到新文件夹"), Path.GetFileNameWithoutExtension(row.Name),
                     (name, token) => ExplorerFiles.ExtractAsync(row.Path, name, token), row.Location, true));
         }
         string? pin = rows.Length == 0 && !Model.Searching ? folder :
             rows.Length == 1 && rows[0].Folder ? rows[0].Path : null;
         if (pin != null && Path.IsPathFullyQualified(pin) && !Places.Children.OfType<Button>().Any(b =>
             pin.Equals((string)b.Tag, StringComparison.OrdinalIgnoreCase)))
-            Item(IsPinned(pin) ? "从快速访问取消固定" : "固定到快速访问", () => TogglePinRequested?.Invoke(pin));
+            Item(IsPinned(pin) ? T("从快速访问取消固定") : T("固定到快速访问"), () => TogglePinRequested?.Invoke(pin));
         if (rows.Length == 0 && !Model.Searching)
         {
-            Item("新建文件夹", () => NewFolder(this, new RoutedEventArgs()), "Ctrl+Shift+N");
-            Item("新建文本文档…", () => _ = CreateOutput("新建文本文档", "新建文本文档.txt",
+            Item(T("新建文件夹"), () => NewFolder(this, new RoutedEventArgs()), "Ctrl+Shift+N");
+            Item(T("新建文本文档…"), () => _ = CreateOutput(T("新建文本文档"), T("新建文本文档") + ".txt",
                 (name, _) => Task.FromResult(ExplorerFiles.CreateText(folder, name)), folder));
-            Item("在此处打开 PowerShell", () => Process.Start(new ProcessStartInfo(
+            Item(T("在此处打开 PowerShell"), () => Process.Start(new ProcessStartInfo(
                 Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
                 { WorkingDirectory = folder, UseShellExecute = true }));
             menu.Items.Add(HiddenChoice());
         }
         if (rows.Length > 0)
         {
-            var transfer = new MenuFlyoutSubItem { Text = "复制或移动到" };
-            Item("复制到文件夹…", () => _ = TransferToFolder(rows, false), group: transfer);
-            Item("移动到文件夹…", () => _ = TransferToFolder(rows, true), group: transfer);
+            var transfer = new MenuFlyoutSubItem { Text = T("复制或移动到") };
+            Item(T("复制到文件夹…"), () => _ = TransferToFolder(rows, false), group: transfer);
+            Item(T("移动到文件夹…"), () => _ = TransferToFolder(rows, true), group: transfer);
             menu.Items.Add(transfer);
         }
         if (rows.Length > 0 && !Model.Searching)
-            Item("压缩为 ZIP…", () => _ = CreateOutput("压缩为 ZIP",
-                (rows.Length == 1 ? rows[0].Name : "压缩文件") + ".zip",
+            Item(T("压缩为 ZIP…"), () => _ = CreateOutput(T("压缩为 ZIP"),
+                (rows.Length == 1 ? rows[0].Name : T("压缩包")) + ".zip",
                 (name, token) => ExplorerFiles.CompressAsync(folder, name, rows, token), folder, true));
         if (rows.Length > 0 && rows.All(row => row.Location == rows[0].Location))
-            Item("显示系统菜单", () =>
+            Item(T("显示系统菜单"), () =>
             {
                 if (!menu.IsOpen)
                 {
@@ -265,15 +265,15 @@ public sealed partial class BrowserPane
                 }
                 menu.Closed += (_, _) => ShowSystemMenu(rows, false);
                 menu.Hide();
-            }, "Shift+右键");
-        if (PendingEdit(false) is { } undo) Item("撤销" + undo.Label, () => _ = ReplayEdit(false), "Ctrl+Z");
-        if (PendingEdit(true) is { } redo) Item("重做" + redo.Label, () => _ = ReplayEdit(true), "Ctrl+Y");
-        var selection = new MenuFlyoutSubItem { Text = "选择" };
-        Item("全选", Files.SelectAll, "Ctrl+A", selection);
-        Item("反向选择", InvertSelection, "Ctrl+I", selection);
-        Item("取消选择", () => Files.SelectedItems.Clear(), group: selection);
+            }, T("Shift+右键"));
+        if (PendingEdit(false) is { } undo) Item(T("撤销") + " · " + undo.Label, () => _ = ReplayEdit(false), "Ctrl+Z");
+        if (PendingEdit(true) is { } redo) Item(T("重做") + " · " + redo.Label, () => _ = ReplayEdit(true), "Ctrl+Y");
+        var selection = new MenuFlyoutSubItem { Text = T("选择") };
+        Item(T("全选"), Files.SelectAll, "Ctrl+A", selection);
+        Item(T("反向选择"), InvertSelection, "Ctrl+I", selection);
+        Item(T("取消选择"), () => Files.SelectedItems.Clear(), group: selection);
         menu.Items.Add(selection);
-        if (rows.Length <= 1) Item("属性", () => Properties(rows.FirstOrDefault()?.Path ?? folder), "Alt+Enter");
+        if (rows.Length <= 1) Item(T("属性"), () => Properties(rows.FirstOrDefault()?.Path ?? folder), "Alt+Enter");
         menu.Items.Add(new MenuFlyoutSeparator());
     }
 
@@ -283,7 +283,7 @@ public sealed partial class BrowserPane
     {
         if (archiveRequest == null) return;
         CancelZip.IsEnabled = false;
-        Model.Status = "正在取消并清理临时文件…";
+        Model.Status = T("正在取消并清理临时文件…");
         archiveRequest.Cancel();
     }
 
@@ -299,9 +299,9 @@ public sealed partial class BrowserPane
                 input.Focus(FocusState.Keyboard);
                 input.Select(0, Path.GetFileNameWithoutExtension(suggestion).Length);
             };
-            if (!await Confirm(title, input, "确定")) return;
+            if (!await Confirm(title, input, T("确定"))) return;
             var name = input.Text;
-            if (string.IsNullOrWhiteSpace(name)) throw new IOException("请输入名称。");
+            if (string.IsNullOrWhiteSpace(name)) throw new IOException(T("请输入名称。"));
             string path = "";
             using var request = new CancellationTokenSource();
             bool cancelled = false;
@@ -325,7 +325,7 @@ public sealed partial class BrowserPane
                 archiveRequest = null;
                 CancelZip.Visibility = Visibility.Collapsed;
             }
-            if (cancelled) { Model.Status = "操作已取消"; return; }
+            if (cancelled) { Model.Status = T("操作已取消"); return; }
             if (Model.Current != folder) await Model.Navigate(folder);
             SelectPath(path);
         }

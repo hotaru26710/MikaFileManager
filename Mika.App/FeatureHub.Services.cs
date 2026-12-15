@@ -14,39 +14,39 @@ internal sealed partial class FeatureHub
         using var stop = broadcast = new();
         try { await PeerDiscovery.Advertise(IPAddress.Parse(uri.Host),uri.Port,stop.Token); }
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
-        catch (Exception e) { status.Text = "发现广播失败 " + e.Message; }
+        catch (Exception e) { status.Text = T("发现广播失败") + " " + e.Message; }
         finally { if (broadcast == stop) broadcast = null; }
     }
     RemoteClient? remote;
     string remoteAddress = "";
     void Devices()
     {
-        var url = Input("HTTPS 地址 · 使用可信证书",remoteAddress);
-        var local = Input("发现使用的本机私网 IPv4");
-        ButtonFor("监听局域网发现广播 · 5 秒，不自动授权",async ct =>
+        var url = Input(T("HTTPS 地址 · 使用可信证书"),remoteAddress);
+        var local = Input(T("发现使用的本机私网 IPv4"));
+        ButtonFor(T("监听局域网发现广播 · 5 秒，不自动授权"),async ct =>
         {
             rows.Children.Clear();
             var peers = await PeerDiscovery.Listen(IPAddress.Parse(local.Text),ct);
-            Line($"发现 {peers.Length} 个未经认证的地址，请独立核对后再配对");
+            Line(F("发现 {0} 个未经认证的地址，请独立核对后再配对", peers.Length));
             foreach (var peer in peers) ButtonFor(peer.Name + " · " + peer.Address,_ =>
             {
                 url.Text = peer.Address;
                 return Task.CompletedTask;
             },rows);
         });
-        var code = new PasswordBox { Header="一次性配对码" };
+        var code = new PasswordBox { Header=T("一次性配对码") };
         url.TextChanged += (_,_) => code.Password = "";
         fields.Children.Add(code);
-        var folder = Input("本地下载目录 · 不覆盖",Root);
-        var limit = Input("限速 MiB/s · 0 不限速","0");
-        var search = Input("搜索当前层");
-        var current = Input("远程相对目录");
-        RemoteClient Connected() => remote != null && url.Text == remoteAddress ? remote : throw new IOException("请先配对当前地址");
+        var folder = Input(T("本地下载目录 · 不覆盖"),Root);
+        var limit = Input(T("限速 MiB/s · 0 不限速"),"0");
+        var search = Input(T("搜索当前层"));
+        var current = Input(T("远程相对目录"));
+        RemoteClient Connected() => remote != null && url.Text == remoteAddress ? remote : throw new IOException(T("请先配对当前地址"));
         async Task Receive(RemoteEntry[] items,CancellationToken ct)
         {
             var client = Connected();
             int speed = int.Parse(limit.Text);
-            if (speed < 0) throw new IOException("请输入非负限速");
+            if (speed < 0) throw new IOException(T("请输入非负限速"));
             string dest = folder.Text;
             foreach (var item in items)
             {
@@ -60,30 +60,30 @@ internal sealed partial class FeatureHub
                     status.Text = $"{item.Path} · {bytes:N0} B · {(bytes-start)/1048576d/Math.Max(.01,clock.Elapsed.TotalSeconds):F2} MiB/s";
                 });
                 string target = await client.Download(item.Path,dest,speed,progress,ct);
-                Line("校验通过 · " + target);
+                Line(T("校验通过 ·") + " " + target);
             }
-            status.Text = $"已下载 {items.Length} 项";
+            status.Text = F("已下载 {0} 项", items.Length);
         }
         async Task Browse(CancellationToken ct)
         {
             rows.Children.Clear();
             var path = current.Text;
             var page = await Connected().List(path,search.Text,ct);
-            Line($"{page.Device} · 已连接 · 剩余 {page.Free:N0} / {page.Capacity:N0} B · 最多显示 1000 项");
+            Line(F("{0} · 已连接 · 剩余 {1:N0} / {2:N0} B · 最多显示 1000 项", page.Device, page.Free, page.Capacity));
             var selected = new HashSet<RemoteEntry>();
-            ButtonFor("下载已勾选文件 · 同地址、路径和内容可续传",token =>
+            ButtonFor(T("下载已勾选文件 · 同地址、路径和内容可续传"),token =>
             {
-                if (selected.Count == 0) throw new IOException("请选择文件");
+                if (selected.Count == 0) throw new IOException(T("请选择文件"));
                 return Receive(selected.ToArray(),token);
             },rows);
-            if (path.Length != 0) ButtonFor("上一级",async token =>
+            if (path.Length != 0) ButtonFor(T("上一级"),async token =>
             {
                 current.Text = Path.GetDirectoryName(path) ?? "";
                 await Browse(token);
             },rows);
             foreach (var item in page.Entries)
             {
-                if (item.Folder) ButtonFor("目录 · " + item.Path,async token =>
+                if (item.Folder) ButtonFor(T("目录 ·") + " " + item.Path,async token =>
                 {
                     current.Text = item.Path;
                     search.Text = "";
@@ -98,7 +98,7 @@ internal sealed partial class FeatureHub
                 }
             }
         }
-        ButtonFor("配对并浏览",async token =>
+        ButtonFor(T("配对并浏览"),async token =>
         {
             remote?.Dispose();
             remote = null;
@@ -111,15 +111,15 @@ internal sealed partial class FeatureHub
             remoteAddress = endpoint;
             await Browse(token);
         });
-        ButtonFor("刷新或搜索",Browse);
+        ButtonFor(T("刷新或搜索"),Browse);
         foreach (var task in store.List<PendingDownload>("downloads").Take(30))
-            ButtonFor("继续 · " + task.Address + task.RemotePath,token =>
+            ButtonFor(T("继续 ·") + " " + task.Address + task.RemotePath,token =>
             {
-                if (new Uri(url.Text).AbsoluteUri != task.Address) throw new IOException("请重新配对原设备");
+                if (new Uri(url.Text).AbsoluteUri != task.Address) throw new IOException(T("请重新配对原设备"));
                 folder.Text = task.Destination;
                 return Receive([new(task.RemotePath,false,task.Digest.Length,default)],token);
             });
-        ButtonFor("断开连接",_ =>
+        ButtonFor(T("断开连接"),_ =>
         {
             remote?.Dispose();
             remote = null;
@@ -129,56 +129,56 @@ internal sealed partial class FeatureHub
     }
     void Sharing()
     {
-        fields.Children.Add(Label("仅共享可信的本机独立目录。默认只读，离开本页会停止共享并清理未接收项。客户端必须信任与地址匹配的证书。"));
-        var path = Input("共享路径 · 不可包含平台库", selection.Single().Path);
+        fields.Children.Add(Label(T("仅共享可信的本机独立目录。默认只读，离开本页会停止共享并清理未接收项。客户端必须信任与地址匹配的证书。")));
+        var path = Input(T("共享路径 · 不可包含平台库"), selection.Single().Path);
         path.IsReadOnly = true;
-        var ip = Input("私网 IPv4 或回环地址","127.0.0.1");
-        var port = Input("端口","8443");
-        var thumb = Input("个人证书库中 HTTPS 证书的指纹");
-        var uploads = new CheckBox { Content = "额外允许暂存上传 · 关闭共享将清除未接收项" };
+        var ip = Input(T("私网 IPv4 或回环地址"),"127.0.0.1");
+        var port = Input(T("端口"),"8443");
+        var thumb = Input(T("个人证书库中 HTTPS 证书的指纹"));
+        var uploads = new CheckBox { Content = T("额外允许暂存上传 · 关闭共享将清除未接收项") };
         fields.Children.Add(uploads);
-        var discover = new CheckBox { Content = "允许局域网发现 · 广播设备名及端口" };
+        var discover = new CheckBox { Content = T("允许局域网发现 · 广播设备名及端口") };
         fields.Children.Add(discover);
-        ButtonFor("开启 HTTPS 共享",async token =>
+        ButtonFor(T("开启 HTTPS 共享"),async token =>
         {
-            if (host != null) throw new IOException("请先停止当前共享");
+            if (host != null) throw new IOException(T("请先停止当前共享"));
             using var certs = new X509Store(StoreName.My,StoreLocation.CurrentUser);
             certs.Open(OpenFlags.ReadOnly | OpenFlags.OpenExistingOnly);
             var cert = certs.Certificates.Find(X509FindType.FindByThumbprint,thumb.Text,true)
-                .OfType<X509Certificate2>().FirstOrDefault(c => c.HasPrivateKey) ?? throw new IOException("没有有效的带私钥证书");
+                .OfType<X509Certificate2>().FirstOrDefault(c => c.HasPrivateKey) ?? throw new IOException(T("没有有效的带私钥证书"));
             host = new(store);
             try
             {
                 var code = await host.Start(path.Text,IPAddress.Parse(ip.Text),int.Parse(port.Text),cert,uploads.IsChecked == true);
-                Line($"{host.Address} · 五分钟内一次有效\n{code}");
+                Line($"{host.Address} · {T("五分钟内一次有效")}\n{code}");
                 if (discover.IsChecked == true) _ = Broadcast(new Uri(host.Address));
             }
             catch { await host.DisposeAsync(); host = null; throw; }
         });
-        ButtonFor("刷新待接收项目",_ =>
+        ButtonFor(T("刷新待接收项目"),_ =>
         {
-            var current = host ?? throw new IOException("尚未共享");
+            var current = host ?? throw new IOException(T("尚未共享"));
             rows.Children.Clear();
-            Line($"待接收 {current.Pending.Length} 项 · 仅保留媒体后缀，其他按 .bin 接收");
+            Line(F("待接收 {0} 项 · 仅保留媒体后缀，其他按 .bin 接收", current.Pending.Length));
             foreach (var upload in current.Pending)
             {
                 Line($"{upload.Name} · {upload.Bytes:N0} B · SHA-256 {upload.Hash}");
-                ButtonFor("确认接收为 " + Path.GetFileName(upload.Path),async ct =>
+                ButtonFor(T("确认接收为") + " " + Path.GetFileName(upload.Path),async ct =>
                 {
                     var target = await store.Run("远程上传",t => current.Accept(upload,t),ct);
-                    Line("已接收 " + target);
+                    Line(T("已接收") + " " + target);
                 },rows);
             }
             return Task.CompletedTask;
         });
-        ButtonFor("停止共享并撤销会话",async _ =>
+        ButtonFor(T("停止共享并撤销会话"),async _ =>
         {
             broadcast?.Cancel();
             if (host != null) await host.DisposeAsync();
             host = null;
             rows.Children.Clear();
         });
-        if (host != null) Line("共享中 " + host.Address);
+        if (host != null) Line(T("共享中") + " " + host.Address);
     }
 
     void Assistant()

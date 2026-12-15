@@ -43,8 +43,8 @@ public sealed partial class BrowserPane
             var available = (Brush)Application.Current.Resources["MikaPhoto"];
             var chart = new Canvas { Width = 400, Height = 192 };
             var view = new Viewbox { Child = chart, MaxHeight = 192, Stretch = Stretch.Uniform };
-            var style = new ComboBox { ItemsSource = new[] { "环形图", "饼图", "变化折线图" }, SelectedIndex = 0, MinWidth = 134 };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(style, "存储图表样式");
+            var style = new ComboBox { ItemsSource = new[] { T("环形图"), T("饼图"), T("变化折线图") }, SelectedIndex = 0, MinWidth = 134 };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(style, T("存储图表样式"));
             var format = new TextBlock { Foreground = muted, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             var top = new Grid();
             style.HorizontalAlignment = HorizontalAlignment.Right;
@@ -62,13 +62,13 @@ public sealed partial class BrowserPane
                 stats.Children.Add(block);
                 return value;
             }
-            var used = Stat("●  已用", brand);
-            var free = Stat("●  可用", available);
-            var total = Stat("总容量", muted);
+            var used = Stat(T("●  已用"), brand);
+            var free = Stat(T("●  可用"), available);
+            var total = Stat(T("总容量"), muted);
             var note = new TextBlock { FontSize = 12, Foreground = muted, TextWrapping = TextWrapping.Wrap };
             var content = new StackPanel { Spacing = 14, MaxWidth = 400, Children = { top, view, stats, note } };
             var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Title = volume.Title, Content = content, CloseButtonText = "关闭" };
+                Title = volume.Title, Content = content, CloseButtonText = T("关闭") };
 
             void Place(FrameworkElement element, double x, double y)
             {
@@ -87,7 +87,7 @@ public sealed partial class BrowserPane
                 used.Text = VolumeInfo.Format(volume.Total - volume.Free);
                 free.Text = VolumeInfo.Format(volume.Free);
                 total.Text = VolumeInfo.Format(volume.Total);
-                note.Text = $"更新于 {history[^1].Time.ToLocalTime():HH:mm:ss}   ·   每 5 秒刷新";
+                note.Text = F("更新于 {0:HH:mm:ss}   ·   每 5 秒刷新", history[^1].Time.ToLocalTime());
                 if (style.SelectedIndex == 2)
                 {
                     long min = history.Min(h => h.Volume.Free), max = history.Max(h => h.Volume.Free);
@@ -105,11 +105,11 @@ public sealed partial class BrowserPane
                     var end = line.Points[line.Points.Count - 1];
                     Place(new Ellipse { Width = 10, Height = 10, Fill = brand }, end.X - 5, end.Y - 5);
                     long delta = volume.Free - history[0].Volume.Free;
-                    Label(history.Count == 1 ? "可用空间 · 等待下一次采样" :
-                        $"可用空间   {(delta > 0 ? "+" : delta < 0 ? "−" : "")}{VolumeInfo.Format(Math.Abs(delta))}", 0, 4, 400, 16);
+                    Label(history.Count == 1 ? T("可用空间 · 等待下一次采样") :
+                        T("可用空间") + $"   {(delta > 0 ? "+" : delta < 0 ? "−" : "")}{VolumeInfo.Format(Math.Abs(delta))}", 0, 4, 400, 16);
                     Label(history[0].Time.ToLocalTime().ToString("HH:mm:ss"), 0, 163, 74);
                     if (history.Count > 1) Label(history[^1].Time.ToLocalTime().ToString("HH:mm:ss"), 326, 163, 74);
-                    note.Text = $"最低 {VolumeInfo.Format(min)}   ·   最高 {VolumeInfo.Format(max)}   ·   {history.Count} 次采样";
+                    note.Text = F("最低 {0}   ·   最高 {1}   ·   {2} 次采样", VolumeInfo.Format(min), VolumeInfo.Format(max), history.Count);
                 }
                 else
                 {
@@ -134,7 +134,7 @@ public sealed partial class BrowserPane
                     if (ring)
                     {
                         Label($"{volume.Used:P0}", 125, 65, 150, 30);
-                        Label("已用", 125, 108, 150);
+                        Label(T("已用"), 125, 108, 150);
                     }
                     else note.Text = volume.Percent + "   ·   " + note.Text;
                 }
@@ -171,7 +171,7 @@ public sealed partial class BrowserPane
                 format.Text = await Task.Run(() =>
                 {
                     try { return new DriveInfo(root).DriveFormat; }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "格式未知"; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return T("格式未知"); }
                 });
                 if (open) await Refresh();
             };

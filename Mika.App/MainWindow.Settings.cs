@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         try { settings = ManagerSettings.Load(SettingsPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            loadWarning = "无法读取原设置，已使用默认值。保存将替换原设置。";
+            loadWarning = T("无法读取原设置，已使用默认值。保存将替换原设置。");
         }
         ApplyPalette(settings.Palette);
         ApplyTheme(Environment.GetCommandLineArgs().Contains("--dark") ? ManagerTheme.Dark : settings.Theme);
@@ -40,7 +40,7 @@ public sealed partial class MainWindow
                         foreach (var pane in session.Panes) pane.LoadPins(next.PinnedFolders);
             }
         }
-        catch (Exception ex) { Warn("无法保存快速访问：" + ex.Message); }
+        catch (Exception ex) { Warn(T("无法保存快速访问：") + ex.Message); }
     }
 
     void ApplyTheme(ManagerTheme theme) => Root.RequestedTheme = theme switch
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
         ApiKey.Password = "";
         ForgetKey.IsChecked = false;
         EngineChoice.ItemsSource ??= Enum.GetValues<QueryEngine>().Select(e => e == QueryEngine.Windows ?
-            "内置 · Windows 本机 AI（免密钥）" : $"{CloudQuery.Provider(e)} · {CloudQuery.Model(e)}").ToArray();
+            T("内置 · Windows 本机 AI（免密钥）") : $"{CloudQuery.Provider(e)} · {CloudQuery.Model(e)}").ToArray();
         EngineChoice.SelectedIndex = (int)value.Engine;
         SizeBars.IsOn = value.ShowSizeBars;
         AutoSize.IsOn = value.AutoSize;
@@ -132,10 +132,10 @@ public sealed partial class MainWindow
             if (enable.HasValue) ExplorerIntegration.Apply(enable.Value);
             bool active = ExplorerIntegration.Enabled();
             InstallVerb.IsEnabled = !active;
-            IntegrationStatus.Text = active ? "已关联当前版本，可在“显示更多选项”中查找。" :
-                enable == false ? "已移除 Mika 菜单。" : "尚未关联当前版本。";
+            IntegrationStatus.Text = active ? T("已关联当前版本，可在“显示更多选项”中查找。") :
+                enable == false ? T("已移除 Mika 菜单。") : T("尚未关联当前版本。");
         }
-        catch (Exception ex) { IntegrationStatus.Text = "无法更新 Windows 菜单：" + ex.Message; }
+        catch (Exception ex) { IntegrationStatus.Text = T("无法更新 Windows 菜单：") + ex.Message; }
     }
 
     void ResetSettings(object sender, RoutedEventArgs args) => FillSettings(new());
@@ -166,12 +166,12 @@ public sealed partial class MainWindow
             if (Credential(provider) is { } existing) vault.Remove(existing);
         }
         else if (!string.IsNullOrWhiteSpace(key)) vault.Add(new PasswordCredential(KeyPrefix + provider,provider,key));
-        else throw new ArgumentException("请先输入密钥");
+        else throw new ArgumentException(T("请先输入密钥"));
     }
 
     internal static string ReadKey(string provider)
     {
-        var credential = Credential(provider) ?? throw new InvalidOperationException($"请在设置里填写 {provider} 的 API Key。");
+        var credential = Credential(provider) ?? throw new InvalidOperationException(F("请在设置里填写 {0} 的 API Key。", provider));
         credential.RetrievePassword();
         return credential.Password;
     }
@@ -184,9 +184,9 @@ public sealed partial class MainWindow
         var engine = (QueryEngine)EngineChoice.SelectedIndex;
         bool local = engine == QueryEngine.Windows;
         ApiKey.Visibility = ForgetKey.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
-        EngineHint.Text = local ? "需要 Windows 本机模型已就绪。不可用时使用规则模式（非 AI），不联网。" :
-            "仅在主动预览时发送输入的查询文字，可能计费。不会附带文件列表或内容。密钥留空保留原值。" +
-            (CloudQuery.Provider(engine) == "OpenCode Go" ? " OpenCode Go 面向编程代理，请先确认套餐适用范围。" : "");
+        EngineHint.Text = local ? T("需要 Windows 本机模型已就绪。不可用时使用规则模式（非 AI），不联网。") :
+            T("仅在主动预览时发送输入的查询文字，可能计费。不会附带文件列表或内容。密钥留空保留原值。") +
+            (CloudQuery.Provider(engine) == "OpenCode Go" ? T(" OpenCode Go 面向编程代理，请先确认套餐适用范围。") : "");
     }
 
     void SaveSettings(object sender, RoutedEventArgs args)
@@ -194,7 +194,7 @@ public sealed partial class MainWindow
         if (EngineChoice.SelectedIndex < 0 || ThemeChoice.SelectedIndex < 0 || PaletteChoice.SelectedIndex < 0 ||
             StartupChoice.SelectedIndex < 0 || TabChoice.SelectedIndex < 0)
         {
-            Warn("请先选择各项设置。");
+            Warn(T("请先选择各项设置。"));
             return;
         }
         var next = new ManagerSettings((ManagerTheme)ThemeChoice.SelectedIndex,
@@ -214,17 +214,17 @@ public sealed partial class MainWindow
                 }
                 else if (ApiKey.Password.Trim() is { Length: > 0 } key)
                 {
-                    if (key.Any(c => c < 33 || c > 126)) { Warn("密钥格式无效。"); return; }
+                    if (key.Any(c => c < 33 || c > 126)) { Warn(T("密钥格式无效。")); return; }
                     vault.Add(new PasswordCredential(KeyPrefix + provider, provider, key));
                 }
-                else if (Credential(provider) == null) { Warn("请先填写 API Key。"); return; }
+                else if (Credential(provider) == null) { Warn(T("请先填写 API Key。")); return; }
             }
-            catch (Exception) { Warn("无法访问 Windows 凭据库"); return; }
+            catch (Exception) { Warn(T("无法访问 Windows 凭据库")); return; }
         }
         try { next.Save(SettingsPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Warn("无法保存设置，请检查权限和磁盘空间");
+            Warn(T("无法保存设置，请检查权限和磁盘空间"));
             return;
         }
         foreach (var window in MikaApplication.WindowsOpen) window.ApplySettings(next);

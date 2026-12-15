@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using Microsoft.Win32;
 using System.Runtime.Versioning;
 
@@ -48,7 +49,7 @@ public static class ExplorerIntegration
         {
             using var existing = classes.OpenSubKey(location + verb);
             if (existing != null && existing.GetValue("Owner") as string != marker)
-                throw new IOException("同名菜单项不是由 Mika 创建，已停止修改。");
+                throw new IOException(T("同名菜单项不是由 Mika 创建，已停止修改。"));
         }
         foreach (var location in locations)
         {
@@ -65,7 +66,7 @@ public static class ExplorerIntegration
             }
             using var key = classes.CreateSubKey(path, true, options);
             key.SetValue("Owner", marker);
-            key.SetValue(null, "用 Mika 打开");
+            key.SetValue(null, T("用 Mika 打开"));
             key.SetValue("Icon", $"\"{exe}\",0");
             using var command = key.CreateSubKey("command", true, options);
             command.SetValue(null, Command(exe, location));

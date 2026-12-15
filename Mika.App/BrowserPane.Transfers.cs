@@ -33,7 +33,7 @@ public sealed partial class BrowserPane
                 jobs.Add(job);
             }
         }
-        catch (Exception ex) { Model.Error = "传输记录读取失败：" + ex.Message; }
+        catch (Exception ex) { Model.Error = T("传输记录读取失败：") + ex.Message; }
     }
 
     void SaveJobs()
@@ -46,7 +46,7 @@ public sealed partial class BrowserPane
                 new SavedJob(j.Spec, j.State, j.State == "运行" ? [] : j.Errors.ToArray(), j.State == "运行" ? [] : j.FailedFiles.ToArray(), j.Bytes, j.Total))));
             File.Move(temp, JobsPath, true);
         }
-        catch (Exception ex) { Model.Error = "传输记录保存失败：" + ex.Message; }
+        catch (Exception ex) { Model.Error = T("传输记录保存失败：") + ex.Message; }
     }
 
     internal Task<bool> Enqueue(TransferSpec spec) => QueueJob(new TransferJob(spec));
@@ -96,7 +96,7 @@ public sealed partial class BrowserPane
             FilesChanged?.Invoke(job.Spec);
             if (job.State == "完成")
                 try { MikaApplication.Scheduler.TransferComplete(job.Spec); }
-                catch (Exception error) { Model.Error = "自动化事件失败 " + error.Message; }
+                catch (Exception error) { Model.Error = T("自动化事件失败") + " " + error.Message; }
             if (job.State != "失败") jobs.Remove(job);
             activeJobs--;
             if (waiting.Remove(job, out var done)) done.SetResult(job.State == "完成");
@@ -157,30 +157,30 @@ public sealed partial class BrowserPane
             if (await Schedule(sources, target, false) && other.Model.Idle && !other.Model.Searching)
                 await other.Model.RefreshCommand.ExecuteAsync(null);
         }
-        catch (Exception ex) { Model.Error = "复制失败：" + ex.Message; return; }
+        catch (Exception ex) { Model.Error = T("复制失败：") + ex.Message; return; }
         finally { interacting = false; }
     }
 
     async Task<bool> Schedule(string[] paths, string target, bool move)
     {
         if (!move) return await Model.ModifyAsync(() => ShellFiles.ExecuteAsync(FileAction.Copy, paths, target, ownerHandle));
-        var options = new TextBlock { Text = $"{paths.Length} 项 → {target}", TextWrapping = TextWrapping.Wrap };
+        var options = new TextBlock { Text = F("{0} 项 → {1}", paths.Length, target), TextWrapping = TextWrapping.Wrap };
         var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-            Title = "移动 · 系统处理冲突", Content = options, PrimaryButtonText = "开始传输",
-            SecondaryButtonText = "直接使用系统", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
+            Title = T("移动 · 系统处理冲突"), Content = options, PrimaryButtonText = T("开始传输"),
+            SecondaryButtonText = T("直接使用系统"), CloseButtonText = T("取消"), DefaultButton = ContentDialogButton.Close };
         var choice = await dialog.ShowAsync();
         if (choice == ContentDialogResult.None) return false;
         var edits = paths.Select(p => (p, Path.Combine(target, Path.GetFileName(p)))).ToArray();
         if (choice == ContentDialogResult.Secondary)
-            return await Model.ModifyAsync(() => TrackEdit("移动", edits,
+            return await Model.ModifyAsync(() => TrackEdit(T("移动"), edits,
                 () => ShellFiles.ExecuteAsync(FileAction.Move, paths, target, ownerHandle)));
         var edit = await Task.Run(() => PathEdit.Capture(edits));
         var tasks = paths.Select(p => Enqueue(new(p, target, true, Conflict.KeepBoth, true, 0))).ToArray();
-        Model.Status = $"已加入 {tasks.Length} 个任务 · Ctrl+J 查看";
+        Model.Status = F("已加入 {0} 个任务 · Ctrl+J 查看", tasks.Length);
         var success = (await Task.WhenAll(tasks)).All(ok => ok);
-        Record("移动", success && edit != null && await Task.Run(edit.WasApplied) ? edit : null);
+        Record(T("移动"), success && edit != null && await Task.Run(edit.WasApplied) ? edit : null);
         if (Model.Idle && !Model.Searching) await Model.RefreshCommand.ExecuteAsync(null);
-        if (!success) Model.Error = "部分任务未完成，请按 Ctrl+J 查看";
+        if (!success) Model.Error = T("部分任务未完成，请按 Ctrl+J 查看");
         return success;
     }
 }

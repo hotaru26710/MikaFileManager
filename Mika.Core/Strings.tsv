@@ -1,0 +1,549 @@
+zh-CN	en	ja	es	zh-TW	zh-HK
+Mika 文件管理器	Mika File Manager	Mika ファイル マネージャー	Mika Explorador de archivos	Mika 檔案總管	Mika 檔案總管
+此电脑	This PC	PC	Este equipo	本機	本機
+回收站	Recycle Bin	ごみ箱	Papelera de reciclaje	資源回收筒	資源回收箱
+桌面	Desktop	デスクトップ	Escritorio	桌面	桌面
+下载	Downloads	ダウンロード	Descargas	下載	下載
+文档	Documents	ドキュメント	Documentos	文件	文件
+图片	Pictures	ピクチャ	Imágenes	圖片	圖片
+音乐	Music	ミュージック	Música	音樂	音樂
+视频	Videos	ビデオ	Vídeos	影片	影片
+个人文件夹	Home	ホーム	Inicio	個人資料夾	個人資料夾
+常用文件夹	Frequent folders	よく使うフォルダー	Carpetas frecuentes	常用資料夾	常用資料夾
+设备和驱动器	Devices and drives	デバイスとドライブ	Dispositivos y unidades	裝置和磁碟機	裝置和磁碟機
+驱动器	Drive	ドライブ	Unidad	磁碟機	磁碟機
+本地磁盘	Local Disk	ローカル ディスク	Disco local	本機磁碟	本機磁碟
+网络驱动器	Network drive	ネットワーク ドライブ	Unidad de red	網路磁碟機	網絡磁碟機
+可移动磁盘	Removable disk	リムーバブル ディスク	Disco extraíble	可移動磁碟	可移動磁碟
+光盘驱动器	Optical drive	光学ドライブ	Unidad óptica	光碟機	光碟機
+驱动器详情	Drive details	ドライブの詳細	Detalles de la unidad	磁碟機詳情	磁碟機詳情
+正在读取容量…	Reading capacity…	容量を確認中…	Leyendo capacidad…	正在讀取容量…	正在讀取容量…
+正在加载…	Loading…	読み込み中…	Cargando…	正在載入…	正在載入…
+容量不可用	Capacity unavailable	容量不明	Capacidad no disponible	容量不可用	容量不可用
+访问受限	Access restricted	アクセス制限あり	Acceso restringido	存取受限	存取受限
+未就绪	Not ready	準備中	No disponible	未就緒	未就緒
+{0} 个驱动器	Drives: {0}	ドライブ数: {0}	Unidades: {0}	{0} 個磁碟機	{0} 個磁碟機
+{0:P0} 已用	{0:P0} used	{0:P0} 使用済み	{0:P0} usado	{0:P0} 已使用	{0:P0} 已使用
+空间不足 ·	Low space ·	空き容量不足 ·	Poco espacio ·	空間不足 ·	空間不足 ·
+剩余 {0}  /  总计 {1}	{0} free of {1}	空き {0} / 合計 {1}	{0} libres de {1}	剩餘 {0}  /  總計 {1}	剩餘 {0}  /  總計 {1}
+快速访问	Quick access	クイック アクセス	Acceso rápido	快速存取	快速存取
+目录树	Folder tree	フォルダー ツリー	Árbol de carpetas	目錄樹	目錄樹
+文件夹树	Folder tree	フォルダー ツリー	Árbol de carpetas	資料夾樹	資料夾樹
+切换文件夹树	Toggle folder tree	フォルダー ツリーを切り替え	Alternar árbol de carpetas	切換資料夾樹	切換資料夾樹
+导航窗格	Navigation pane	ナビゲーション ウィンドウ	Panel de navegación	瀏覽窗格	瀏覽窗格
+调整侧边栏宽度	Resize sidebar	サイドバーの幅を変更	Ajustar barra lateral	調整側邊欄寬度	調整側邊欄寬度
+调整大小列宽	Resize size column	サイズ列の幅を変更	Ajustar columna de tamaño	調整大小欄寬	調整大小欄寬
+调整类型列宽	Resize type column	種類列の幅を変更	Ajustar columna de tipo	調整類型欄寬	調整類型欄寬
+调整日期或路径列宽	Resize date or path column	日付またはパス列の幅を変更	Ajustar columna de fecha o ruta	調整日期或路徑欄寬	調整日期或路徑欄寬
+后退	Back	戻る	Atrás	上一頁	上一頁
+前进	Forward	進む	Adelante	下一頁	下一頁
+后退 (Alt+←) · 右键查看历史	Back (Alt+←) · Right-click for history	戻る (Alt+←) · 右クリックで履歴	Atrás (Alt+←) · Clic derecho para ver el historial	上一頁 (Alt+←) · 滑鼠右鍵檢視歷程記錄	上一頁 (Alt+←) · 滑鼠右鍵檢視歷史記錄
+前进 (Alt+→) · 右键查看历史	Forward (Alt+→) · Right-click for history	進む (Alt+→) · 右クリックで履歴	Adelante (Alt+→) · Clic derecho para ver el historial	下一頁 (Alt+→) · 滑鼠右鍵檢視歷程記錄	下一頁 (Alt+→) · 滑鼠右鍵檢視歷史記錄
+上一级	Up	上へ	Subir	上一層	上一層
+上一级 (Alt+↑)	Up (Alt+↑)	上へ (Alt+↑)	Subir (Alt+↑)	上一層 (Alt+↑)	上一層 (Alt+↑)
+刷新 (F5)	Refresh (F5)	更新 (F5)	Actualizar (F5)	重新整理 (F5)	重新整理 (F5)
+编辑路径 (Ctrl+L / Alt+D)	Edit path (Ctrl+L / Alt+D)	パスを編集 (Ctrl+L / Alt+D)	Editar ruta (Ctrl+L / Alt+D)	編輯路徑 (Ctrl+L / Alt+D)	編輯路徑 (Ctrl+L / Alt+D)
+输入完整路径	Enter full path	フルパスを入力	Escribe la ruta completa	輸入完整路徑	輸入完整路徑
+文件列表	File list	ファイル一覧	Lista de archivos	檔案清單	檔案清單
+名称  ↑	Name  ↑	名前  ↑	Nombre  ↑	名稱  ↑	名稱  ↑
+名称	Name	名前	Nombre	名稱	名稱
+修改日期	Date modified	更新日時	Fecha de modificación	修改日期	修改日期
+修改时间	Modified	更新日時	Modificado	修改時間	修改時間
+所在路径	Location	場所	Ubicación	所在路徑	所在路徑
+大小	Size	サイズ	Tamaño	大小	大小
+类型	Type	種類	Tipo	類型	類型
+文件类型	File type	ファイルの種類	Tipo de archivo	檔案類型	檔案類型
+文件大小	File size	ファイル サイズ	Tamaño de archivo	檔案大小	檔案大小
+单击排序，右键重新统计	Click to sort, right-click to recalculate	クリックで並べ替え、右クリックで再計算	Clic para ordenar, clic derecho para recalcular	按一下排序，滑鼠右鍵重新統計	按一下排序，滑鼠右鍵重新統計
+更多操作	More actions	その他の操作	Más acciones	更多操作	更多操作
+视图	View	表示	Vista	檢視	檢視
+新建	New	新規	Nuevo	新增	新增
+新建文件夹	New folder	新しいフォルダー	Nueva carpeta	新增資料夾	新增資料夾
+新建文件夹 (Ctrl+Shift+N)	New folder (Ctrl+Shift+N)	新しいフォルダー (Ctrl+Shift+N)	Nueva carpeta (Ctrl+Shift+N)	新增資料夾 (Ctrl+Shift+N)	新增資料夾 (Ctrl+Shift+N)
+预览	Preview	プレビュー	Vista previa	預覽	預覽
+预览窗格	Preview pane	プレビュー ウィンドウ	Panel de vista previa	預覽窗格	預覽窗格
+预览窗格 (Alt+P)	Preview pane (Alt+P)	プレビュー ウィンドウ (Alt+P)	Panel de vista previa (Alt+P)	預覽窗格 (Alt+P)	預覽窗格 (Alt+P)
+取消任务	Cancel task	タスクをキャンセル	Cancelar tarea	取消工作	取消工作
+取消压缩或解压 (Esc)	Cancel ZIP operation (Esc)	圧縮・展開を中止 (Esc)	Cancelar operación ZIP (Esc)	取消壓縮或解壓 (Esc)	取消壓縮或解壓 (Esc)
+返回	Back	戻る	Volver	返回	返回
+返回 (Esc)	Back (Esc)	戻る (Esc)	Volver (Esc)	返回 (Esc)	返回 (Esc)
+返回目录	Back to folder	フォルダーに戻る	Volver a la carpeta	返回目錄	返回目錄
+返回文件管理器	Back to files	ファイル一覧に戻る	Volver a los archivos	返回檔案總管	返回檔案總管
+取消	Cancel	キャンセル	Cancelar	取消	取消
+确定	OK	OK	Aceptar	確定	確定
+保存	Save	保存	Guardar	儲存	儲存
+关闭	Close	閉じる	Cerrar	關閉	關閉
+开	On	オン	Sí	開	開
+关	Off	オフ	No	關	關
+设置	Settings	設定	Configuración	設定	設定
+双栏	Dual pane	2 ペイン	Dos paneles	雙窗格	雙窗格
+双栏 · F6 切换焦点	Dual pane · F6 to switch panes	2 ペイン · F6 で切り替え	Dos paneles · F6 para cambiar	雙窗格 · F6 切換焦點	雙窗格 · F6 切換焦點
+布局、标签与工作区	Layout, tabs and workspace	レイアウト、タブ、ワークスペース	Diseño, pestañas y espacio de trabajo	版面配置、分頁與工作區	版面配置、分頁與工作區
+外观与配色	Appearance and colors	外観と配色	Apariencia y colores	外觀與配色	外觀與配色
+外观模式	Theme	テーマ	Tema	外觀模式	外觀模式
+跟随系统	System	システム設定	Sistema	跟隨系統	跟隨系統
+浅色	Light	ライト	Claro	淺色	淺色
+深色	Dark	ダーク	Oscuro	深色	深色
+主题色用于导航选中背景、文件图标和状态提示。	Accent colors highlight navigation, icons and status messages.	選択した場所、アイコン、状態表示にテーマ色を使います。	El color se aplica a la navegación, los iconos y los avisos.	佈景主題色用於導航選取背景、檔案圖示和狀態提示。	主題色用於導航選取背景、檔案圖示和狀態提示。
+主题配色	Accent color	テーマ色	Color de énfasis	佈景主題配色	主題配色
+海洋蓝	Ocean	オーシャンブルー	Azul	海洋藍	海洋藍
+青竹绿	Bamboo	竹色	Verde	青竹綠	青竹綠
+暮光紫	Violet	紫	Violeta	暮光紫	暮光紫
+樱花粉	Cherry	桜色	Rosa	櫻花粉	櫻花粉
+琥珀橙	Amber	琥珀色	Ámbar	琥珀橙	琥珀橙
+启动与标签页	Startup and tabs	起動とタブ	Inicio y pestañas	啟動與分頁	啟動與分頁
+启动时打开	Open on startup	起動時に開く	Abrir al iniciar	啟動時開啟	啟動時開啟
+新标签页打开	New tab opens	新しいタブで開く場所	Abrir en pestaña nueva	新增分頁開啟	新增分頁開啟
+用户主目录	Home folder	ホーム フォルダー	Carpeta personal	使用者主目錄	用戶主目錄
+当前文件夹	Current folder	現在のフォルダー	Carpeta actual	目前資料夾	目前資料夾
+启动目录	Startup folder	起動フォルダー	Carpeta de inicio	啟動目錄	啟動目錄
+显示大小占比	Show size bars	サイズの割合を表示	Mostrar barras de tamaño	顯示大小占比	顯示大小占比
+在文件列表中用色条表示大小占比。	Show relative sizes as colored bars.	色付きのバーでサイズの割合を表示します。	Mostrar tamaños relativos con barras de color.	在檔案清單中用色條表示大小占比。	在檔案清單中用色條表示大小占比。
+后台估算文件夹大小	Estimate folder sizes	フォルダー サイズを推定	Estimar tamaño de carpetas	背景估算資料夾大小	背景估算資料夾大小
+浏览时在后台统计，结果为估算值。	Calculate estimates in the background while browsing.	閲覧中にバックグラウンドで推定します。	Calcular en segundo plano al explorar.	瀏覽時在背景統計，結果為估算值。	瀏覽時在背景統計，結果為估算值。
+按磁盘占用统计	Use size on disk	ディスク上のサイズを使用	Usar tamaño en disco	按磁碟占用統計	按磁碟占用統計
+使用文件在磁盘上实际分配的空间。	Count the space allocated on disk.	ディスクに割り当てられた領域を集計します。	Contar el espacio asignado en disco.	使用檔案在磁碟上實際分配的空間。	使用檔案在磁碟上實際分配的空間。
+Windows 右键菜单	Windows context menu	Windows の右クリック メニュー	Menú contextual de Windows	Windows 滑鼠右鍵功能表	Windows 滑鼠右鍵功能表
+为当前用户的文件夹、目录空白处和驱动器添加“用 Mika 打开”。点击后立即生效，不改变默认打开程序。	Add “Open with Mika” for folders, folder backgrounds and drives. Applies immediately for this user and keeps the default app.	フォルダー、背景、ドライブに「Mika で開く」を追加します。現在のユーザーに即時適用され、既定のアプリは変わりません。	Añade «Abrir con Mika» a carpetas, fondos y unidades. Se aplica al instante al usuario actual sin cambiar la aplicación predeterminada.	為目前使用者的資料夾、資料夾空白處和磁碟機新增“使用 Mika 開啟”。按一下後立即生效，不改變預設開啟程式。	為目前用戶的資料夾、資料夾空白處和磁碟機新增“使用 Mika 開啟”。按一下後立即生效，不改變預設開啟程式。
+添加或更新	Add or update	追加・更新	Añadir o actualizar	新增或更新	新增或更新
+移除菜单	Remove menu	メニューを削除	Quitar menú	移除功能表	移除功能表
+查询模型	Query model	検索モデル	Modelo de consulta	查詢模型	查詢模型
+API Key · 按服务商保存在 Windows 凭据库	API key · Saved per provider in Windows Credential Manager	API キー · プロバイダーごとに Windows 資格情報に保存	Clave API · Guardada por proveedor en las credenciales de Windows	API Key · 按服務商儲存在 Windows 認證庫	API Key · 按服務商儲存在 Windows 認證庫
+保存时移除该服务商的密钥	Remove this provider’s key on save	保存時にこのプロバイダーのキーを削除	Eliminar la clave del proveedor al guardar	儲存時移除該服務商的金鑰	儲存時移除該服務商的密鑰
+恢复默认值	Reset defaults	既定値に戻す	Restablecer	還原預設值	還原預設設定
+保存后应用更改。返回或取消会放弃本次修改。	Save to apply. Going back or canceling discards changes.	保存すると適用されます。戻るかキャンセルすると変更は破棄されます。	Guarda para aplicar. Volver o cancelar descarta los cambios.	儲存後應用更改。返回或取消會放棄本次修改。	儲存後應用更改。返回或取消會放棄本次修改。
+传输队列	Transfers	転送キュー	Transferencias	傳輸佇列	傳輸佇列
+传输队列 · Ctrl+J	Transfers · Ctrl+J	転送キュー · Ctrl+J	Transferencias · Ctrl+J	傳輸佇列 · Ctrl+J	傳輸佇列 · Ctrl+J
+并发传输数量	Concurrent transfers	同時転送数	Transferencias simultáneas	同時傳輸數量	同時傳輸數量
+全局搜索	Global search	全体検索	Búsqueda global	全局搜尋	全局搜尋
+搜索	Search	検索	Buscar	搜尋	搜尋
+正在搜索	Searching	検索中	Buscando	正在搜尋	正在搜尋
+关键词	Keywords	キーワード	Palabras clave	關鍵字	關鍵字
+按 Enter 搜索当前目录及子目录	Press Enter to search this folder and subfolders	Enter でこのフォルダーとサブフォルダーを検索	Pulsa Intro para buscar en esta carpeta y subcarpetas	按 Enter 搜尋目前目錄及子目錄	按 Enter 搜尋目前目錄及子目錄
+筛选当前目录	Filter folder	フォルダー内を絞り込み	Filtrar carpeta	篩選目前目錄	篩選目前目錄
+筛选结果类型	Filter by type	種類で絞り込み	Filtrar por tipo	篩選結果類型	篩選結果類型
+清除筛选	Clear filter	絞り込みを解除	Quitar filtro	清除篩選	清除篩選
+搜索范围与筛选条件	Search scope and filters	検索範囲と条件	Ámbito y filtros	搜尋範圍與篩選條件	搜尋範圍與篩選條件
+搜索所有本地固定磁盘	Search all fixed local drives	すべてのローカル固定ドライブを検索	Buscar en todas las unidades fijas locales	搜尋所有本機固定磁碟	搜尋所有本機固定磁碟
+文件夹路径	Folder path	フォルダー パス	Ruta de la carpeta	資料夾路徑	資料夾路徑
+自然语言查找	Natural language search	自然言語検索	Búsqueda en lenguaje natural	自然語言查找	自然語言查找
+剪切	Cut	切り取り	Cortar	剪下	剪下
+复制	Copy	コピー	Copiar	複製	複製
+粘贴	Paste	貼り付け	Pegar	貼上	貼上
+重命名	Rename	名前の変更	Renombrar	重新命名	重新命名
+删除	Delete	削除	Eliminar	刪除	刪除
+全选	Select all	すべて選択	Seleccionar todo	全選	全選
+反向选择	Invert selection	選択を反転	Invertir selección	反向選取	反向選取
+取消选择	Clear selection	選択を解除	Deseleccionar	取消選取	取消選取
+选择	Select	選択	Seleccionar	選取	選取
+恢复	Restore	復元	Restaurar	還原	還原
+批量重命名	Batch rename	一括名前変更	Renombrar en lote	批次重新命名	批次重新命名
+共享此文件夹	Share folder	フォルダーを共有	Compartir carpeta	共用此資料夾	共用此資料夾
+复制到另一栏	Copy to other pane	別のペインにコピー	Copiar al otro panel	複製到另一欄	複製到另一欄
+关闭预览	Close preview	プレビューを閉じる	Cerrar vista previa	關閉預覽	關閉預覽
+复制为文本	Copy as text	テキストとしてコピー	Copiar como texto	複製為文字	複製為文字
+名称（不含扩展名）	Name without extension	拡張子を除く名前	Nombre sin extensión	名稱（不含副檔名）	名稱（不含副檔名）
+完整路径	Full path	フルパス	Ruta completa	完整路徑	完整路徑
+加入工作区	Add to workspace	ワークスペースに追加	Añadir al espacio de trabajo	加入工作區	加入工作區
+剪贴板中没有文件。	No files on the clipboard.	クリップボードにファイルがありません。	No hay archivos en el portapapeles.	剪貼簿中沒有檔案。	剪貼簿中沒有檔案。
+打开	Open	開く	Abrir	開啟	開啟
+在新标签页中打开	Open in new tab	新しいタブで開く	Abrir en otra pestaña	在新增分頁中開啟	在新增分頁中開啟
+在新窗口中打开	Open in new window	新しいウィンドウで開く	Abrir en otra ventana	在新視窗中開啟	在新視窗中開啟
+从快速访问取消固定	Unpin from Quick access	クイック アクセスから削除	Desanclar del acceso rápido	從快速存取取消釘選	從快速存取取消釘選
+固定到快速访问	Pin to Quick access	クイック アクセスにピン留め	Anclar al acceso rápido	釘選到快速存取	釘選到快速存取
+属性	Properties	プロパティ	Propiedades	內容	內容
+打开方式…	Open with…	プログラムから開く…	Abrir con…	開啟方式…	開啟方式…
+打开目标所在位置	Open target location	リンク先を開く	Abrir ubicación de destino	開啟目標所在位置	開啟目標所在位置
+打开所在文件夹	Open containing folder	保存先フォルダーを開く	Abrir carpeta contenedora	開啟所在資料夾	開啟所在資料夾
+打开所在位置	Open location	場所を開く	Abrir ubicación	開啟所在位置	開啟所在位置
+创建快捷方式	Create shortcut	ショートカットを作成	Crear acceso directo	建立捷徑	建立捷徑
+解压到新文件夹	Extract to new folder	新しいフォルダーに展開	Extraer en una carpeta nueva	解壓到新資料夾	解壓到新資料夾
+新建文本文档	New text document	新しいテキスト文書	Nuevo documento de texto	新增文字文件	新增文字文件
+在此处打开 PowerShell	Open PowerShell here	ここで PowerShell を開く	Abrir PowerShell aquí	在此處開啟 PowerShell	在此處開啟 PowerShell
+复制或移动到	Copy or move to	コピーまたは移動	Copiar o mover a	複製或移動到	複製或移動到
+复制到文件夹…	Copy to folder…	フォルダーにコピー…	Copiar a carpeta…	複製到資料夾…	複製到資料夾…
+移动到文件夹…	Move to folder…	フォルダーに移動…	Mover a carpeta…	移動到資料夾…	移動到資料夾…
+压缩为 ZIP	Compress to ZIP	ZIP に圧縮	Comprimir en ZIP	壓縮為 ZIP	壓縮為 ZIP
+显示系统菜单	Show system menu	システム メニューを表示	Mostrar menú del sistema	顯示系統功能表	顯示系統功能表
+Shift+右键	Shift+Right-click	Shift+右クリック	Mayús+clic derecho	Shift+滑鼠右鍵	Shift+滑鼠右鍵
+撤销	Undo	元に戻す	Deshacer	復原	復原
+重做	Redo	やり直す	Rehacer	取消復原	取消復原
+文件夹名称	Folder name	フォルダー名	Nombre de carpeta	資料夾名稱	資料夾名稱
+创建	Create	作成	Crear	建立	建立
+大图标	Large icons	大アイコン	Iconos grandes	大圖示	大圖示
+中等图标	Medium icons	中アイコン	Iconos medianos	中等圖示	中等圖示
+详细信息	Details	詳細	Detalles	詳細資訊	詳細資料
+显示文件扩展名	File name extensions	ファイル名拡張子	Extensiones de archivo	顯示副檔名	顯示副檔名
+显示隐藏项目	Hidden items	隠しファイル	Elementos ocultos	顯示隱藏項目	顯示隱藏項目
+关闭后隐藏常见文档、图片、影音和压缩包的扩展名。程序、脚本和未知类型始终显示。	Hide common document, media and archive extensions. Program, script and unknown extensions stay visible.	一般的な文書、メディア、圧縮ファイルの拡張子を非表示にします。プログラム、スクリプト、不明な種類は常に表示します。	Oculta extensiones de documentos, medios y comprimidos comunes. Las de programas, scripts y tipos desconocidos siguen visibles.	關閉後隱藏常見文件、圖片、影音和壓縮檔的副檔名。程式、指令碼和未知類型始終顯示。	關閉後隱藏常見文件、圖片、影音和壓縮檔的副檔名。程式、指令碼和未知類型始終顯示。
+按{0}排序	Sort by {0}	{0}で並べ替え	Ordenar por {0}	按{0}排序	按{0}排序
+按大小排序	Sort by size	サイズ順	Ordenar por tamaño	按大小排序	按大小排序
+按删除时间排序	Sort by deletion date	削除日時順	Ordenar por fecha de eliminación	按刪除時間排序	按刪除時間排序
+重新统计文件夹大小	Recalculate folder sizes	フォルダー サイズを再計算	Recalcular tamaños	重新統計資料夾大小	重新統計資料夾大小
+此文件夹为空	This folder is empty	このフォルダーは空です	La carpeta está vacía	此資料夾是空的	此資料夾是空的
+回收站为空	The Recycle Bin is empty	ごみ箱は空です	La papelera está vacía	資源回收筒是空的	資源回收箱是空的
+没有匹配项	No matches	一致する項目なし	Sin coincidencias	沒有相符項	沒有相符項
+当前目录	Current folder	現在のフォルダー	Carpeta actual	目前目錄	目前目錄
+当前位置	Current location	現在の場所	Ubicación actual	目前位置	目前位置
+新标签	New tab	新しいタブ	Nueva pestaña	新增分頁	新增分頁
+单栏	Single pane	1 ペイン	Un panel	單欄	單欄
+左右	Side by side	左右に分割	En paralelo	左右	左右
+上下	Stacked	上下に分割	En vertical	上下	上下
+四栏	Four panes	4 ペイン	Cuatro paneles	四欄	四欄
+新建栏内标签	New tab in pane	ペインにタブを追加	Nueva pestaña en el panel	新增欄內分頁	新增欄內分頁
+关闭当前栏内标签	Close pane tab	ペインのタブを閉じる	Cerrar pestaña del panel	關閉目前欄內分頁	關閉目前欄內分頁
+移至下一栏	Move to next pane	次のペインに移動	Mover al siguiente panel	移至下一欄	移至下一欄
+工作区	Workspace	ワークスペース	Espacio de trabajo	工作區	工作區
+远程设备	Remote devices	リモート デバイス	Dispositivos remotos	遠端裝置	遠端裝置
+复制标签	Duplicate tab	タブを複製	Duplicar pestaña	複製分頁	複製分頁
+取消固定	Unpin	ピン留めを外す	Desanclar	取消釘選	取消釘選
+固定标签	Pin tab	タブをピン留め	Anclar pestaña	釘選分頁	釘選分頁
+标签分组	Group tabs	タブをグループ化	Agrupar pestañas	分頁群組	分頁群組
+组名，留空取消分组	Group name, blank to ungroup	グループ名（空欄で解除）	Nombre del grupo, vacío para desagrupar	組名，留空取消群組	組名，留空取消群組
+恢复关闭的标签  Ctrl+Shift+T	Reopen closed tab  Ctrl+Shift+T	閉じたタブを開く  Ctrl+Shift+T	Reabrir pestaña  Ctrl+Shift+T	還原關閉的分頁  Ctrl+Shift+T	還原關閉的分頁  Ctrl+Shift+T
+对比前两栏	Compare first two panes	最初の 2 ペインを比較	Comparar los dos primeros paneles	對比前兩欄	對比前兩欄
+关闭同步导航	Stop linked navigation	同期移動を停止	Desactivar navegación sincronizada	關閉同步導航	關閉同步導航
+同步到活动目录	Sync with active folder	アクティブ フォルダーと同期	Sincronizar con la carpeta activa	同步到活動目錄	同步到活動目錄
+用 Mika 打开	Open with Mika	Mika で開く	Abrir con Mika	使用 Mika 開啟	使用 Mika 開啟
+文件夹	Folder	フォルダー	Carpeta	資料夾	資料夾
+文件	File	ファイル	Archivo	檔案	檔案
+文本文档	Text document	テキスト文書	Documento de texto	文字文件	文字文件
+Word 文档	Word document	Word 文書	Documento de Word	Word 文件	Word 文件
+Excel 工作表	Excel worksheet	Excel ワークシート	Hoja de Excel	Excel 工作表	Excel 工作表
+PowerPoint 演示	PowerPoint presentation	PowerPoint プレゼンテーション	Presentación de PowerPoint	PowerPoint 演示	PowerPoint 演示
+PDF 文档	PDF document	PDF 文書	Documento PDF	PDF 文件	PDF 文件
+Markdown 文档	Markdown document	Markdown 文書	Documento Markdown	Markdown 文件	Markdown 文件
+表格数据	Spreadsheet	表データ	Hoja de cálculo	表格資料	表格資料
+演示文稿	Presentation	プレゼンテーション	Presentación	簡報	簡報
+电子书	E-book	電子書籍	Libro electrónico	電子書	電子書
+JPG 图像	JPG image	JPG 画像	Imagen JPG	JPG 影像	JPG 影像
+PNG 图像	PNG image	PNG 画像	Imagen PNG	PNG 影像	PNG 影像
+图像	Image	画像	Imagen	影像	影像
+设计文件	Design file	デザイン ファイル	Archivo de diseño	設計檔案	設計檔案
+音频	Audio	オーディオ	Audio	音訊	音訊
+压缩包	Archive	圧縮ファイル	Archivo comprimido	壓縮檔	壓縮檔
+应用程序	Application	アプリケーション	Aplicación	應用程式	應用程式
+快捷方式	Shortcut	ショートカット	Acceso directo	捷徑	捷徑
+磁盘映像	Disk image	ディスク イメージ	Imagen de disco	磁碟映像	磁碟映像
+字体	Font	フォント	Fuente	字型	字型
+网页文件	Web file	Web ファイル	Archivo web	網頁檔案	網頁檔案
+脚本	Script	スクリプト	Script	指令碼	指令碼
+配置文件	Configuration	設定ファイル	Configuración	組態檔案	組態檔案
+3D 模型	3D model	3D モデル	Modelo 3D	3D 模型	3D 模型
+数据库	Database	データベース	Base de datos	資料庫	資料庫
+数据文件	Data file	データ ファイル	Archivo de datos	資料檔案	資料檔案
+源代码	Source code	ソース コード	Código fuente	原始碼	原始碼
+{0} 文件	{0} file	{0} ファイル	Archivo {0}	{0} 檔案	{0} 檔案
+{0:N0} 个项目	Items: {0:N0}	{0:N0} 個の項目	Elementos: {0:N0}	{0:N0} 個項目	{0:N0} 個項目
+匹配 {0:N0} / {1:N0} 项	Matches: {0:N0} / {1:N0}	一致: {0:N0} / {1:N0}	Coincidencias: {0:N0} / {1:N0}	相符 {0:N0} / {1:N0} 項	相符 {0:N0} / {1:N0} 項
+正在处理文件…	Processing files…	処理中…	Procesando archivos…	正在處理檔案…	正在處理檔案…
+正在读取文件夹…	Reading folder…	読み込み中…	Leyendo carpeta…	正在讀取資料夾…	正在讀取資料夾…
+请输入完整的文件夹路径	Enter a full folder path	フォルダーのフルパスを入力してください	Introduce la ruta completa de la carpeta	請輸入完整的資料夾路徑	請輸入完整的資料夾路徑
+文件已移动或被隐藏。	File moved or hidden.	ファイルが移動または非表示になりました。	Archivo movido u oculto.	檔案已移動或被隱藏。	檔案已移動或被隱藏。
+文件已移动或不存在。	File moved or missing.	ファイルが見つかりません。	Archivo movido o inexistente.	檔案已移動或不存在。	檔案已移動或不存在。
+查找结果	Results	検索結果	Resultados	查找結果	查找結果
+索引范围	Index scope	インデックス範囲	Ámbito del índice	索引範圍	索引範圍
+搜索结果 {0:N0} 项	Results: {0:N0}	検索結果: {0:N0} 件	Resultados: {0:N0}	搜尋結果 {0:N0} 項	搜尋結果 {0:N0} 項
+正在同步 NTFS 索引…	Syncing NTFS index…	NTFS インデックスを同期中…	Sincronizando índice NTFS…	正在同步 NTFS 索引…	正在同步 NTFS 索引…
+已选中 {0} 项{1}	Selected: {0}{1}	{0} 個選択{1}	Selección: {0}{1}	已選取 {0} 項{1}	已選取 {0} 項{1}
+ · {0} 个文件 {1}	 · Files: {0} ({1})	 · ファイル数: {0} ({1})	 · Archivos: {0} ({1})	 · {0} 個檔案 {1}	 · {0} 個檔案 {1}
+加载更多 · 还剩 {0} 项	Load more · {0} remaining	さらに表示 · 残り {0} 件	Cargar más · Quedan {0}	載入更多 · 還剩 {0} 項	載入更多 · 還剩 {0} 項
+传输队列 · {0} 项	Transfers · {0}	転送キュー · {0} 件	Transferencias · {0}	傳輸佇列 · {0} 項	傳輸佇列 · {0} 項
+删除这 {0} 项？	Delete selected items ({0})?	{0} 個の項目を削除しますか？	¿Eliminar los elementos seleccionados ({0})?	刪除這 {0} 項？	刪除這 {0} 項？
+将请求系统移入回收站。如果系统提示永久删除，确认后将无法从回收站还原。	Windows will try to move these items to the Recycle Bin. If you confirm permanent deletion, they cannot be restored from there.	ごみ箱への移動を要求します。完全に削除する確認に同意すると、ごみ箱から復元できません。	Windows intentará moverlos a la papelera. Si confirmas la eliminación permanente, no podrás restaurarlos desde allí.	將請求系統移入資源回收筒。如果系統提示永久刪除，確認後將無法從資源回收筒還原。	將請求系統移入資源回收箱。如果系統提示永久刪除，確認後將無法從資源回收箱還原。
+已复制	Copied	コピー済み	Copiado	已複製	已複製
+已剪切	Cut	切り取り済み	Cortado	已剪下	已剪下
+已取消	Canceled	キャンセル済み	Cancelado	已取消	已取消
+移动	Move	移動	Mover	移動	移動
+没有预览	No preview	プレビューなし	Sin vista previa	沒有預覽	沒有預覽
+计算中…	Calculating…	計算中…	Calculando…	計算中…	計算中…
+权限不足	Access denied	アクセス拒否	Acceso denegado	權限不足	權限不足
+统计失败	Calculation failed	集計失敗	Error al calcular	統計失敗	統計失敗
+正在计算 {0} 个文件夹…	Calculating sizes for {0} folders…	{0} フォルダーを計算中…	Calculando {0} carpetas…	正在計算 {0} 個資料夾…	正在計算 {0} 個資料夾…
+{0} 文件 · {1} 子目录 · 跳过 {2} 项	Files: {0} · Folders: {1} · Skipped: {2}	ファイル: {0} · フォルダー: {1} · スキップ: {2}	Archivos: {0} · Carpetas: {1} · Omitidos: {2}	{0} 檔案 · {1} 子目錄 · 跳過 {2} 項	{0} 檔案 · {1} 子目錄 · 跳過 {2} 項
+近 7 天	Last 7 days	過去 7 日間	Últimos 7 días	近 7 天	近 7 天
+当前目录 · 清除条件	Current folder · Clear filters	現在のフォルダー · 条件を解除	Carpeta actual · Quitar filtros	目前目錄 · 清除條件	目前目錄 · 清除條件
+仅文件夹	Folders only	フォルダーのみ	Solo carpetas	僅資料夾	僅資料夾
+仅文件	Files only	ファイルのみ	Solo archivos	僅檔案	僅檔案
+大小 ≥ 1 MiB	Size ≥ 1 MiB	サイズ ≥ 1 MiB	Tamaño ≥ 1 MiB	大小 ≥ 1 MiB	大小 ≥ 1 MiB
+最近 7 天修改	Modified in last 7 days	過去 7 日間に更新	Modificado en los últimos 7 días	最近 7 天修改	最近 7 天修改
+包含子目录…  Ctrl+F	Include subfolders…  Ctrl+F	サブフォルダーも検索…  Ctrl+F	Incluir subcarpetas…  Ctrl+F	包含子目錄…  Ctrl+F	包含子目錄…  Ctrl+F
+自然语言查找…  Ctrl+Q	Natural language search…  Ctrl+Q	自然言語検索…  Ctrl+Q	Lenguaje natural…  Ctrl+Q	自然語言查找…  Ctrl+Q	自然語言查找…  Ctrl+Q
+高级索引搜索…	Advanced index search…	詳細インデックス検索…	Búsqueda avanzada por índice…	高級索引搜尋…	高級索引搜尋…
+全盘搜索 {0}…	Search drive {0}…	ドライブ {0} を検索…	Buscar en {0}…	整個磁碟搜尋 {0}…	整個磁碟搜尋 {0}…
+搜索范围（分号分隔）	Locations (separate with semicolons)	検索範囲（セミコロン区切り）	Ubicaciones (separadas por punto y coma)	搜尋範圍（分號分隔）	搜尋範圍（分號分隔）
+排除目录（完整路径，分号分隔）	Excluded folders (full paths separated by semicolons)	除外フォルダー（フルパスをセミコロンで区切る）	Excluir carpetas (rutas separadas por punto y coma)	排除目錄（完整路徑，分號分隔）	排除目錄（完整路徑，分號分隔）
+开始后将文件名、路径和时间等明文缓存到本机 Mika 目录。	File names, paths and dates will be cached locally in plain text.	ファイル名、パス、日時をローカルに平文で保存します。	Los nombres, rutas y fechas se guardarán localmente en texto sin cifrar.	開始後將檔案名、路徑和時間等明文快取到本機 Mika 目錄。	開始後將檔案名、路徑和時間等明文快取到本機 Mika 目錄。
+收藏和历史	Favorites and history	お気に入りと履歴	Favoritos e historial	我的最愛和歷程記錄	我的最愛和歷史記錄
+大小 ↓	Size ↓	サイズ ↓	Tamaño ↓	大小 ↓	大小 ↓
+修改 ↓	Modified ↓	更新日時 ↓	Modificado ↓	修改 ↓	修改 ↓
+索引搜索	Index search	インデックス検索	Buscar por índice	索引搜尋	索引搜尋
+显示结果	Show results	結果を表示	Ver resultados	顯示結果	顯示結果
+请输入完整路径	Enter a full path	フルパスを入力してください	Introduce la ruta completa	請輸入完整路徑	請輸入完整路徑
+请指定范围	Choose a location	範囲を指定してください	Elige una ubicación	請指定範圍	請指定範圍
+正在更新索引…	Updating index…	インデックスを更新中…	Actualizando índice…	正在更新索引…	正在更新索引…
+已索引 {0:N0} 项	Indexed: {0:N0}	登録済み: {0:N0} 件	Indexados: {0:N0}	已索引 {0:N0} 項	已索引 {0:N0} 項
+收藏	Favorite	お気に入り	Favorito	我的最愛	我的最愛
+清历史	Clear history	履歴を消去	Borrar historial	清除歷程記錄	清除歷史記錄
+开始 / 刷新	Start / Refresh	開始・更新	Iniciar / Actualizar	開始 / 重新整理	開始 / 重新整理
+暂停	Pause	一時停止	Pausar	暫停	暫停
+继续	Resume	再開	Continuar	繼續	繼續
+重建	Rebuild	再構築	Reconstruir	重建	重建
+此电脑 · 所有本地固定磁盘 · Esc 可取消	This PC · All local fixed drives · Esc to cancel	PC · すべての固定ドライブ · Esc で中止	Este equipo · Unidades fijas locales · Esc para cancelar	本機 · 所有本機固定磁碟 · Esc 可取消	本機 · 所有本機固定磁碟 · Esc 可取消
+整个本地磁盘 {0} · 递归扫描可能耗时，Esc 可取消	Drive {0} · Scanning may take time · Esc to cancel	ドライブ {0} · スキャンには時間がかかります。Esc で中止	Unidad {0} · El análisis puede tardar · Esc para cancelar	整個本機磁碟 {0} · 遞歸掃描可能耗時，Esc 可取消	整個本機磁碟 {0} · 遞歸掃描可能耗時，Esc 可取消
+范围 · {0} 及子目录	In {0} and subfolders	{0} とサブフォルダー	En {0} y subcarpetas	範圍 · {0} 及子目錄	範圍 · {0} 及子目錄
+点击文件定位，点击文件夹打开	Click a file to locate it or a folder to open it	クリックでファイルの場所を表示、フォルダーを開く	Haz clic para localizar un archivo o abrir una carpeta	按一下檔案定位，按一下資料夾開啟	按一下檔案定位，按一下資料夾開啟
+Windows 本机 AI · 无需密钥，不可用时使用规则模式（非 AI）	Windows local AI · No key required · Uses rules if unavailable	Windows ローカル AI · キー不要 · 利用できない場合はルールを使用	IA local de Windows · Sin clave · Usa reglas si no está disponible	Windows 本機 AI · 無需金鑰，不可用時使用規則模式（非 AI）	Windows 本機 AI · 無需密鑰，不可用時使用規則模式（非 AI）
+文件名或扩展名	File name or extension	ファイル名または拡張子	Nombre o extensión	檔案名或副檔名	檔案名或副檔名
+文件名包含“海岸”的 PDF	PDF files with “coast” in the name	名前に「海岸」を含む PDF	PDF con «costa» en el nombre	檔案名包含“海岸”的 PDF	檔案名包含“海岸”的 PDF
+预览条件	Preview filters	条件を確認	Ver filtros	預覽條件	預覽條件
+搜索整盘	Search drive	ドライブを検索	Buscar en la unidad	搜尋整盤	搜尋整盤
+全部类型	All types	すべての種類	Todos los tipos	全部類型	全部類型
+共 {0} 项 · 当前显示 {1} 项	Total: {0} · Showing: {1}	合計 {0} 件 · 表示 {1} 件	Total: {0} · Visibles: {1}	共 {0} 項 · 目前顯示 {1} 項	共 {0} 項 · 目前顯示 {1} 項
+请输入文件名或扩展名。	Enter a file name or extension.	ファイル名または拡張子を入力してください。	Introduce el nombre o la extensión.	請輸入檔案名或副檔名。	請輸入檔案名或副檔名。
+正在搜索，关闭可取消…	Searching… Close to cancel.	検索中… 閉じると中止します。	Buscando… Cierra para cancelar.	正在搜尋，關閉可取消…	正在搜尋，關閉可取消…
+正在本机解析条件…	Parsing filters locally…	条件をローカルで解析中…	Analizando filtros localmente…	正在本機解析條件…	正在本機解析條件…
+确认整盘查询	Confirm drive search	ドライブ検索を実行	Confirmar búsqueda en unidad	確認整盤查詢	確認整盤查詢
+确认查询	Confirm search	検索を実行	Confirmar búsqueda	確認查詢	確認查詢
+请先核对条件，确认后每个范围最多显示 200 项。	Check the filters. Up to 200 results per location.	条件を確認してください。各範囲で最大 200 件表示します。	Revisa los filtros. Hasta 200 resultados por ubicación.	請先核對條件，確認後每個範圍最多顯示 200 項。	請先核對條件，確認後每個範圍最多顯示 200 項。
+只读搜索 · 跳过链接和系统项，每个范围最多显示 200 条。	Read-only · Skips links and system items · Up to 200 results per location	読み取り専用 · リンクとシステム項目を除外 · 各範囲で最大 200 件	Solo lectura · Omite enlaces y elementos del sistema · Hasta 200 resultados por ubicación	唯讀搜尋 · 跳過連結和系統項，每個範圍最多顯示 200 條。	唯讀搜尋 · 跳過連結和系統項，每個範圍最多顯示 200 條。
+操作将作用于原文件 · {0}	Actions affect the original files · {0}	操作は元のファイルに適用されます · {0}	Las acciones afectan a los originales · {0}	操作將作用於原檔案 · {0}	操作將作用於原檔案 · {0}
+搜索 {0} 整个磁盘？	Search the entire {0} drive?	{0} 全体を検索しますか？	¿Buscar en toda la unidad {0}?	搜尋 {0} 整個磁碟？	搜尋 {0} 整個磁碟？
+仅支持本地固定 NTFS 磁盘。将读取当前卷的文件名和目录关系，明文保存到 %LOCALAPPDATA%\Mika。首次索引可能耗时较长，需要卷读取权限。	Local fixed NTFS drives only. Names and folder relationships are stored in plain text in %LOCALAPPDATA%\Mika. Initial indexing may take time and requires volume read access.	ローカル固定 NTFS のみ。名前と階層を %LOCALAPPDATA%\Mika に平文で保存します。初回は時間とボリュームの読み取り権限が必要です。	Solo unidades NTFS fijas locales. Nombres y jerarquías se guardan sin cifrar en %LOCALAPPDATA%\Mika. Se requiere acceso de lectura al volumen y la primera indexación puede tardar.	僅支持本機固定 NTFS 磁碟。將讀取目前卷的檔案名和目錄關系，明文儲存到 %LOCALAPPDATA%\Mika。首次索引可能耗時較長，需要卷讀取權限。	僅支持本機固定 NTFS 磁碟。將讀取目前卷的檔案名和目錄關系，明文儲存到 %LOCALAPPDATA%\Mika。首次索引可能耗時較長，需要卷讀取權限。
+索引并搜索	Index and search	索引を作成して検索	Indexar y buscar	索引並搜尋	索引並搜尋
+内置 · Windows 本机 AI（免密钥）	Built-in Windows AI (no key)	Windows ローカル AI（キー不要）	IA de Windows (sin clave)	內建 · Windows 本機 AI（免金鑰）	內建 · Windows 本機 AI（免密鑰）
+需要 Windows 本机模型已就绪。不可用时使用规则模式（非 AI），不联网。	Requires a local Windows model. Falls back to offline rules without AI.	Windows のローカル モデルが必要です。利用できない場合はオフラインのルールを使います。	Requiere un modelo local de Windows. Si no está disponible, usa reglas sin conexión.	需要 Windows 本機模型已就緒。不可用時使用規則模式（非 AI），不聯網。	需要 Windows 本機模型已就緒。不可用時使用規則模式（非 AI），不聯網。
+仅在主动预览时发送输入的查询文字，可能计费。不会附带文件列表或内容。密钥留空保留原值。	Preview sends only the query, not files or listings. Charges may apply. Leave blank to keep the saved key.	プレビュー時に検索文のみを送信します。料金が発生する場合があります。空欄で現在のキーを保持します。	La vista previa envía solo la consulta, sin archivos ni listas. Puede tener coste. Deja el campo vacío para conservar la clave.	僅在主動預覽時發送輸入的查詢文字，可能計費。不會附帶檔案清單或內容。金鑰留空保留原值。	僅在主動預覽時發送輸入的查詢文字，可能計費。不會附帶檔案清單或內容。密鑰留空保留原值。
+已关联当前版本，可在“显示更多选项”中查找。	Registered. Check “Show more options”.	登録済み。「その他のオプションを確認」に表示されます。	Registrado. Consulta «Mostrar más opciones».	已關聯目前版本，可在“顯示更多選項”中查找。	已關聯目前版本，可在“顯示更多選項”中查找。
+已移除 Mika 菜单。	Mika menu removed.	Mika メニューを削除しました。	Menú de Mika eliminado.	已移除 Mika 功能表。	已移除 Mika 功能表。
+尚未关联当前版本。	This version is not registered.	このバージョンは未登録です。	Esta versión no está registrada.	尚未關聯目前版本。	尚未關聯目前版本。
+请先选择各项设置。	Select all options.	すべての項目を選択してください。	Selecciona todas las opciones.	請先選取各項設定。	請先選取各項設定。
+密钥格式无效。	Invalid key format.	キーの形式が無効です。	Formato de clave no válido.	金鑰格式無效。	密鑰格式無效。
+请先填写 API Key。	Enter an API key.	API キーを入力してください。	Introduce una clave API.	請先填寫 API Key。	請先填寫 API Key。
+无法访问 Windows 凭据库	Cannot access Windows credentials	Windows 資格情報にアクセスできません	No se puede acceder a las credenciales de Windows	無法存取 Windows 認證庫	無法存取 Windows 認證庫
+无法保存设置，请检查权限和磁盘空间	Cannot save settings. Check permissions and disk space.	設定を保存できません。権限と空き容量を確認してください。	No se puede guardar. Revisa los permisos y el espacio libre.	無法儲存設定，請檢查權限和磁碟空間	無法儲存設定，請檢查權限和磁碟空間
+取消或移除任务	Cancel or remove task	タスクを中止または削除	Cancelar o quitar tarea	取消或移除工作	取消或移除工作
+移动中	Moving	移動中	Moviendo	移動中	移動中
+传输中	Transferring	転送中	Transfiriendo	傳輸中	傳輸中
+已暂停	Paused	一時停止中	En pausa	已暫停	已暫停
+排队	Queued	待機中	En cola	排隊	排隊
+失败 · 重试	Failed · Retry	失敗 · 再試行	Error · Reintentar	失敗 · 再試一次	失敗 · 再試一次
+点击暂停	Click to pause	クリックで一時停止	Clic para pausar	按一下暫停	按一下暫停
+点击继续	Click to resume	クリックで再開	Clic para continuar	按一下繼續	按一下繼續
+无法直接续传	Cannot resume	再開できません	No se puede reanudar	無法直接續傳	無法直接續傳
+重试移动	Retry move	移動を再試行	Reintentar movimiento	再試一次移動	再試一次移動
+重新复制	Copy again	再コピー	Volver a copiar	重新複製	重新複製
+重试复制	Retry copy	コピーを再試行	Reintentar copia	再試一次複製	再試一次複製
+移除任务	Remove task	タスクを削除	Quitar tarea	移除工作	移除工作
+稍后处理	Later	後で	Más tarde	稍後處理	稍後處理
+无法继续传输	Cannot resume transfer	転送を再開できません	No se puede reanudar la transferencia	無法繼續傳輸	無法繼續傳輸
+无扩展名	No extension	拡張子なし	Sin extensión	無副檔名	無副檔名
+{0} 项	Items: {0}	{0} 件	Elementos: {0}	{0} 項	{0} 項
+省略 {0} 层  ›	{0} levels skipped  ›	{0} 階層省略  ›	{0} niveles omitidos  ›	省略 {0} 層  ›	省略 {0} 層  ›
+独立窗口	Separate window	別ウィンドウ	Ventana aparte	獨立視窗	獨立視窗
+Mika · 预览	Mika · Preview	Mika · プレビュー	Mika · Vista previa	Mika · 預覽	Mika · 預覽
+请选择文件	Select a file	ファイルを選択	Selecciona un archivo	請選取檔案	請選取檔案
+适应	Fit	合わせる	Ajustar	適應	適應
+原始	Actual size	実寸	Tamaño real	原始	原始
+旋转	Rotate	回転	Girar	旋轉	旋轉
+左转	Turn left	左回転	Girar a la izquierda	左轉	左轉
+右转	Turn right	右回転	Girar a la derecha	右轉	右轉
+俯仰	Tilt	傾き	Inclinar	俯仰	俯仰
+上一页	Previous	前へ	Anterior	上一頁	上一頁
+下一页	Next	次へ	Siguiente	下一頁	下一頁
+…仅显示前 1000 行	…First 1,000 lines only	…先頭 1000 行のみ	…Solo las primeras 1000 líneas	…僅顯示前 1000 行	…僅顯示前 1000 行
+图片或 PDF 超过 128 MiB	Image or PDF exceeds 128 MiB	画像または PDF が 128 MiB を超えています	La imagen o el PDF supera los 128 MiB	圖片或 PDF 超過 128 MiB	圖片或 PDF 超過 128 MiB
+图片像素超限	Image resolution too high	解像度が高すぎます	Resolución demasiado alta	圖片像素超限	圖片像素超限
+异常页面尺寸	Invalid page size	ページ サイズが無効です	Tamaño de página no válido	異常頁面尺寸	異常頁面尺寸
+ · 缩略图不可用：	 · Thumbnail unavailable: 	 · サムネイルなし: 	 · Miniatura no disponible: 	 · 縮略圖不可用：	 · 縮略圖不可用：
+ · EXIF 不可用：	 · EXIF unavailable: 	 · EXIF なし: 	 · EXIF no disponible: 	 · EXIF 不可用：	 · EXIF 不可用：
+环形图	Donut	ドーナツ	Anillo	環形圖	環形圖
+饼图	Pie	円グラフ	Circular	餅圖	餅圖
+变化折线图	Trend	折れ線	Tendencia	變化折線圖	變化折線圖
+存储图表样式	Storage chart	容量グラフ	Gráfico de uso	存儲圖表樣式	存儲圖表樣式
+更新于 {0:HH:mm:ss}   ·   每 5 秒刷新	Updated {0:HH:mm:ss} · Every 5 seconds	更新 {0:HH:mm:ss} · 5 秒間隔	Actualizado {0:HH:mm:ss} · Cada 5 s	更新於 {0:HH:mm:ss}   ·   每 5 秒重新整理	更新於 {0:HH:mm:ss}   ·   每 5 秒重新整理
+可用空间 · 等待下一次采样	Free space · Waiting for next sample	空き容量 · 次の測定を待機中	Espacio libre · Esperando otra muestra	可用空間 · 等待下一次采樣	可用空間 · 等待下一次采樣
+可用空间	Free space	空き容量	Espacio libre	可用空間	可用空間
+最低 {0}   ·   最高 {1}   ·   {2} 次采样	Min {0} · Max {1} · Samples: {2}	最小 {0} · 最大 {1} · 測定 {2} 回	Mín. {0} · Máx. {1} · Muestras: {2}	最低 {0}   ·   最高 {1}   ·   {2} 次采樣	最低 {0}   ·   最高 {1}   ·   {2} 次采樣
+已用	Used	使用済み	Usado	已使用	已使用
+●  可用	●  Free	●  空き	●  Libre	●  可用	●  可用
+●  已用	●  Used	●  使用済み	●  Usado	●  已使用	●  已使用
+总容量	Capacity	合計	Capacidad	總容量	總容量
+格式未知	Unknown format	不明な形式	Formato desconocido	格式未知	格式未知
+名称模板	Name pattern	名前の書式	Patrón de nombre	名稱範本	名稱範本
+{name} 原名　{n} 序号（001 起）　自动保留文件扩展名	{name} original name · {n} number from 001 · Extensions are kept	{name} 元の名前　{n} 連番（001 から）　拡張子は保持	{name} nombre original · {n} número desde 001 · Se conserva la extensión	{name} 原名　{n} 序號（001 起）　自動保留副檔名	{name} 原名　{n} 序號（001 起）　自動保留副檔名
+查找原名中的文字（可选，区分大小写）	Find text (optional, case-sensitive)	検索文字列（任意、大文字と小文字を区別）	Buscar texto (opcional, distingue mayúsculas)	查找原名中的文字（可選，區分大小寫）	查找原名中的文字（可選，區分大小寫）
+替换为（留空删除）	Replace with (blank to delete)	置換後の文字列（空欄で削除）	Reemplazar por (vacío para borrar)	替換為（留空刪除）	替換為（留空刪除）
+原名与新名称预览	Preview old and new names	変更前と変更後の名前	Vista previa de nombres	原名與新名稱預覽	原名與新名稱預覽
+批量重命名 · {0} 项	Batch rename · {0}	一括名前変更 · {0} 件	Renombrar en lote · {0}	批次重新命名 · {0} 項	批次重新命名 · {0} 項
+应用更名	Rename	変更する	Renombrar	應用更名	應用更名
+正在检查名称…	Checking names…	名前を確認中…	Comprobando nombres…	正在檢查名稱…	正在檢查名稱…
+名称没有变化	Names unchanged	変更なし	Sin cambios	名稱沒有變化	名稱沒有變化
+预览 · 将更名 {0} 项，冲突时停止	Preview · Rename {0}, stop on conflict	プレビュー · {0} 件変更、競合時に停止	Vista previa · Renombrar {0}, detener si hay conflictos	預覽 · 將更名 {0} 項，沖突時停止	預覽 · 將更名 {0} 項，沖突時停止
+已重命名 {0} 项	Renamed: {0}	{0} 件変更済み	Renombrados: {0}	已重新命名 {0} 項	已重新命名 {0} 項
+请输入名称。	Enter a name.	名前を入力してください。	Introduce un nombre.	請輸入名稱。	請輸入名稱。
+操作已取消	Canceled	キャンセルしました	Operación cancelada	操作已取消	操作已取消
+正在取消并清理临时文件…	Canceling and removing temporary files…	中止して一時ファイルを削除中…	Cancelando y eliminando archivos temporales…	正在取消並清理臨時檔案…	正在取消並清理臨時檔案…
+无法显示此项目的系统属性。	Cannot show system properties.	プロパティを表示できません。	No se pueden mostrar las propiedades.	無法顯示此項目的系統內容。	無法顯示此項目的系統內容。
+此快捷方式没有文件系统目标。	The shortcut has no file system target.	ファイル システム上のリンク先がありません。	El acceso directo no apunta al sistema de archivos.	此捷徑沒有檔案系統目標。	此捷徑沒有檔案系統目標。
+已复制 {0} 个路径	Paths copied: {0}	パスを {0} 件コピーしました	Rutas copiadas: {0}	已複製 {0} 個路徑	已複製 {0} 個路徑
+已复制 {0} 项{1}	Copied: {0} · {1}	{0} 件コピー · {1}	Copiados: {0} · {1}	已複製 {0} 項{1}	已複製 {0} 項{1}
+另有 {0} 项	And {0} more	ほか {0} 件	Y {0} más	另有 {0} 項	另有 {0} 項
+遇到冲突时停止，不覆盖已有项目。	Stops on conflicts. Existing items will not be overwritten.	競合時に停止します。上書きはしません。	Se detiene si hay conflictos. No sobrescribe elementos.	遇到沖突時停止，不覆蓋已有項目。	遇到沖突時停止，不覆蓋已有項目。
+从回收站还原到 {0}	Restore from Recycle Bin to {0}	ごみ箱から {0} に復元	Restaurar desde la papelera en {0}	從資源回收筒還原到 {0}	從資源回收箱還原到 {0}
+操作历史已变化，请重新选择。	History changed. Select again.	履歴が変わりました。再選択してください。	El historial cambió. Vuelve a seleccionar.	操作歷程記錄已變化，請重新選取。	操作歷史記錄已變化，請重新選取。
+没有可{0}的操作	No actions available: {0}	実行できる操作なし: {0}	Sin acciones disponibles: {0}	沒有可{0}的操作	沒有可{0}的操作
+共 {0} 项，首项如下	{0} items, first item shown	全 {0} 件、先頭の項目	{0} elementos, se muestra el primero	共 {0} 項，首項如下	共 {0} 項，首項如下
+已{0}{1} · {2} 项	{0} · {1} · {2}	{0} · {1} · {2} 件	{0} · {1} · {2}	已{0}{1} · {2} 項	已{0}{1} · {2} 項
+移动 · 系统处理冲突	Move · Windows handles conflicts	移動 · 競合は Windows が処理	Mover · Windows gestiona conflictos	移動 · 系統處理沖突	移動 · 系統處理沖突
+{0} 项 → {1}	Items: {0} → {1}	{0} 件 → {1}	Elementos: {0} → {1}	{0} 項 → {1}	{0} 項 → {1}
+开始传输	Start transfer	転送開始	Iniciar transferencia	開始傳輸	開始傳輸
+直接使用系统	Use Windows	Windows を使用	Usar Windows	直接使用系統	直接使用系統
+已加入 {0} 个任务 · Ctrl+J 查看	Added {0} tasks · Ctrl+J to view	{0} 件追加 · Ctrl+J で表示	Tareas añadidas: {0} · Ctrl+J para ver	已加入 {0} 個工作 · Ctrl+J 檢視	已加入 {0} 個工作 · Ctrl+J 檢視
+部分任务未完成，请按 Ctrl+J 查看	Some tasks are incomplete. Press Ctrl+J.	未完了のタスクがあります。Ctrl+J で確認してください。	Hay tareas pendientes. Pulsa Ctrl+J.	部分工作未完成，請按 Ctrl+J 檢視	部分工作未完成，請按 Ctrl+J 檢視
+找不到原文件或没有访问权限	Source missing or inaccessible	元ファイルにアクセスできません	Origen no disponible o sin permiso	找不到原檔案或沒有存取權限	找不到原檔案或沒有存取權限
+目标目录不存在或无法访问	Destination missing or inaccessible	保存先にアクセスできません	Destino no disponible o sin permiso	目標目錄不存在或無法存取	目標目錄不存在或無法存取
+移动可能已部分完成，请检查源目录和目标目录。	The move may be incomplete. Check both folders.	移動が未完了の可能性があります。両方のフォルダーを確認してください。	El movimiento puede estar incompleto. Revisa ambas carpetas.	移動可能已部分完成，請檢查源目錄和目標目錄。	移動可能已部分完成，請檢查源目錄和目標目錄。
+没有可用的续传检查点，只能重新复制并保留同名文件。	No resume point. Restart the copy and keep existing files.	再開位置がありません。同名ファイルを残して再コピーします。	Sin punto de reanudación. Se copiará de nuevo conservando los archivos existentes.	沒有可用的續傳檢查點，只能重新複製並保留同名檔案。	沒有可用的續傳檢查點，只能重新複製並保留同名檔案。
+传输记录读取失败：	Cannot read transfers: 	転送履歴を読めません: 	Error al leer transferencias: 	傳輸記錄讀取失敗：	傳輸記錄讀取失敗：
+传输记录保存失败：	Cannot save transfers: 	転送履歴を保存できません: 	Error al guardar transferencias: 	傳輸記錄儲存失敗：	傳輸記錄儲存失敗：
+复制失败：	Copy failed: 	コピー失敗: 	Error al copiar: 	複製失敗：	複製失敗：
+自动刷新不可用，请按 F5 刷新。{0}	Auto-refresh unavailable. Press F5. {0}	自動更新できません。F5 で更新してください。{0}	Actualización automática no disponible. Pulsa F5. {0}	自動重新整理不可用，請按 F5 重新整理。{0}	自動重新整理不可用，請按 F5 重新整理。{0}
+工作区共 {0} 项 · Ctrl+Shift+P 查看	Workspace: {0} · Ctrl+Shift+P	ワークスペース: {0} 件 · Ctrl+Shift+P	Espacio de trabajo: {0} · Ctrl+Mayús+P	工作區共 {0} 項 · Ctrl+Shift+P 檢視	工作區共 {0} 項 · Ctrl+Shift+P 檢視
+加入工作区（{0} 项）	Add to workspace ({0})	ワークスペースに追加（{0} 件）	Añadir al espacio de trabajo ({0})	加入工作區（{0} 項）	加入工作區（{0} 項）
+移除引用	Remove reference	参照を削除	Quitar referencia	移除引用	移除引用
+跨标签共享，仅在本次会话保留。移除引用不会删除原件。	Shared across tabs for this session. Removing a reference keeps the original.	このセッションのタブ間で共有します。参照を削除しても元のファイルは残ります。	Compartido entre pestañas durante esta sesión. Quitar una referencia conserva el original.	跨分頁共用，僅在本次工作階段保留。移除引用不會刪除原件。	跨分頁共用，僅在本次工作階段保留。移除引用不會刪除原件。
+当前选中 {0} 项	Selected: {0}	{0} 件選択	Seleccionados: {0}	目前選取 {0} 項	目前選取 {0} 項
+定位	Locate	場所を表示	Localizar	定位	定位
+切换栏内标签 ·	Switch pane tab ·	ペイン内のタブを切り替え ·	Cambiar pestaña del panel ·	切換欄內分頁 ·	切換欄內分頁 ·
+没有可用的布局路径	No available layout paths	使用できるレイアウト パスがありません	No hay rutas disponibles	沒有可用的版面配置路徑	沒有可用的版面配置路徑
+恢复布局失败：	Cannot restore layout: 	レイアウトの復元失敗: 	Error al restaurar el diseño: 	還原版面配置失敗：	還原版面配置失敗：
+请先在两栏中打开要比较的文件夹。	Open the folders in two panes first.	両方のペインでフォルダーを開いてください。	Abre las carpetas en dos paneles.	請先在兩欄中開啟要比較的資料夾。	請先在兩欄中開啟要比較的資料夾。
+使用 SHA-256 比较同大小文件	Compare equal-size files using SHA-256	同じサイズのファイルを SHA-256 で比較	Comparar archivos de igual tamaño con SHA-256	使用 SHA-256 比較同大小檔案	使用 SHA-256 比較同大小檔案
+左 → 右	Left → Right	左 → 右	Izq. → Der.	左 → 右	左 → 右
+右 → 左	Right → Left	右 → 左	Der. → Izq.	右 → 左	右 → 左
+全部	All	すべて	Todo	全部	全部
+仅左侧	Left only	左のみ	Solo izquierda	僅左側	僅左側
+仅右侧	Right only	右のみ	Solo derecha	僅右側	僅右側
+大小不同	Different size	サイズの違い	Distinto tamaño	大小不同	大小不同
+时间不同	Different time	日時の違い	Distinta fecha	時間不同	時間不同
+内容不同	Different content	内容の違い	Distinto contenido	內容不同	內容不同
+类型冲突	Type conflict	種類の競合	Conflicto de tipo	類型沖突	類型沖突
+左	Left	左	Izquierda	左	左
+右	Right	右	Derecha	右	右
+{0} 项差异	Differences: {0}	差異: {0} 件	Diferencias: {0}	{0} 項差異	{0} 項差異
+递归对比	Compare recursively	再帰比較	Comparar subcarpetas	遞歸對比	遞歸對比
+目录对比 · 前两栏	Compare folders · First two panes	フォルダー比較 · 最初の 2 ペイン	Comparar carpetas · Primeros dos paneles	目錄對比 · 前兩欄	目錄對比 · 前兩欄
+查看复制计划	Review copy plan	コピー内容を確認	Revisar copia	檢視複製計劃	檢視複製計劃
+所选方向缺少源文件，请调整选择	No source in this direction. Change the selection.	この方向にコピー元がありません。選択を変更してください。	Falta el origen en esta dirección. Cambia la selección.	所選方向缺少源檔案，請調整選取	所選方向缺少源檔案，請調整選取
+请选择文件行，类型冲突请手动处理	Select files. Resolve type conflicts manually.	ファイルを選択し、種類の競合は手動で解決してください。	Selecciona archivos y resuelve manualmente los conflictos de tipo.	請選取檔案行，類型沖突請手動處理	請選取檔案行，類型沖突請手動處理
+复制 {0} 个文件并覆盖同名文件？	Copy {0} files and overwrite matching names?	{0} 件コピーして同名ファイルを上書きしますか？	¿Copiar {0} archivos y sobrescribir los del mismo nombre?	複製 {0} 個檔案並覆蓋同名檔案？	複製 {0} 個檔案並覆蓋同名檔案？
+确认复制	Confirm copy	コピーする	Confirmar copia	確認複製	確認複製
+{0} · 预览会发送输入文字，可能计费。请勿输入隐私信息。	{0} · Preview sends your text and may incur charges. Avoid sensitive data.	{0} · プレビュー時に入力内容が送信され、料金が発生する場合があります。個人情報は入力しないでください。	{0} · La vista previa envía el texto y puede tener coste. Evita datos privados.	{0} · 預覽會發送輸入文字，可能計費。請勿輸入隱私資訊。	{0} · 預覽會發送輸入文字，可能計費。請勿輸入私隱資料。
+已扫描 {0:N0} 项 · 已找到 {1:N0} 项 · Esc 可取消	Scanned: {0:N0} · Found: {1:N0} · Esc to cancel	確認済み: {0:N0} · 検出: {1:N0} · Esc で中止	Examinados: {0:N0} · Encontrados: {1:N0} · Esc para cancelar	已掃描 {0:N0} 項 · 已找到 {1:N0} 項 · Esc 可取消	已掃描 {0:N0} 項 · 已找到 {1:N0} 項 · Esc 可取消
+ · 已截断，每个范围最多 200 项	 · Limited to 200 per location	 · 各範囲で最大 200 件	 · Máximo 200 por ubicación	 · 已截斷，每個範圍最多 200 項	 · 已截斷，每個範圍最多 200 項
+ · 跳过 {0} 项	 · Skipped: {0}	 · スキップ: {0}	 · Omitidos: {0}	 · 跳過 {0} 項	 · 跳過 {0} 項
+{0} 项（上限 5000）· 跳过 {1} 项	Items: {0} (max 5000) · Skipped: {1}	{0} 件（最大 5000）· スキップ: {1}	Elementos: {0} (máx. 5000) · Omitidos: {1}	{0} 項（上限 5000）· 跳過 {1} 項	{0} 項（上限 5000）· 跳過 {1} 項
+条件	Filters	条件	Filtros	條件	條件
+请先输入文件名关键词	Enter a file name keyword	ファイル名のキーワードを入力してください	Introduce un término de búsqueda	請先輸入檔案名關鍵字	請先輸入檔案名關鍵字
+全盘 {0}	Drive {0}	ドライブ {0}	Unidad {0}	整個磁碟 {0}	整個磁碟 {0}
+{0} 个结果（最多 200 个）	Results: {0} (max 200)	{0} 件（最大 200）	Resultados: {0} (máx. 200)	{0} 個結果（最多 200 個）	{0} 個結果（最多 200 個）
+请先输入密钥	Enter a key	キーを入力してください	Introduce una clave	請先輸入金鑰	請先輸入密鑰
+请在设置里填写 {0} 的 API Key。	Enter the {0} API key in Settings.	設定に {0} の API キーを入力してください。	Introduce la clave API de {0} en Configuración.	請在設定中填寫 {0} 的 API Key。	請在設定中填寫 {0} 的 API Key。
+无法更新 Windows 菜单：	Cannot update Windows menu: 	Windows メニューの更新失敗: 	Error al actualizar el menú de Windows: 	無法更新 Windows 功能表：	無法更新 Windows 功能表：
+无法读取原设置，已使用默认值。保存将替换原设置。	Settings unreadable. Saving replaces them with the current values.	設定を読み込めません。保存すると現在の値で上書きします。	No se pudo leer la configuración. Guardar reemplazará los valores anteriores.	無法讀取原設定，已使用預設值。儲存將替換原設定。	無法讀取原設定，已使用預設設定。儲存將替換原設定。
+无法保存快速访问：	Cannot save Quick access: 	クイック アクセスを保存できません: 	Error al guardar el acceso rápido: 	無法儲存快速存取：	無法儲存快速存取：
+取消当前任务	Cancel task	タスクを中止	Cancelar tarea	取消目前工作	取消目前工作
+处理中…	Working…	処理中…	Procesando…	處理中…	處理中…
+完成	Done	完了	Listo	完成	完成
+页面已离开，连接已停止	Disconnected on leaving page	ページを離れたため切断しました	Desconectado al salir	頁面已離開，連線已停止	頁面已離開，連接已停止
+还有待接收文件，请先接收或明确停止共享后再离开	Accept pending files or stop sharing before leaving.	保留中のファイルを受信するか共有を停止してください。	Acepta los archivos pendientes o detén el uso compartido antes de salir.	還有待接收檔案，請先接收或明確停止共用後再離開	還有待接收檔案，請先接收或明確停止共用後再離開
+请等待当前任务结束，或先取消任务	Wait for the task or cancel it first.	タスクの完了を待つか中止してください。	Espera a que termine la tarea o cancélala.	請等待目前工作結束，或先取消工作	請等待目前工作結束，或先取消工作
+发现广播失败	Discovery failed:	検出失敗:	Error de detección:	發現廣播失敗	發現廣播失敗
+HTTPS 地址 · 使用可信证书	HTTPS address · Trusted certificate	HTTPS アドレス · 信頼済み証明書	Dirección HTTPS · Certificado de confianza	HTTPS 位址 · 使用可信憑證	HTTPS 位址 · 使用可信憑證
+发现使用的本机私网 IPv4	Local private IPv4 for discovery	検出用プライベート IPv4	IPv4 privada local para detección	發現使用的本機私網 IPv4	發現使用的本機私網 IPv4
+监听局域网发现广播 · 5 秒，不自动授权	Discover LAN devices for 5 seconds without granting access	LAN 内を 5 秒間検出（自動承認なし）	Detectar dispositivos de red durante 5 s sin autorizar acceso	監聽區域網路發現廣播 · 5 秒，不自動授權	監聽區域網路發現廣播 · 5 秒，不自動授權
+发现 {0} 个未经认证的地址，请独立核对后再配对	Unverified addresses: {0}. Verify before pairing.	未認証のアドレス: {0} 件。確認してからペアリングしてください。	Direcciones sin verificar: {0}. Verifica antes de vincular.	發現 {0} 個未經認證的位址，請獨立核對後再配對	發現 {0} 個未經認證的位址，請獨立核對後再配對
+一次性配对码	One-time pairing code	ワンタイム ペアリング コード	Código de vinculación de un solo uso	一次性配對碼	一次性配對碼
+本地下载目录 · 不覆盖	Download folder · No overwrites	ダウンロード先 · 上書きなし	Carpeta de descarga · Sin sobrescribir	本機下載目錄 · 不覆蓋	本機下載目錄 · 不覆蓋
+限速 MiB/s · 0 不限速	Limit in MiB/s · 0 for unlimited	上限 MiB/s · 0 で無制限	Límite en MiB/s · 0 sin límite	限速 MiB/s · 0 不限速	限速 MiB/s · 0 不限速
+搜索当前层	Search this level	この階層を検索	Buscar en este nivel	搜尋目前層	搜尋目前層
+远程相对目录	Remote relative path	リモートの相対パス	Ruta remota relativa	遠端相對目錄	遠端相對目錄
+请先配对当前地址	Pair this address first	このアドレスをペアリングしてください	Vincula primero esta dirección	請先配對目前位址	請先配對目前位址
+请输入非负限速	Enter zero or a positive speed	0 以上の速度を入力してください	Introduce cero o una velocidad positiva	請輸入非負限速	請輸入非負限速
+校验通过 ·	Verified ·	検証済み ·	Verificado ·	校驗通過 ·	校驗通過 ·
+已下载 {0} 项	Downloaded: {0}	ダウンロード済み: {0} 件	Descargas: {0}	已下載 {0} 項	已下載 {0} 項
+{0} · 已连接 · 剩余 {1:N0} / {2:N0} B · 最多显示 1000 项	{0} · Connected · Free: {1:N0} / {2:N0} B · Up to 1000 items	{0} · 接続中 · 空き {1:N0} / {2:N0} B · 最大 1000 件	{0} · Conectado · Libre: {1:N0} / {2:N0} B · Máx. 1000 elementos	{0} · 已連線 · 剩餘 {1:N0} / {2:N0} B · 最多顯示 1000 項	{0} · 已連接 · 剩餘 {1:N0} / {2:N0} B · 最多顯示 1000 項
+下载已勾选文件 · 同地址、路径和内容可续传	Download selected files · Resume if address, path and content match	選択したファイルをダウンロード · 同じアドレス、パス、内容なら再開可能	Descargar selección · Reanudar si coinciden dirección, ruta y contenido	下載已勾選檔案 · 同位址、路徑和內容可續傳	下載已勾選檔案 · 同位址、路徑和內容可續傳
+目录 ·	Folder ·	フォルダー ·	Carpeta ·	目錄 ·	目錄 ·
+配对并浏览	Pair and browse	ペアリングして開く	Vincular y explorar	配對並瀏覽	配對並瀏覽
+刷新或搜索	Refresh or search	更新・検索	Actualizar o buscar	重新整理或搜尋	重新整理或搜尋
+继续 ·	Resume ·	再開 ·	Reanudar ·	繼續 ·	繼續 ·
+请重新配对原设备	Pair the original device again	元のデバイスと再ペアリングしてください	Vuelve a vincular el dispositivo original	請重新配對原裝置	請重新配對原裝置
+断开连接	Disconnect	切断	Desconectar	斷開連線	斷開連接
+仅共享可信的本机独立目录。默认只读，离开本页会停止共享并清理未接收项。客户端必须信任与地址匹配的证书。	Share only a trusted local folder. Read-only by default. Leaving stops sharing and clears pending uploads. Clients must trust a certificate matching the address.	信頼できるローカル フォルダーのみ共有してください。既定は読み取り専用です。ページを離れると共有を停止して保留中の項目を削除します。クライアントはアドレスに合う証明書を信頼する必要があります。	Comparte solo carpetas locales de confianza. Solo lectura por defecto. Salir detiene el uso compartido y elimina las cargas pendientes. El cliente debe confiar en un certificado válido para la dirección.	僅共用可信的本機獨立目錄。預設唯讀，離開本頁會停止共用並清理未接收項。客戶端必須信任與位址相符的憑證。	僅共用可信的本機獨立目錄。預設唯讀，離開本頁會停止共用並清理未接收項。客戶端必須信任與位址相符的憑證。
+共享路径 · 不可包含平台库	Shared path · Exclude the platform database	共有パス · プラットフォーム DB は除外	Ruta compartida · Excluye la base de datos	共用路徑 · 不可包含平臺庫	共用路徑 · 不可包含平臺庫
+私网 IPv4 或回环地址	Private IPv4 or loopback	プライベート IPv4 またはループバック	IPv4 privada o local	私網 IPv4 或回送位址	私網 IPv4 或回送位址
+端口	Port	ポート	Puerto	連接埠	連接埠
+个人证书库中 HTTPS 证书的指纹	HTTPS certificate thumbprint in personal store	個人ストアの HTTPS 証明書の拇印	Huella del certificado HTTPS del almacén personal	個人憑證庫中 HTTPS 憑證的指紋	個人憑證庫中 HTTPS 憑證的指紋
+额外允许暂存上传 · 关闭共享将清除未接收项	Allow staged uploads · Stopping clears unaccepted files	一時アップロードを許可 · 停止時に未受信の項目を削除	Permitir cargas temporales · Al detener se eliminan las pendientes	額外允許暫存上傳 · 關閉共用將清除未接收項	額外允許暫存上傳 · 關閉共用將清除未接收項
+允许局域网发现 · 广播设备名及端口	Allow LAN discovery · Broadcast device name and port	LAN 検出を許可 · デバイス名とポートを送信	Permitir detección en red · Difundir nombre y puerto	允許區域網路發現 · 廣播裝置名及連接埠	允許區域網路發現 · 廣播裝置名及連接埠
+开启 HTTPS 共享	Start HTTPS sharing	HTTPS 共有を開始	Compartir por HTTPS	開啟 HTTPS 共用	開啟 HTTPS 共用
+请先停止当前共享	Stop sharing first	先に共有を停止してください	Deja de compartir primero	請先停止目前共用	請先停止目前共用
+没有有效的带私钥证书	No valid certificate with a private key	秘密鍵付きの有効な証明書がありません	No hay certificado válido con clave privada	沒有有效的帶私鑰憑證	沒有有效的帶私鑰憑證
+五分钟内一次有效	Valid once for five minutes	5 分以内に 1 回限り有効	Válido una vez durante cinco minutos	五分鐘內一次有效	五分鐘內一次有效
+刷新待接收项目	Refresh pending uploads	受信待ちを更新	Actualizar cargas pendientes	重新整理待接收項目	重新整理待接收項目
+尚未共享	Not sharing	未共有	Sin compartir	尚未共用	尚未共用
+待接收 {0} 项 · 仅保留媒体后缀，其他按 .bin 接收	Pending: {0} · Only media extensions are kept. Other files use .bin	受信待ち: {0} 件 · メディア以外は .bin で受信	Pendientes: {0} · Solo se conservan extensiones multimedia. El resto usa .bin	待接收 {0} 項 · 僅保留媒體後綴，其他按 .bin 接收	待接收 {0} 項 · 僅保留媒體後綴，其他按 .bin 接收
+确认接收为	Accept as	受信名:	Aceptar como	確認接收為	確認接收為
+已接收	Received:	受信済み:	Recibido:	已接收	已接收
+停止共享并撤销会话	Stop sharing and revoke sessions	共有を停止してセッションを無効化	Dejar de compartir y revocar sesiones	停止共用並撤銷工作階段	停止共用並撤銷工作階段
+共享中	Sharing:	共有中:	Compartiendo:	共用中	共用中
+请输入有效名称，不能包含路径。	Enter a valid name without a path.	パスを含まない有効な名前を入力してください。	Introduce un nombre válido sin ruta.	請輸入有效名稱，不能包含路徑。	請輸入有效名稱，不能包含路徑。
+同名项目已存在，请换一个名称。	Name already in use. Choose another.	同名の項目があります。別の名前を指定してください。	El nombre ya existe. Elige otro.	同名項目已存在，請換一個名稱。	同名項目已存在，請換一個名稱。
+请选择当前目录中的项目。	Choose items in this folder.	このフォルダーの項目を選択してください。	Elige elementos de esta carpeta.	請選取目前目錄中的項目。	請選取目前目錄中的項目。
+无法压缩链接或挂载点：{0}	Cannot archive link or mount point: {0}	リンクまたはマウント ポイントを圧縮できません: {0}	No se puede comprimir un enlace o punto de montaje: {0}	無法壓縮連結或掛載點：{0}	無法壓縮連結或掛載點：{0}
+压缩包包含不安全的路径。	The archive contains an unsafe path.	安全でないパスが含まれています。	El archivo contiene una ruta insegura.	壓縮檔包含不安全的路徑。	壓縮檔包含不安全的路徑。
+磁盘空间不足。	Insufficient disk space.	空き容量が不足しています。	Espacio insuficiente.	磁碟空間不足。	磁碟空間不足。
+请选择同一目录中的文件或文件夹。	Select items in the same folder.	同じフォルダー内の項目を選択してください。	Elige elementos de la misma carpeta.	請選取同一目錄中的檔案或資料夾。	請選取同一目錄中的檔案或資料夾。
+名称无效或为系统保留名：{0}	Invalid or reserved name: {0}	無効または予約済みの名前: {0}	Nombre reservado o no válido: {0}	名稱無效或為系統保留名：{0}	名稱無效或為系統保留名：{0}
+名称重复：{0}，请添加序号 {{n}}。	Duplicate name: {0}. Add {{n}}.	名前が重複しています: {0}。{{n}} を追加してください。	Nombre duplicado: {0}. Añade {{n}}.	名稱重復：{0}，請新增序號 {{n}}。	名稱重復：{0}，請新增序號 {{n}}。
+目标已存在：{0}。请更换名称。	Destination exists: {0}. Choose another name.	既に存在します: {0}。別の名前を指定してください。	El destino ya existe: {0}. Elige otro nombre.	目標已存在：{0}。請更換名稱。	目標已存在：{0}。請更換名稱。
+已更名 {0} 项，在 {1} 处停止。{2}	Renamed {0}. Stopped at {1}. {2}	{0} 件変更、{1} で停止。{2}	Renombrados: {0}. Se detuvo en {1}. {2}	已更名 {0} 項，在 {1} 處停止。{2}	已更名 {0} 項，在 {1} 處停止。{2}
+请输入单个有效文件夹名。	Enter one valid folder name.	有効なフォルダー名を 1 つ入力してください。	Introduce un nombre de carpeta válido.	請輸入單個有效資料夾名。	請輸入單個有效資料夾名。
+请选择本地磁盘上的具体文件夹。	Select a local folder.	ローカル フォルダーを選択してください。	Selecciona una carpeta local.	請選取本機磁碟上的具體資料夾。	請選取本機磁碟上的具體資料夾。
+请选择本地固定磁盘上的有效目录。	Choose a folder on a fixed local drive.	ローカル固定ドライブのフォルダーを選択してください。	Elige una carpeta de una unidad fija local.	請選取本機固定磁碟上的有效目錄。	請選取本機固定磁碟上的有效目錄。
+范围内不能包含链接或挂载点。	Links and mount points are not allowed.	リンクとマウント ポイントは使用できません。	No se permiten enlaces ni puntos de montaje.	範圍內不能包含連結或掛載點。	範圍內不能包含連結或掛載點。
+系统菜单需要同一文件夹中的项目。	Select items from one folder for the system menu.	同じフォルダーから項目を選択してください。	Selecciona elementos de una carpeta para el menú del sistema.	系統功能表需要同一資料夾中的項目。	系統功能表需要同一資料夾中的項目。
+此选择没有系统菜单命令。	No system commands available.	利用できるコマンドがありません。	Sin comandos disponibles.	此選取沒有系統功能表命令。	此選取沒有系統功能表命令。
+无法连接系统菜单与当前窗口。	Cannot attach the system menu.	メニューを接続できません。	No se puede conectar el menú.	無法連線系統功能表與目前視窗。	無法連接系統功能表與目前視窗。
+自动化事件失败	Automation failed:	自動化に失敗:	Error de automatización:	自動化事件失敗	自動化事件失敗
+ OpenCode Go 面向编程代理，请先确认套餐适用范围。	 Check whether your OpenCode Go plan covers this use.	 OpenCode Go のプランの適用範囲を確認してください。	 Comprueba si tu plan de OpenCode Go cubre este uso.	 OpenCode Go 面向編程代理，請先確認套餐適用範圍。	 OpenCode Go 面向編程代理，請先確認套餐適用範圍。
+创建快捷方式…	Create shortcut…	ショートカットを作成…	Crear acceso directo…	建立捷徑…	建立捷徑…
+解压到新文件夹…	Extract to new folder…	新しいフォルダーに展開…	Extraer en una carpeta nueva…	解壓到新資料夾…	解壓到新資料夾…
+压缩为 ZIP…	Compress to ZIP…	ZIP に圧縮…	Comprimir en ZIP…	壓縮為 ZIP…	壓縮為 ZIP…
+新建文本文档…	New text document…	新しいテキスト文書…	Nuevo documento de texto…	新增文字文件…	新增文字文件…
+并发 1	Parallel: 1	同時転送: 1	Simultáneas: 1	同時傳輸 1	同時傳輸 1
+并发 2	Parallel: 2	同時転送: 2	Simultáneas: 2	同時傳輸 2	同時傳輸 2
+并发 3	Parallel: 3	同時転送: 3	Simultáneas: 3	同時傳輸 3	同時傳輸 3
+并发 4	Parallel: 4	同時転送: 4	Simultáneas: 4	同時傳輸 4	同時傳輸 4
+回收站内容已变化，请刷新	Recycle Bin contents changed. Refresh to continue.	ごみ箱の内容が変わりました。更新してください。	La papelera ha cambiado. Actualiza para continuar.	資源回收筒內容已變化，請重新整理	資源回收箱內容已變化，請重新整理
+项目已不在回收站	Item no longer in Recycle Bin	ごみ箱に項目がありません	El elemento ya no está en la papelera	項目已不在資源回收筒	項目已不在資源回收箱
+部分项目未能恢复	Some items could not be restored	一部の項目を復元できませんでした	No se restauraron todos los elementos	部分項目未能還原	部分項目未能還原
+程序路径无效。	Invalid application path.	アプリのパスが無効です。	Ruta de aplicación no válida.	程式路徑無效。	程式路徑無效。
+同名菜单项不是由 Mika 创建，已停止修改。	Another app owns this menu entry. No changes made.	別のアプリのメニュー項目のため変更しませんでした。	La entrada pertenece a otra aplicación. No se cambió.	同名功能表項不是由 Mika 建立，已停止修改。	同名功能表項不是由 Mika 建立，已停止修改。
+请选择有效的文件或文件夹，不能操作磁盘根目录。	Select a valid item below the drive root.	ドライブのルート以外の項目を選択してください。	Selecciona un elemento válido fuera de la raíz de la unidad.	請選取有效的檔案或資料夾，不能操作磁碟根目錄。	請選取有效的檔案或資料夾，不能操作磁碟根目錄。
+请输入有效的名称，不可包含路径或以空格、句点结尾。	Enter a valid name without a path, trailing space or period.	パスを含まず、末尾が空白やピリオドでない名前を入力してください。	Introduce un nombre sin ruta, espacio o punto final.	請輸入有效的名稱，不可包含路徑或以空格、句點結尾。	請輸入有效的名稱，不可包含路徑或以空格、句點結尾。
+目标文件夹不可用。	Destination folder unavailable.	保存先フォルダーを使用できません。	Carpeta de destino no disponible.	目標資料夾不可用。	目標資料夾不可用。
+不能将文件夹放入自身或其子目录。	A folder cannot be placed inside itself or a subfolder.	同じフォルダーまたはその配下には移動できません。	No se puede colocar una carpeta dentro de sí misma o de una subcarpeta.	不能將資料夾放入自身或其子目錄。	不能將資料夾放入自身或其子目錄。
+所选项目已在此文件夹中，未移动。请粘贴到其他文件夹。	Items already here. Paste in another folder.	既にこの場所にあります。別のフォルダーに貼り付けてください。	Los elementos ya están aquí. Pégalos en otra carpeta.	所選項目已在此資料夾中，未移動。請貼上到其他資料夾。	所選項目已在此資料夾中，未移動。請貼上到其他資料夾。
+操作已取消或部分项目未完成。	Canceled or partially completed.	操作が中止されたか、一部未完了です。	Operación cancelada o incompleta.	操作已取消或部分項目未完成。	操作已取消或部分項目未完成。
+操作已取消，请核对已完成的项目。	Canceled. Check completed items.	中止しました。完了した項目を確認してください。	Operación cancelada. Revisa los elementos completados.	操作已取消，請核對已完成的項目。	操作已取消，請核對已完成的項目。
+不能撤销链接或云占位符操作：{0}	Cannot undo changes to links or cloud placeholders: {0}	リンクまたはクラウドのプレースホルダーは元に戻せません: {0}	No se pueden deshacer cambios en enlaces o marcadores en la nube: {0}	不能復原連結或云占位符操作：{0}	不能復原連結或云占位符操作：{0}
+目标已存在：{0}	Destination already exists: {0}	既に存在します: {0}	El destino ya existe: {0}	目標已存在：{0}	目標已存在：{0}
+原目录已被替换。	Original folder replaced.	元のフォルダーが置き換えられました。	Se ha reemplazado la carpeta original.	原目錄已被替換。	原目錄已被替換。
+未在回收站中找到原项目：{0}	Original item not found in Recycle Bin: {0}	ごみ箱に元の項目がありません: {0}	No se encontró el original en la papelera: {0}	未在資源回收筒中找到原項目：{0}	未在資源回收箱中找到原項目：{0}
+请使用回收站还原。	Restore from the Recycle Bin.	ごみ箱から復元してください。	Restaura desde la papelera.	請使用資源回收筒還原。	請使用資源回收箱還原。
+所在文件夹已被替换。	Parent folder replaced.	親フォルダーが置き換えられました。	Se ha reemplazado la carpeta contenedora.	所在資料夾已被替換。	所在資料夾已被替換。
+原项目已被替换或链接：{0}	Original item replaced or linked: {0}	元の項目が置き換えられたかリンクされています: {0}	Original sustituido o vinculado: {0}	原項目已被替換或連結：{0}	原項目已被替換或連結：{0}
+已处理 {0} / {1} 项。{2}	Processed {0} of {1}. {2}	処理済み: {0} / {1} 件。{2}	Procesados {0} de {1}. {2}	已處理 {0} / {1} 項。{2}	已處理 {0} / {1} 項。{2}

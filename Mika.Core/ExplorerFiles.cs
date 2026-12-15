@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using System.IO.Compression;
 
 namespace Mika.Core;
@@ -8,7 +9,7 @@ public static class ExplorerFiles
     {
         if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ') ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new IOException("请输入有效名称，不能包含路径。");
+            throw new IOException(T("请输入有效名称，不能包含路径。"));
         return Path.Combine(folder, name);
     }
 
@@ -22,9 +23,9 @@ public static class ExplorerFiles
     public static async Task<string> CompressAsync(string folder, string name, Entry[] selection, CancellationToken token = default)
     {
         var path = Destination(folder, name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? name : name + ".zip");
-        if (Path.Exists(path)) throw new IOException("同名项目已存在，请换一个名称。");
+        if (Path.Exists(path)) throw new IOException(T("同名项目已存在，请换一个名称。"));
         if (selection.Length == 0 || selection.Any(e => !folder.Equals(e.Location, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("请选择当前目录中的项目。");
+            throw new IOException(T("请选择当前目录中的项目。"));
         var temp = Path.Combine(folder, Path.GetRandomFileName());
         var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write);
         try
@@ -46,7 +47,7 @@ public static class ExplorerFiles
         token.ThrowIfCancellationRequested();
         var flags = File.GetAttributes(path);
         if (flags.HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException($"无法压缩链接或挂载点：{path}");
+            throw new IOException(F("无法压缩链接或挂载点：{0}", path));
         if (!flags.HasFlag(FileAttributes.Directory))
         {
             await zip.CreateEntryFromFileAsync(path, name, token).ConfigureAwait(false);
@@ -61,7 +62,7 @@ public static class ExplorerFiles
     {
         var folder = Path.GetDirectoryName(archive)!;
         var path = Destination(folder, name);
-        if (Path.Exists(path)) throw new IOException("同名项目已存在，请换一个名称。");
+        if (Path.Exists(path)) throw new IOException(T("同名项目已存在，请换一个名称。"));
         var temp = Path.GetRandomFileName();
         LocalFiles.CreateDirectoryExclusive(folder, temp);
         var staging = Path.Combine(folder, temp);
@@ -73,8 +74,8 @@ public static class ExplorerFiles
             {
                 token.ThrowIfCancellationRequested();
                 if (entry.FullName.Contains(':') || entry.FullName.Split('/', '\\').Contains(".."))
-                    throw new IOException("压缩包包含不安全的路径。");
-                if (entry.Length > remaining) throw new IOException("磁盘空间不足。");
+                    throw new IOException(T("压缩包包含不安全的路径。"));
+                if (entry.Length > remaining) throw new IOException(T("磁盘空间不足。"));
                 remaining -= entry.Length;
             }
             await zip.ExtractToDirectoryAsync(staging, token).ConfigureAwait(false);

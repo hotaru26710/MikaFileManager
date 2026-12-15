@@ -31,8 +31,8 @@ public sealed partial class BrowserPane
             }
         }
         var detail = known == 0 ? "" : known == count ? $" · {Mika.Core.VolumeInfo.Format(total)}" :
-            $" · {known} 个文件 {Mika.Core.VolumeInfo.Format(total)}";
-        SelectedCount.Text = $"已选中 {count} 项{detail}";
+            F(" · {0} 个文件 {1}", known, Mika.Core.VolumeInfo.Format(total));
+        SelectedCount.Text = F("已选中 {0} 项{1}", count, detail);
     }
 
     string prefix = "";

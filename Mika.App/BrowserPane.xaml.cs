@@ -56,7 +56,7 @@ public sealed partial class BrowserPane : UserControl
         Add(Places, "音乐", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
         Add(Places, "视频", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
         foreach (var drive in DriveInfo.GetDrives())
-            Add(Drives, drive.DriveType == DriveType.Fixed ? $"本地磁盘 ({drive.Name[..2]})" : drive.Name, drive.Name);
+            Add(Drives, drive.DriveType == DriveType.Fixed ? $"{T("本地磁盘")} ({drive.Name[..2]})" : drive.Name, drive.Name);
         Model.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(Model.Entries))
@@ -93,7 +93,7 @@ public sealed partial class BrowserPane : UserControl
         await Model.Navigate(parent);
         if (item.Folder || !Model.Current.Equals(parent, StringComparison.OrdinalIgnoreCase) || Model.Error.Length > 0) return;
         var row = Model.Entries.FirstOrDefault(e => e.Path.Equals(item.Path, StringComparison.OrdinalIgnoreCase));
-        if (row == null) { Model.Error = "文件已移动或不存在。"; return; }
+        if (row == null) { Model.Error = T("文件已移动或不存在。"); return; }
         Files.SelectedItem = row;
         Files.ScrollIntoView(row);
         FocusList();
@@ -105,9 +105,9 @@ public sealed partial class BrowserPane : UserControl
         interacting = true;
         try
         {
-            var input = new TextBox { PlaceholderText = "文件夹名称", Header = Model.Current };
+            var input = new TextBox { PlaceholderText = T("文件夹名称"), Header = Model.Current };
             input.Loaded += (_, _) => input.Focus(FocusState.Keyboard);
-            if (!await Confirm("新建文件夹", input, "创建")) return;
+            if (!await Confirm(T("新建文件夹"), input, T("创建"))) return;
             var directory = Model.Current;
             var name = input.Text;
             if (await Model.ModifyAsync(() => Task.Run(() => LocalFiles.CreateFolder(directory, name))))
@@ -124,6 +124,7 @@ public sealed partial class BrowserPane : UserControl
         panel.ColumnDefinitions.Add(new ColumnDefinition());
         var icon = label switch { "下载" => "\uE896", "音乐" => "\uE8D6", Browser.Computer => "\uE770", "图片" => "\uEB9F", "视频" => "\uE714", Browser.Bin => "\uE74D", "桌面" => "\uE7F4", "文档" => "\uE8A5", "个人文件夹" => "\uE77B", _ => "\uEDA2" };
         panel.Children.Add(new FontIcon { Glyph = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+        if (parent != PinnedPlaces) label = T(label);
         var caption = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(caption, 1);
         panel.Children.Add(caption);
@@ -183,9 +184,9 @@ public sealed partial class BrowserPane : UserControl
         if (Model.Busy || string.IsNullOrWhiteSpace(Model.Filter)) return;
         var dialog = new ContentDialog
         {
-            RequestedTheme = Root.ActualTheme, XamlRoot = Content.XamlRoot, Title = $"搜索 {Path.GetPathRoot(Model.Current)} 整个磁盘？",
-            Content = "仅支持本地固定 NTFS 磁盘。将读取当前卷的文件名和目录关系，明文保存到 %LOCALAPPDATA%\\Mika。首次索引可能耗时较长，需要卷读取权限。",
-            PrimaryButtonText = "索引并搜索", CloseButtonText = "取消"
+            RequestedTheme = Root.ActualTheme, XamlRoot = Content.XamlRoot, Title = F("搜索 {0} 整个磁盘？", Path.GetPathRoot(Model.Current)),
+            Content = T("仅支持本地固定 NTFS 磁盘。将读取当前卷的文件名和目录关系，明文保存到 %LOCALAPPDATA%\\Mika。首次索引可能耗时较长，需要卷读取权限。"),
+            PrimaryButtonText = T("索引并搜索"), CloseButtonText = T("取消")
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary) await Model.SearchCommand.ExecuteAsync(null);
     }

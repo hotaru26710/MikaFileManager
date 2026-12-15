@@ -38,15 +38,15 @@ public sealed partial class BrowserPane
     {
         var edit = await Task.Run(() => PathEdit.CaptureDeletion(paths));
         await operation();
-        Record("删除", edit != null && await Task.Run(edit.WasApplied) ? edit : null);
+        Record(T("删除"), edit != null && await Task.Run(edit.WasApplied) ? edit : null);
     }
 
     async Task ReplayEdit(bool redo)
     {
         if (InUse || replaying) return;
-        var verb = redo ? "重做" : "撤销";
+        var verb = redo ? T("重做") : T("撤销");
         var item = PendingEdit(redo);
-        if (item == null) { Model.Status = $"没有可{verb}的操作"; return; }
+        if (item == null) { Model.Status = F("没有可{0}的操作", verb); return; }
         interacting = replaying = true;
         try
         {
@@ -54,12 +54,12 @@ public sealed partial class BrowserPane
             var content = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = (edit.Count == 1 ? "" : $"共 {edit.Count} 项，首项如下\n\n") +
-                    (edit.IsDeletion ? $"从回收站还原到 {edit.Target(false)}" : $"{edit.Source(redo)}\n→ {edit.Target(redo)}") +
-                    "\n\n遇到冲突时停止，不覆盖已有项目。"
+                Text = (edit.Count == 1 ? "" : F("共 {0} 项，首项如下", edit.Count) + "\n\n") +
+                    (edit.IsDeletion ? F("从回收站还原到 {0}", edit.Target(false)) : $"{edit.Source(redo)}\n→ {edit.Target(redo)}") +
+                    "\n\n" + T("遇到冲突时停止，不覆盖已有项目。")
             };
-            if (!await Confirm(verb + item.Label, content, verb)) return;
-            if (PendingEdit(redo) != item) throw new IOException("操作历史已变化，请重新选择。");
+            if (!await Confirm(verb + " · " + item.Label, content, verb)) return;
+            if (PendingEdit(redo) != item) throw new IOException(T("操作历史已变化，请重新选择。"));
             bool applied = await Model.ModifyAsync(async () =>
             {
                 if (edit.IsDeletion)
@@ -79,7 +79,7 @@ public sealed partial class BrowserPane
             });
             if (!applied) return;
             SelectPath(edit.Target(redo));
-            Model.Status = $"已{verb}{item.Label} · {edit.Count} 项";
+            Model.Status = F("已{0}{1} · {2} 项", verb, item.Label, edit.Count);
         }
         catch (Exception error) { Model.Error = error.Message; }
         finally { interacting = replaying = false; }

@@ -11,7 +11,7 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
     readonly StackPanel rows = new() { Spacing = 6 };
     readonly TextBlock status = new() { IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap,
         Visibility = Visibility.Collapsed };
-    readonly Button stop = new() { Content = "取消当前任务", Visibility = Visibility.Collapsed };
+    readonly Button stop = new() { Content = T("取消当前任务"), Visibility = Visibility.Collapsed };
     CancellationTokenSource? running;
     LayoutState[]? restoreTabs;
     string Root => pane.Model.Current;
@@ -33,15 +33,15 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
             using var cancel = running = new();
             stop.Visibility = Visibility.Visible;
             fields.IsHitTestVisible = rows.IsHitTestVisible = false;
-            status.Text = "处理中…";
+            status.Text = T("处理中…");
             var first = rows.Children.FirstOrDefault();
             try
             {
                 await action(cancel.Token);
-                if (status.Text == "处理中…") status.Text = "完成";
+                if (status.Text == T("处理中…")) status.Text = T("完成");
                 if (rows.Children.Count > 0 && first != rows.Children[0]) pane.AnimatePage(rows, 9);
             }
-            catch (OperationCanceledException) { status.Text = "已取消"; }
+            catch (OperationCanceledException) { status.Text = T("已取消"); }
             catch (Exception ex) { status.Text = ex.Message; }
             finally
             {
@@ -108,7 +108,7 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
             {
                 if (host == null && remote == null) return;
                 running?.Cancel();
-                try { await Disconnect(); status.Text = "页面已离开，连接已停止"; }
+                try { await Disconnect(); status.Text = T("页面已离开，连接已停止"); }
                 catch (Exception error) { status.Text = error.Message; }
             };
         return body;
@@ -128,12 +128,12 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
     {
         if (host?.Pending.Length > 0)
         {
-            status.Text = "还有待接收文件，请先接收或明确停止共享后再离开";
+            status.Text = T("还有待接收文件，请先接收或明确停止共享后再离开");
             return false;
         }
         if (running != null)
         {
-            status.Text = "请等待当前任务结束，或先取消任务";
+            status.Text = T("请等待当前任务结束，或先取消任务");
             return false;
         }
         await Disconnect();

@@ -25,7 +25,7 @@ public sealed partial class MainWindow
             Action.Content = new StackPanel { Spacing = 5, Children = { Label, Bar } };
             View.Children.Add(Action);
             View.Children.Add(Cancel);
-            ToolTipService.SetToolTip(Cancel, "取消或移除任务");
+            ToolTipService.SetToolTip(Cancel, T("取消或移除任务"));
         }
     }
 
@@ -189,8 +189,8 @@ public sealed partial class MainWindow
             if (job.State == "运行") bytes += Math.Max(0, current - row.Bytes);
             row.Bytes = current;
             var name = Path.GetFileName(string.IsNullOrEmpty(job.Current) ? job.Spec.Source : job.Current);
-            var state = job.State == "运行" ? job.Spec.Move ? "移动中" : job.Running.IsSet ? "传输中" : "已暂停" :
-                job.State == "排队" ? "排队" : job.State == "失败" ? "失败 · 重试" : "恢复";
+            var state = job.State == "运行" ? job.Spec.Move ? T("移动中") : job.Running.IsSet ? T("传输中") : T("已暂停") :
+                job.State == "排队" ? T("排队") : job.State == "失败" ? T("失败 · 重试") : T("恢复");
             row.Bar.Value = Fraction(job);
             row.Bar.Foreground = Ring.Stroke;
             row.Bar.IsIndeterminate = job.State == "运行" && job.Total == 0 && job.Running.IsSet;
@@ -198,7 +198,7 @@ public sealed partial class MainWindow
             row.Action.IsEnabled = job.State != "排队" && !(job.State == "运行" && job.Spec.Move);
             row.Cancel.IsEnabled = !(job.State == "运行" && job.Spec.Move);
             ToolTipService.SetToolTip(row.Action, job.State == "失败" ? string.Join("\n", job.Errors) :
-                job.State == "运行" && !job.Spec.Move ? (job.Running.IsSet ? "点击暂停" : "点击继续") : job.Spec.Source);
+                job.State == "运行" && !job.Spec.Move ? (job.Running.IsSet ? T("点击暂停") : T("点击继续")) : job.Spec.Source);
         }
         double total = jobs.Sum(j => (double)j.Total);
         double progress = total == 0 ? 0 : Math.Clamp(jobs.Sum(j => (double)j.Bytes) / total, 0, 1);
@@ -233,10 +233,10 @@ public sealed partial class MainWindow
         }
         if (job.State == "排队") return;
         var spec = job.Spec;
-        string? reason = !Path.Exists(spec.Source) ? "找不到原文件或没有访问权限" :
-            !Directory.Exists(spec.Destination) ? "目标目录不存在或无法访问" :
-            spec.Move ? "移动可能已部分完成，请检查源目录和目标目录。" :
-            spec.Resume == null ? "没有可用的续传检查点，只能重新复制并保留同名文件。" : null;
+        string? reason = !Path.Exists(spec.Source) ? T("找不到原文件或没有访问权限") :
+            !Directory.Exists(spec.Destination) ? T("目标目录不存在或无法访问") :
+            spec.Move ? T("移动可能已部分完成，请检查源目录和目标目录。") :
+            spec.Resume == null ? T("没有可用的续传检查点，只能重新复制并保留同名文件。") : null;
         reason = failure ?? reason;
         if (reason != null)
         {
@@ -247,10 +247,10 @@ public sealed partial class MainWindow
                 var dialog = new ContentDialog
                 {
                     XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                    Title = "无法直接续传",
+                    Title = T("无法直接续传"),
                     Content = $"{reason}\n{spec.Source}\n→ {spec.Destination}\n{(failure == null ? job.Errors.FirstOrDefault() : "")}",
-                    PrimaryButtonText = spec.Move ? "重试移动" : failure != null ? "重新复制" : "重试复制",
-                    SecondaryButtonText = "移除任务", CloseButtonText = "稍后处理"
+                    PrimaryButtonText = spec.Move ? T("重试移动") : failure != null ? T("重新复制") : T("重试复制"),
+                    SecondaryButtonText = T("移除任务"), CloseButtonText = T("稍后处理")
                 };
                 var result = await dialog.ShowAsync();
                 if (result == ContentDialogResult.None) return;
@@ -268,6 +268,6 @@ public sealed partial class MainWindow
         pane.RemoveJob(job);
         await completion;
         if (failure == null && replacements.FirstOrDefault(j => j.State == "失败") is { } failed)
-            await RetryOrPause(failed, failed.Errors.FirstOrDefault() ?? "无法继续传输");
+            await RetryOrPause(failed, failed.Errors.FirstOrDefault() ?? T("无法继续传输"));
     }
 }

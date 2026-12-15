@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Diagnostics;
@@ -16,6 +17,14 @@ public record Entry(string Path, bool Folder, string Detail, DateTime? Modified 
     public bool? EmptyFolder { get; init; }
     public bool IsHidden { get; init; }
     public string Kind => Appearance.Kind;
+    public string DisplayKind
+    {
+        get
+        {
+            var kind = Kind;
+            return kind.EndsWith(" 文件", StringComparison.Ordinal) ? F("{0} 文件", kind[..^3]) : T(kind);
+        }
+    }
     public string Glyph => Appearance.Glyph;
     public uint IconColor => Appearance.Color;
     public string DisplayName(bool extensions)
@@ -144,7 +153,7 @@ public partial class Browser(VolumeIndex index) : ObservableObject
     public static bool IsLocation(string path) => path == Computer || Path.IsPathFullyQualified(path);
     public const string Bin = "回收站";
     public bool InBin => Current == Bin;
-    public string Heading => Path.GetFileName(current) is { Length: > 0 } name ? name : current;
+    public string Heading => InComputer || InBin ? T(current) : Path.GetFileName(current) is { Length: > 0 } name ? name : current;
 
     public bool TemporaryOrder { get; private set; }
 
@@ -307,7 +316,7 @@ public partial class Browser(VolumeIndex index) : ObservableObject
             }).ToArray();
         }
         Entries = visible;
-        Status = Filter.Length == 0 && !HasConditions ? $"{Entries.Length:N0} 个项目" : $"匹配 {Entries.Length:N0} / {contents.Length:N0} 项";
+        Status = Filter.Length == 0 && !HasConditions ? F("{0:N0} 个项目", Entries.Length) : F("匹配 {0:N0} / {1:N0} 项", Entries.Length, contents.Length);
     }
 
     async Task<bool> RunAsync(Func<Task> action)
@@ -340,7 +349,7 @@ public partial class Browser(VolumeIndex index) : ObservableObject
             path = Path.GetFullPath(path);
             await LoadAsync(Path.GetDirectoryName(path)!, null);
             var item = Entries.FirstOrDefault(e => e.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
-            if (item == null) throw new IOException("文件已移动或被隐藏。");
+            if (item == null) throw new IOException(T("文件已移动或被隐藏。"));
             FileLocated?.Invoke(item);
         }
         else await LoadAsync(path, null);
@@ -363,7 +372,7 @@ public partial class Browser(VolumeIndex index) : ObservableObject
 
     public Task<bool> ModifyAsync(Func<Task> operation) => RunAsync(async () =>
     {
-        Status = "正在处理文件…";
+        Status = T("正在处理文件…");
         try { await operation(); }
         finally { await LoadAsync(current, null); }
     });
@@ -391,9 +400,9 @@ public partial class Browser(VolumeIndex index) : ObservableObject
     {
         bool computer = path == Computer;
         bool bin = path == Bin && OperatingSystem.IsWindows();
-        if (!bin && !IsLocation(path)) throw new IOException("请输入完整的文件夹路径");
+        if (!bin && !IsLocation(path)) throw new IOException(T("请输入完整的文件夹路径"));
         if (!bin && !computer) path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        Status = "正在读取文件夹…";
+        Status = T("正在读取文件夹…");
         bool resetOrder = bin != InBin || SortColumn == null || bin && source != null;
         string column = resetOrder ? (bin ? "Deleted" : "Name") : SortColumn!;
         bool descending = resetOrder ? bin : Descending;
@@ -475,23 +484,23 @@ public partial class Browser(VolumeIndex index) : ObservableObject
     public void ShowResults(Entry[] items, string locations = "")
     {
         ResultLocations = locations;
-        ResultScope = locations.Length == 0 ? "查找结果" : "索引范围";
+        ResultScope = locations.Length == 0 ? T("查找结果") : T("索引范围");
         Searching = true;
         Entries = items;
-        Status = $"搜索结果 {items.Length:N0} 项";
+        Status = F("搜索结果 {0:N0} 项", items.Length);
     }
 
     [RelayCommand]
     Task SearchAsync() => RunAsync(async () =>
     {
         var query = Filter.Trim();
-        if (query.Length == 0) throw new IOException("请先输入文件名关键词");
-        Status = "正在同步 NTFS 索引…";
+        if (query.Length == 0) throw new IOException(T("请先输入文件名关键词"));
+        Status = T("正在同步 NTFS 索引…");
         var results = await Task.Run(() => index.Search(current, query));
         ResultLocations = Path.GetPathRoot(current) ?? current;
-        ResultScope = $"全盘 {Path.GetPathRoot(current)}";
+        ResultScope = F("全盘 {0}", Path.GetPathRoot(current));
         Searching = true;
         Entries = results;
-        Status = $"{Entries.Length} 个结果（最多 200 个）";
+        Status = F("{0} 个结果（最多 200 个）", Entries.Length);
     });
 }

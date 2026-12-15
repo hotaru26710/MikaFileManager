@@ -16,7 +16,7 @@ public record LayoutState(NavigationState[] Panes, int Active, string Layout, bo
 }
 public record Difference(string Relative, string Reason, string? Left, string? Right)
 {
-    public override string ToString() => $"{Reason}  ·  {Relative}";
+    public override string ToString() => $"{UiText.T(Reason)}  ·  {Relative}";
 }
 
 public static class DirectoryComparison

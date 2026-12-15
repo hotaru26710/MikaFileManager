@@ -24,7 +24,7 @@ public sealed partial class MainWindow
             var hub = new FeatureHub(pane, folder == null ? [] : [folder]);
             ConnectionScroll.Content = hub.Build(share ? "跨设备共享" : "远程设备");
             connection = hub;
-            ConnectionTitle.Text = share ? "共享此文件夹" : "远程设备";
+            ConnectionTitle.Text = share ? T("共享此文件夹") : T("远程设备");
             ConnectionCard.MaxWidth = share ? 440 : 720;
             ConnectionCard.HorizontalAlignment = share ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
             ConnectionCard.VerticalAlignment = share ? VerticalAlignment.Stretch : VerticalAlignment.Top;

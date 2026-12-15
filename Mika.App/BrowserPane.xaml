@@ -146,15 +146,15 @@
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <StackPanel Orientation="Horizontal" Spacing="2">
-    <Button x:Name="TogglePane" Style="{StaticResource Nav}" Click="ToggleSidebar" Visibility="Collapsed" AutomationProperties.Name="导航窗格" ToolTipService.ToolTip="导航窗格"><FontIcon Glyph="&#xE700;" FontSize="16"/></Button>
-    <Button x:Name="Back" RightTapped="NavigationHistory" Style="{StaticResource Nav}" Command="{Binding BackCommand}" AutomationProperties.Name="后退" ToolTipService.ToolTip="后退 (Alt+←) · 右键查看历史"><FontIcon Glyph="&#xE72B;" FontSize="16"/></Button>
-    <Button x:Name="Forward" RightTapped="NavigationHistory" Style="{StaticResource Nav}" Command="{Binding ForwardCommand}" AutomationProperties.Name="前进" ToolTipService.ToolTip="前进 (Alt+→) · 右键查看历史"><FontIcon Glyph="&#xE72A;" FontSize="16"/></Button>
-    <Button x:Name="Up" Style="{StaticResource Nav}" Command="{Binding UpCommand}" AutomationProperties.Name="上一级" ToolTipService.ToolTip="上一级 (Alt+↑)"><FontIcon Glyph="&#xE74A;" FontSize="16"/></Button>
-    <Button x:Name="Refresh" Style="{StaticResource Nav}" Command="{Binding RefreshCommand}" AutomationProperties.Name="刷新 (F5)" ToolTipService.ToolTip="刷新 (F5)"><FontIcon Glyph="&#xE72C;" FontSize="16"/></Button>
+    <Button x:Name="TogglePane" Style="{StaticResource Nav}" Click="ToggleSidebar" Visibility="Collapsed" AutomationProperties.Name="{local:Tr Key='导航窗格'}" ToolTipService.ToolTip="{local:Tr Key='导航窗格'}"><FontIcon Glyph="&#xE700;" FontSize="16"/></Button>
+    <Button x:Name="Back" RightTapped="NavigationHistory" Style="{StaticResource Nav}" Command="{Binding BackCommand}" AutomationProperties.Name="{local:Tr Key='后退'}" ToolTipService.ToolTip="{local:Tr Key='后退 (Alt+←) · 右键查看历史'}"><FontIcon Glyph="&#xE72B;" FontSize="16"/></Button>
+    <Button x:Name="Forward" RightTapped="NavigationHistory" Style="{StaticResource Nav}" Command="{Binding ForwardCommand}" AutomationProperties.Name="{local:Tr Key='前进'}" ToolTipService.ToolTip="{local:Tr Key='前进 (Alt+→) · 右键查看历史'}"><FontIcon Glyph="&#xE72A;" FontSize="16"/></Button>
+    <Button x:Name="Up" Style="{StaticResource Nav}" Command="{Binding UpCommand}" AutomationProperties.Name="{local:Tr Key='上一级'}" ToolTipService.ToolTip="{local:Tr Key='上一级 (Alt+↑)'}"><FontIcon Glyph="&#xE74A;" FontSize="16"/></Button>
+    <Button x:Name="Refresh" Style="{StaticResource Nav}" Command="{Binding RefreshCommand}" AutomationProperties.Name="{local:Tr Key='刷新 (F5)'}" ToolTipService.ToolTip="{local:Tr Key='刷新 (F5)'}"><FontIcon Glyph="&#xE72C;" FontSize="16"/></Button>
    </StackPanel>
    <Grid Grid.Column="1">
     <Border x:Name="PathBox" Background="{ThemeResource MikaField}" CornerRadius="6"
-      BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" Padding="6,0" Tapped="EditPath" ToolTipService.ToolTip="编辑路径 (Ctrl+L / Alt+D)">
+      BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" Padding="6,0" Tapped="EditPath" ToolTipService.ToolTip="{local:Tr Key='编辑路径 (Ctrl+L / Alt+D)'}">
      <Grid ColumnSpacing="4">
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <FontIcon Glyph="&#xEDA2;" FontSize="16" Margin="6,0" Foreground="{ThemeResource MikaBrand}"/>
@@ -162,17 +162,17 @@
      </Grid>
     </Border>
     <TextBox x:Name="Editor" Visibility="Collapsed" Text="{Binding Address,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
-       KeyDown="AddressKey" LostFocus="AddressBlur" AutomationProperties.Name="文件夹路径" PlaceholderText="输入完整路径"/>
+       KeyDown="AddressKey" LostFocus="AddressBlur" AutomationProperties.Name="{local:Tr Key='文件夹路径'}" PlaceholderText="{local:Tr Key='输入完整路径'}"/>
    </Grid>
    <Grid Grid.Column="2" x:Name="SearchArea" ColumnSpacing="8">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBox x:Name="GlobalBox" Visibility="Collapsed" Background="{ThemeResource MikaField}" CornerRadius="6"
-     Padding="34,5,8,5" PlaceholderText="搜索所有本地固定磁盘" AutomationProperties.Name="全局搜索" KeyDown="SubmitQuery"/>
-    <Button Grid.Column="1" x:Name="GlobalButton" Visibility="Collapsed" Content="搜索" Click="SubmitGlobal" Style="{StaticResource AccentButtonStyle}"/>
-    <TextBox x:Name="FilterBox" KeyDown="SubmitQuery" ToolTipService.ToolTip="按 Enter 搜索当前目录及子目录" Background="{ThemeResource MikaField}" CornerRadius="6" IsEnabled="{x:Bind Model.Idle,Mode=OneWay}" Padding="34,5,8,5"
-     AutomationProperties.Name="筛选当前目录" PlaceholderText="筛选当前目录" Text="{Binding Filter,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
+     Padding="34,5,8,5" PlaceholderText="{local:Tr Key='搜索所有本地固定磁盘'}" AutomationProperties.Name="{local:Tr Key='全局搜索'}" KeyDown="SubmitQuery"/>
+    <Button Grid.Column="1" x:Name="GlobalButton" Visibility="Collapsed" Content="{local:Tr Key='搜索'}" Click="SubmitGlobal" Style="{StaticResource AccentButtonStyle}"/>
+    <TextBox x:Name="FilterBox" KeyDown="SubmitQuery" ToolTipService.ToolTip="{local:Tr Key='按 Enter 搜索当前目录及子目录'}" Background="{ThemeResource MikaField}" CornerRadius="6" IsEnabled="{x:Bind Model.Idle,Mode=OneWay}" Padding="34,5,8,5"
+     AutomationProperties.Name="{local:Tr Key='筛选当前目录'}" PlaceholderText="{local:Tr Key='筛选当前目录'}" Text="{Binding Filter,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"/>
     <FontIcon Glyph="&#xE721;" FontSize="15" Margin="11,0" HorizontalAlignment="Left" IsHitTestVisible="False"/>
-    <Button Grid.Column="1" x:Name="DiskSearch" CornerRadius="6" Click="SearchOptions" ToolTipService.ToolTip="搜索范围与筛选条件"/>
+    <Button Grid.Column="1" x:Name="DiskSearch" CornerRadius="6" Click="SearchOptions" ToolTipService.ToolTip="{local:Tr Key='搜索范围与筛选条件'}"/>
    </Grid>
   </Grid>
   <SplitView VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" x:Name="Layout" Grid.Row="1" DisplayMode="Inline" IsPaneOpen="True" OpenPaneLength="208" PaneBackground="{ThemeResource MikaCanvas}">
@@ -180,18 +180,18 @@
     <Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
      <StackPanel Padding="10,14" Spacing="6">
-      <TextBlock Text="快速访问" Margin="14,4,0,6" FontSize="12" Foreground="{ThemeResource MikaMuted}" FontWeight="SemiBold"/>
+      <TextBlock Text="{local:Tr Key='快速访问'}" Margin="14,4,0,6" FontSize="12" Foreground="{ThemeResource MikaMuted}" FontWeight="SemiBold"/>
       <StackPanel x:Name="PinnedPlaces" Spacing="2" Visibility="Collapsed"/>
       <StackPanel x:Name="Places" Spacing="2"/>
       <Border Height="1" Margin="8,6" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
       <Grid ColumnDefinitions="*,Auto" Margin="14,0,0,0">
-       <TextBlock Text="设备和驱动器" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource MikaMuted}" FontWeight="SemiBold"/>
-       <ToggleButton Grid.Column="1" x:Name="TreeToggle" Padding="8,6" Click="ToggleTree" AutomationProperties.Name="文件夹树" ToolTipService.ToolTip="切换文件夹树">
+       <TextBlock Text="{local:Tr Key='设备和驱动器'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource MikaMuted}" FontWeight="SemiBold"/>
+       <ToggleButton Grid.Column="1" x:Name="TreeToggle" Padding="8,6" Click="ToggleTree" AutomationProperties.Name="{local:Tr Key='文件夹树'}" ToolTipService.ToolTip="{local:Tr Key='切换文件夹树'}">
         <FontIcon Glyph="&#xE8A0;" FontSize="14"/>
        </ToggleButton>
       </Grid>
       <TreeView x:Name="FolderTree" Visibility="Collapsed" MaxHeight="380" SelectionMode="Single"
-                CanDragItems="False" CanReorderItems="False" AutomationProperties.Name="目录树"
+                CanDragItems="False" CanReorderItems="False" AutomationProperties.Name="{local:Tr Key='目录树'}"
                 Expanding="ExpandDirectory" Collapsed="CollapseDirectory" ItemInvoked="VisitDirectory">
        <TreeView.ItemTemplate>
         <DataTemplate>
@@ -203,7 +203,7 @@
      </StackPanel>
     </ScrollViewer>
     <Thumb Style="{StaticResource ColumnGrip}" HorizontalAlignment="Right" Margin="0" Width="6"
-           AutomationProperties.Name="调整侧边栏宽度" DragDelta="ResizeSidebar" PointerEntered="GripEnter" PointerExited="GripExit"/>
+           AutomationProperties.Name="{local:Tr Key='调整侧边栏宽度'}" DragDelta="ResizeSidebar" PointerEntered="GripEnter" PointerExited="GripExit"/>
     </Grid>
    </SplitView.Pane>
    <Grid>
@@ -215,25 +215,25 @@
     </Grid.RowDefinitions>
     <Grid x:Name="FileToolbar" Grid.ColumnSpan="2" Padding="10,6" SizeChanged="ToolbarSizeChanged" BorderThickness="0,0,0,1" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
      <StackPanel Orientation="Horizontal" Spacing="2">
-      <Button x:Name="CreateFolder" Click="NewFolder" IsEnabled="{x:Bind Model.Idle,Mode=OneWay}" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="新建文件夹" ToolTipService.ToolTip="新建文件夹 (Ctrl+Shift+N)">
+      <Button x:Name="CreateFolder" Click="NewFolder" IsEnabled="{x:Bind Model.Idle,Mode=OneWay}" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="{local:Tr Key='新建文件夹'}" ToolTipService.ToolTip="{local:Tr Key='新建文件夹 (Ctrl+Shift+N)'}">
        <StackPanel Orientation="Horizontal" Spacing="7">
-        <FontIcon Glyph="&#xE710;" FontSize="15"/><TextBlock Text="新建"/>
+        <FontIcon Glyph="&#xE710;" FontSize="15"/><TextBlock Text="{local:Tr Key='新建'}"/>
        </StackPanel>
       </Button>
       <StackPanel x:Name="QuickActions" Orientation="Horizontal" Spacing="2" Visibility="Collapsed"/>
-      <Button Click="ViewOptions" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="视图">
+      <Button Click="ViewOptions" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="{local:Tr Key='视图'}">
        <StackPanel Orientation="Horizontal" Spacing="7">
-        <FontIcon Glyph="&#xE8FD;" FontSize="15"/><TextBlock Text="视图"/>
+        <FontIcon Glyph="&#xE8FD;" FontSize="15"/><TextBlock Text="{local:Tr Key='视图'}"/>
        </StackPanel>
       </Button>
       <ToggleButton x:Name="PreviewToggle" Click="TogglePreview" Padding="10,5" CornerRadius="7"
-                    AutomationProperties.Name="预览窗格" ToolTipService.ToolTip="预览窗格 (Alt+P)">
+                    AutomationProperties.Name="{local:Tr Key='预览窗格'}" ToolTipService.ToolTip="{local:Tr Key='预览窗格 (Alt+P)'}">
        <StackPanel Orientation="Horizontal" Spacing="7">
         <PathIcon Width="16" Height="14" Data="M2,0 H16 Q18,0 18,2 V13 Q18,15 16,15 H2 Q0,15 0,13 V2 Q0,0 2,0 Z M2,2 V13 H10 V2 Z M12,2 V13 H16 V2 Z"/>
-        <TextBlock x:Name="PreviewLabel" Text="预览"/>
+        <TextBlock x:Name="PreviewLabel" Text="{local:Tr Key='预览'}"/>
        </StackPanel>
       </ToggleButton>
-      <Button x:Name="More" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="更多操作" ToolTipService.ToolTip="更多操作" Click="MoreActions">
+      <Button x:Name="More" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="{local:Tr Key='更多操作'}" ToolTipService.ToolTip="{local:Tr Key='更多操作'}" Click="MoreActions">
        <FontIcon Glyph="&#xE712;" FontSize="16"/>
       </Button>
      </StackPanel>
@@ -243,7 +243,7 @@
      <Grid x:Name="Results" Visibility="Collapsed" Padding="14,6">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <TextBlock x:Name="ResultsTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-      <Button Grid.Column="1" Content="返回目录" Command="{Binding RefreshCommand}"/>
+      <Button Grid.Column="1" Content="{local:Tr Key='返回目录'}" Command="{Binding RefreshCommand}"/>
      </Grid>
     </StackPanel>
     <Grid x:Name="Header" Grid.Row="2" Margin="18,0,22,0" Height="36" SizeChanged="FitColumns"
@@ -254,15 +254,15 @@
         <ColumnDefinition Width="164"/>
         <ColumnDefinition Width="112"/>
        </Grid.ColumnDefinitions>
-       <TextBlock x:Name="NameTitle" Tapped="SortHeader" Margin="55,0,0,0" Style="{StaticResource Meta}" Text="名称  ↑"/>
-       <TextBlock Grid.Column="1" Style="{StaticResource Meta}" x:Name="DateTitle" Tapped="SortHeader" Text="修改日期"/>
-       <TextBlock Grid.Column="2" Style="{StaticResource Meta}" x:Name="KindTitle" Text="文件类型" Tapped="SortHeader"/>
-       <TextBlock Grid.Column="3" Style="{StaticResource Meta}" x:Name="SizeTitle" Text="大小" Tapped="SortHeader" RightTapped="Recalculate" ToolTipService.ToolTip="单击排序，右键重新统计" TextAlignment="Right"/>
-       <Thumb Grid.Column="1" AutomationProperties.Name="调整日期或路径列宽" Style="{StaticResource ColumnGrip}"
+       <TextBlock x:Name="NameTitle" Tapped="SortHeader" Margin="55,0,0,0" Style="{StaticResource Meta}" Text="{local:Tr Key='名称  ↑'}"/>
+       <TextBlock Grid.Column="1" Style="{StaticResource Meta}" x:Name="DateTitle" Tapped="SortHeader" Text="{local:Tr Key='修改日期'}"/>
+       <TextBlock Grid.Column="2" Style="{StaticResource Meta}" x:Name="KindTitle" Text="{local:Tr Key='文件类型'}" Tapped="SortHeader"/>
+       <TextBlock Grid.Column="3" Style="{StaticResource Meta}" x:Name="SizeTitle" Text="{local:Tr Key='大小'}" Tapped="SortHeader" RightTapped="Recalculate" ToolTipService.ToolTip="{local:Tr Key='单击排序，右键重新统计'}" TextAlignment="Right"/>
+       <Thumb Grid.Column="1" AutomationProperties.Name="{local:Tr Key='调整日期或路径列宽'}" Style="{StaticResource ColumnGrip}"
               DragDelta="ResizeColumn" PointerEntered="GripEnter" PointerExited="GripExit" DoubleTapped="ResetColumns"/>
-       <Thumb Grid.Column="2" AutomationProperties.Name="调整类型列宽" Style="{StaticResource ColumnGrip}"
+       <Thumb Grid.Column="2" AutomationProperties.Name="{local:Tr Key='调整类型列宽'}" Style="{StaticResource ColumnGrip}"
               DragDelta="ResizeColumn" PointerEntered="GripEnter" PointerExited="GripExit" DoubleTapped="ResetColumns"/>
-       <Thumb Grid.Column="3" AutomationProperties.Name="调整大小列宽" Style="{StaticResource ColumnGrip}"
+       <Thumb Grid.Column="3" AutomationProperties.Name="{local:Tr Key='调整大小列宽'}" Style="{StaticResource ColumnGrip}"
               DragDelta="ResizeColumn" PointerEntered="GripEnter" PointerExited="GripExit" DoubleTapped="ResetColumns"/>
     </Grid>
     <Grid x:Name="ListSurface" Grid.Row="3" Background="Transparent" PointerMoved="MoveBox"
@@ -270,7 +270,7 @@
     <ListView Background="Transparent" x:Name="Files" SelectionMode="Extended" SelectionChanged="SelectionChanged"
      RightTapped="ContextMenu" AllowDrop="True" DragOver="Over" DragLeave="LeaveList" Drop="Receive" CanDragItems="True"
      DragItemsStarting="StartDrag" DragItemsCompleted="EndDrag"
-     DoubleTapped="OpenItem" PreviewKeyDown="ListKey" CharacterReceived="FindByTyping" Margin="8,0" AutomationProperties.Name="文件列表">
+     DoubleTapped="OpenItem" PreviewKeyDown="ListKey" CharacterReceived="FindByTyping" Margin="8,0" AutomationProperties.Name="{local:Tr Key='文件列表'}">
      <ListView.Resources>
       <!-- The row owns these states. Do not flash a second native fill underneath it. -->
       <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="Transparent"/>
@@ -323,7 +323,7 @@
          <TextBlock Margin="29,0,0,0" VerticalAlignment="Center" x:Name="DisplayLabel" TextTrimming="CharacterEllipsis"/>
         </Grid>
         <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,10,0" Text="{x:Bind Date}" Style="{StaticResource Meta}"/>
-        <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,0,10,0" Text="{x:Bind Kind}" Style="{StaticResource Meta}"/>
+        <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,0,10,0" Text="{x:Bind DisplayKind}" Style="{StaticResource Meta}"/>
         <TextBlock Grid.Row="1" Grid.Column="3" Text="{x:Bind Size}" Style="{StaticResource Meta}" TextAlignment="Right"/>
         <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind Location}" Style="{StaticResource Meta}" Visibility="Collapsed"/>
         <Border Grid.Row="1" x:Name="SizeBar" Grid.Column="3" Canvas.ZIndex="-1" Margin="4,5,0,5"
@@ -359,30 +359,30 @@
     <StackPanel Grid.Row="3" x:Name="Empty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
      <FontIcon Glyph="&#xE8B7;" FontSize="36" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
      <TextBlock x:Name="EmptyLabel" HorizontalAlignment="Center"/>
-     <Button x:Name="Clear" HorizontalAlignment="Center" Content="清除筛选" Click="ClearFilter"/>
+     <Button x:Name="Clear" HorizontalAlignment="Center" Content="{local:Tr Key='清除筛选'}" Click="ClearFilter"/>
     </StackPanel>
     <Border x:Name="PreviewPane" Grid.Row="1" Grid.RowSpan="3" Grid.Column="1" Visibility="Collapsed"
             Margin="0,10,10,10" Padding="12" CornerRadius="12" Background="{ThemeResource MikaCanvas}"
-            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1" AutomationProperties.Name="预览窗格"/>
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1" AutomationProperties.Name="{local:Tr Key='预览窗格'}"/>
     <Grid Grid.Row="4" Grid.ColumnSpan="2" Background="{ThemeResource MikaCanvas}" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" Padding="18,7" ColumnSpacing="10">
      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <Grid ColumnDefinitions="*,Auto">
       <TextBlock x:Name="StatusLabel" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Meta}"/>
       <Button Grid.Column="1" x:Name="CancelZip" Visibility="Collapsed" Click="CancelArchive"
-              Content="取消任务" Padding="8,2" ToolTipService.ToolTip="取消压缩或解压 (Esc)"/>
+              Content="{local:Tr Key='取消任务'}" Padding="8,2" ToolTipService.ToolTip="{local:Tr Key='取消压缩或解压 (Esc)'}"/>
      </Grid>
      <TextBlock Grid.Column="1" x:Name="SelectedCount" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource MikaBrand}" FontSize="13" VerticalAlignment="Center"/>
     </Grid>
    </Grid>
    <ScrollViewer x:Name="ComputerView" UseSystemFocusVisuals="False" Visibility="Collapsed" HorizontalScrollMode="Disabled"
-                 Background="{ThemeResource MikaSurface}" AutomationProperties.Name="此电脑" IsTabStop="True">
+                 Background="{ThemeResource MikaSurface}" AutomationProperties.Name="{local:Tr Key='此电脑'}" IsTabStop="True">
     <StackPanel Padding="24,22,24,28" Spacing="16">
      <Grid ColumnDefinitions="*,Auto">
-      <TextBlock Text="设备和驱动器" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center"/>
+      <TextBlock Text="{local:Tr Key='设备和驱动器'}" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center"/>
       <TextBlock Grid.Column="1" x:Name="VolumeCount" Style="{StaticResource Meta}" VerticalAlignment="Center"/>
      </Grid>
      <Grid x:Name="VolumeGrid" ColumnSpacing="14" RowSpacing="14" SizeChanged="VolumeGridChanged"/>
-     <TextBlock Text="常用文件夹" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,0"/>
+     <TextBlock Text="{local:Tr Key='常用文件夹'}" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,0"/>
      <Grid x:Name="FolderGrid" ColumnSpacing="12" RowSpacing="12"/>
     </StackPanel>
    </ScrollViewer>

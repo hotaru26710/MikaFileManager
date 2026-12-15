@@ -150,7 +150,7 @@ public sealed partial class BrowserPane
         {
             listing?.Dispose();
             listing = null;
-            Model.Status = $"自动刷新不可用，请按 F5 刷新。{ex.Message}";
+            Model.Status = F("自动刷新不可用，请按 F5 刷新。{0}", ex.Message);
         }
     }
 
@@ -241,7 +241,7 @@ public sealed partial class BrowserPane
             if (Model.Searching) return;
             var pending = Model.Folders.Where(e => !usage.ContainsKey(e.Path)).ToArray();
             if (pending.Length == 0) return;
-            Model.Status = $"正在计算 {pending.Length} 个文件夹…";
+            Model.Status = F("正在计算 {0} 个文件夹…", pending.Length);
             bool allocated = preferences.Allocated;
             Entry[] sizes;
             await scans.WaitAsync(token);
@@ -253,10 +253,10 @@ public sealed partial class BrowserPane
                     {
                         var info = FolderUsage.Read(e.Path, allocated, token);
                         return e with { Bytes = info.Bytes, EmptyFolder = info is { Files: 0, Directories: 0, Skipped: 0 },
-                            Detail = $"{info.Files} 文件 · {info.Directories} 子目录 · 跳过 {info.Skipped} 项" };
+                            Detail = F("{0} 文件 · {1} 子目录 · 跳过 {2} 项", info.Files, info.Directories, info.Skipped) };
                     }
-                    catch (UnauthorizedAccessException) { return e with { Bytes = null, EmptyFolder = null, Detail = "权限不足" }; }
-                    catch (IOException) { return e with { Bytes = null, EmptyFolder = null, Detail = "统计失败" }; }
+                    catch (UnauthorizedAccessException) { return e with { Bytes = null, EmptyFolder = null, Detail = T("权限不足") }; }
+                    catch (IOException) { return e with { Bytes = null, EmptyFolder = null, Detail = T("统计失败") }; }
                 }).ToArray(), token);
             }
             finally { scans.Release(); }

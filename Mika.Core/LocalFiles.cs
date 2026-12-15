@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO.Enumeration;
@@ -28,10 +29,10 @@ public static class LocalFiles
     public static string Scope(string path, bool allowRoot = false)
     {
         if (!Path.IsPathFullyQualified(path) || !char.IsAsciiLetter(path[0]) || path[1] != ':')
-            throw new IOException("请选择本地磁盘上的具体文件夹。");
+            throw new IOException(T("请选择本地磁盘上的具体文件夹。"));
         var dir = new DirectoryInfo(Path.GetFullPath(path));
         if ((!allowRoot && dir.Parent == null) || new DriveInfo(dir.Root.FullName).DriveType != DriveType.Fixed)
-            throw new IOException("请选择本地固定磁盘上的有效目录。");
+            throw new IOException(T("请选择本地固定磁盘上的有效目录。"));
         EnsurePlainDirectory(dir);
         return dir.FullName;
     }
@@ -44,7 +45,7 @@ public static class LocalFiles
         {
             var flags = File.GetAttributes(component.FullName);
             if (!flags.HasFlag(FileAttributes.Directory) || flags.HasFlag(FileAttributes.ReparsePoint))
-                throw new IOException("范围内不能包含链接或挂载点。");
+                throw new IOException(T("范围内不能包含链接或挂载点。"));
         }
     }
 
@@ -62,7 +63,7 @@ public static class LocalFiles
         var parent = Scope(directory, allowRoot: true);
         if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ') ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new IOException("请输入单个有效文件夹名。");
+            throw new IOException(T("请输入单个有效文件夹名。"));
         if (!CreateDirectoryW(Path.Combine(parent, name), 0))
             throw new Win32Exception(Marshal.GetLastWin32Error());
     }

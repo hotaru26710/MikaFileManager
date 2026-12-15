@@ -39,9 +39,9 @@ public sealed partial class BrowserPane
                     { Project(f.A), Project(f.B), Project(f.C) }, Fill = brush, Stroke = brush, StrokeThickness = .5 });
             }
         }
-        Tool(options, "左转", () => { yaw -= .3f; Draw(); });
-        Tool(options, "右转", () => { yaw += .3f; Draw(); });
-        Tool(options, "俯仰", () => { pitch += .3f; Draw(); });
+        Tool(options, T("左转"), () => { yaw -= .3f; Draw(); });
+        Tool(options, T("右转"), () => { yaw += .3f; Draw(); });
+        Tool(options, T("俯仰"), () => { pitch += .3f; Draw(); });
         Tool(options, "+", () => scroll.ChangeView(null, null, Math.Min(5, scroll.ZoomFactor * 1.25f)));
         Tool(options, "−", () => scroll.ChangeView(null, null, Math.Max(.25f, scroll.ZoomFactor / 1.25f)));
         Draw();

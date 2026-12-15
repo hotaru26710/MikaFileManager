@@ -18,12 +18,12 @@ public sealed partial class BrowserPane
 
     static readonly (ActionId Id, string Label, string Shortcut, string Icon)[] Commands =
     [
-        (ActionId.Cut, "剪切", "Ctrl+X", "\uE8C6"),
-        (ActionId.Copy, "复制", "Ctrl+C", "\uE8C8"),
-        (ActionId.Paste, "粘贴", "Ctrl+V", "\uE77F"),
-        (ActionId.Rename, "重命名", "F2", "\uE8AC"),
-        (ActionId.Delete, "删除", "Delete", "\uE74D"),
-        (ActionId.All, "全选", "Ctrl+A", "\uE8B3")
+        (ActionId.Cut, T("剪切"), "Ctrl+X", "\uE8C6"),
+        (ActionId.Copy, T("复制"), "Ctrl+C", "\uE8C8"),
+        (ActionId.Paste, T("粘贴"), "Ctrl+V", "\uE77F"),
+        (ActionId.Rename, T("重命名"), "F2", "\uE8AC"),
+        (ActionId.Delete, T("删除"), "Delete", "\uE74D"),
+        (ActionId.All, T("全选"), "Ctrl+A", "\uE8B3")
     ];
 
     bool interacting, fileMenuOpen;
@@ -124,7 +124,7 @@ public sealed partial class BrowserPane
         menu.Closed += (_, _) => fileMenuOpen = false;
         if (Model.InBin)
         {
-            var restore = new MenuFlyoutItem { Text = "恢复", IsEnabled = Files.SelectedItems.Count > 0 };
+            var restore = new MenuFlyoutItem { Text = T("恢复"), IsEnabled = Files.SelectedItems.Count > 0 };
             restore.Click += async (_, _) => await Model.RestoreItems(SelectedRows());
             menu.Items.Add(restore);
             return menu;
@@ -133,7 +133,7 @@ public sealed partial class BrowserPane
         int position = Files.SelectedItems.Count == 1 ? 1 : 0;
         foreach (var command in Commands.Where(c => c.Id != ActionId.All && Available(c.Id)))
         {
-            var item = new MenuFlyoutItem { Text = command.Id == ActionId.Rename && Files.SelectedItems.Count > 1 ? "批量重命名" : command.Label, KeyboardAcceleratorTextOverride = command.Shortcut,
+            var item = new MenuFlyoutItem { Text = command.Id == ActionId.Rename && Files.SelectedItems.Count > 1 ? T("批量重命名") : command.Label, KeyboardAcceleratorTextOverride = command.Shortcut,
                 Icon = new FontIcon { Glyph = command.Icon }, IsEnabled = Available(command.Id) };
             item.Click += async (_, _) => await InvokeAsync(command.Id);
             menu.Items.Insert(position++, item);
@@ -143,24 +143,24 @@ public sealed partial class BrowserPane
         {
             if (Files.SelectedItems.Count == 1 && Files.SelectedItems[0] is Entry { Folder: true } folder)
             {
-                var share = new MenuFlyoutItem { Text = "共享此文件夹", Icon = new FontIcon { Glyph = "\uE72D" } };
+                var share = new MenuFlyoutItem { Text = T("共享此文件夹"), Icon = new FontIcon { Glyph = "\uE72D" } };
                 share.Click += (_, _) => ShareRequested?.Invoke(folder);
                 menu.Items.Add(share);
             }
             if (OtherPane?.Invoke() is { } other)
             {
-                var copy = new MenuFlyoutItem { Text = "复制到另一栏" };
+                var copy = new MenuFlyoutItem { Text = T("复制到另一栏") };
                 copy.Click += async (_, _) => await CopyAcross(other);
                 menu.Items.Insert(0, copy);
             }
-            var previewItem = new MenuFlyoutItem { Text = PreviewOpen || floating != null ? "关闭预览" : "预览", KeyboardAcceleratorTextOverride = "Space" };
+            var previewItem = new MenuFlyoutItem { Text = PreviewOpen || floating != null ? T("关闭预览") : T("预览"), KeyboardAcceleratorTextOverride = "Space" };
             previewItem.Click += (_, _) => PreviewKey(VirtualKey.Space, false);
             menu.Items.Add(previewItem);
             var entries = References();
-            var copyText = new MenuFlyoutSubItem { Text = "复制为文本" };
+            var copyText = new MenuFlyoutSubItem { Text = T("复制为文本") };
             foreach (var mode in new[] { "名称", "名称（不含扩展名）", "完整路径" })
             {
-                var option = new MenuFlyoutItem { Text = mode };
+                var option = new MenuFlyoutItem { Text = T(mode) };
                 option.Click += (_, _) =>
                 {
                     try
@@ -173,14 +173,14 @@ public sealed partial class BrowserPane
                             _ => e.Name
                         })));
                         Clipboard.SetContent(package);
-                        Model.Status = $"已复制 {entries.Length} 项{mode}";
+                        Model.Status = F("已复制 {0} 项{1}", entries.Length, T(mode));
                     }
                     catch (Exception error) { Model.Error = error.Message; }
                 };
                 copyText.Items.Add(option);
             }
             menu.Items.Add(copyText);
-            var pin = new MenuFlyoutItem { Text = "加入工作区" };
+            var pin = new MenuFlyoutItem { Text = T("加入工作区") };
             pin.Click += (_, _) => PinRequested?.Invoke(entries);
             menu.Items.Add(pin);
         }
@@ -284,12 +284,12 @@ public sealed partial class BrowserPane
                         DataPackageOperation.Move : DataPackageOperation.Copy };
                     package.SetStorageItems(await StorageItems(selection), false);
                     Clipboard.SetContent(package);
-                    Model.Status = $"{(id == ActionId.Cut ? "已剪切" : "已复制")} {selection.Length} 项";
+                    Model.Status = T(id == ActionId.Cut ? "已剪切" : "已复制") + " · " + F("{0} 项", selection.Length);
                     break;
                 case ActionId.Paste:
                     var sequence = GetClipboardSequenceNumber();
                     var view = Clipboard.GetContent();
-                    if (!view.Contains(StandardDataFormats.StorageItems)) throw new IOException("剪贴板中没有文件。");
+                    if (!view.Contains(StandardDataFormats.StorageItems)) throw new IOException(T("剪贴板中没有文件。"));
                     var operation = view.RequestedOperation == DataPackageOperation.Move ?
                         DataPackageOperation.Move : DataPackageOperation.Copy;
                     if (await Transfer(view, Model.Current, operation) && operation == DataPackageOperation.Move)
@@ -311,7 +311,7 @@ public sealed partial class BrowserPane
                         input.Focus(FocusState.Programmatic);
                         input.Select(0, entry.Folder ? entry.Name.Length : Path.GetFileNameWithoutExtension(entry.Name).Length);
                     };
-                    if (await Confirm("重命名", input, "确定") && input.Text != entry.Name)
+                    if (await Confirm(T("重命名"), input, T("确定")) && input.Text != entry.Name)
                     {
                         await Modify(FileAction.Rename, [entry.Path], input.Text);
                         if (Model.Error.Length == 0) SelectPath(Path.Combine(entry.Location, input.Text));
@@ -319,13 +319,13 @@ public sealed partial class BrowserPane
                     break;
                 case ActionId.Delete:
                     var sample = string.Join("\n", selection.Take(4).Select(i => i.Path));
-                    if (selection.Length > 4) sample += $"\n另有 {selection.Length - 4} 项";
+                    if (selection.Length > 4) sample += "\n" + F("另有 {0} 项", selection.Length - 4);
                     var warning = new TextBlock
                     {
-                        Text = "将请求系统移入回收站。如果系统提示永久删除，确认后将无法从回收站还原。\n\n" + sample,
+                        Text = T("将请求系统移入回收站。如果系统提示永久删除，确认后将无法从回收站还原。") + "\n\n" + sample,
                         TextWrapping = TextWrapping.Wrap, MaxWidth = 440, MaxLines = 14, TextTrimming = TextTrimming.CharacterEllipsis
                     };
-                    if (await Confirm($"删除这 {selection.Length} 项？", warning, "删除"))
+                    if (await Confirm(F("删除这 {0} 项？", selection.Length), warning, T("删除")))
                         await Modify(FileAction.Delete, selection.Select(i => i.Path).ToArray(), "");
                     break;
             }
@@ -337,7 +337,7 @@ public sealed partial class BrowserPane
     async Task<bool> Confirm(string title, object content, string primary)
     {
         var dialog = new ContentDialog { RequestedTheme = Root.ActualTheme, XamlRoot = Content.XamlRoot, Title = title, Content = content,
-            PrimaryButtonText = primary, CloseButtonText = "取消",
+            PrimaryButtonText = primary, CloseButtonText = T("取消"),
             DefaultButton = content is TextBox ? ContentDialogButton.Primary : ContentDialogButton.Close };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
@@ -347,7 +347,7 @@ public sealed partial class BrowserPane
         var owner = ownerHandle;
         Task Execute() => ShellFiles.ExecuteAsync(action, paths, target, owner);
         return Model.ModifyAsync(() => action == FileAction.Rename
-            ? TrackEdit("重命名", [(paths[0], Path.Combine(Path.GetDirectoryName(paths[0])!, target))], Execute)
+            ? TrackEdit(T("重命名"), [(paths[0], Path.Combine(Path.GetDirectoryName(paths[0])!, target))], Execute)
             : TrackDeletion(paths, Execute));
     }
 

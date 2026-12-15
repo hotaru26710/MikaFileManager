@@ -122,7 +122,7 @@ public sealed partial class BrowserPane
         var options = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 3 };
         var host = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch, Content = "正在加载…" };
+            VerticalContentAlignment = VerticalAlignment.Stretch, Content = T("正在加载…") };
         static ScrollViewer Strip(StackPanel content) => new()
         {
             Content = content, HorizontalScrollMode = ScrollMode.Enabled,
@@ -133,14 +133,14 @@ public sealed partial class BrowserPane
             Grid.SetRow(child, layout.Children.Count);
             layout.Children.Add(child);
         }
-        buttons.Children.Add(new TextBlock { Text = "预览", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        buttons.Children.Add(new TextBlock { Text = T("预览"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) });
         if (floating == null)
         {
-            Tool(buttons, "独立窗口", () =>
+            Tool(buttons, T("独立窗口"), () =>
             {
                 ClosePreview();
-                var window = floating = new Window { Title = "Mika · 预览" };
+                var window = floating = new Window { Title = T("Mika · 预览") };
                 window.Closed += (_, _) => { if (floating == window) { floating = null; ClosePreview(); } };
                 RenderPreview();
                 PreviewToggle.IsChecked = true;
@@ -153,13 +153,13 @@ public sealed partial class BrowserPane
             layout.PreviewKeyDown += (_, e) => e.Handled = PreviewKey(e.Key, e.KeyStatus.WasKeyDown);
             floating.Content = layout;
         }
-        Tool(buttons, "关闭", ClosePreview);
+        Tool(buttons, T("关闭"), ClosePreview);
         void Unavailable(Exception? error = null)
         {
             if (error != null) System.Diagnostics.Debug.WriteLine(error);
             ReleaseContent();
             options.Children.Clear();
-            host.Content = new TextBlock { Text = Files.SelectedItems.Count == 0 ? "请选择文件" : "没有预览",
+            host.Content = new TextBlock { Text = Files.SelectedItems.Count == 0 ? T("请选择文件") : T("没有预览"),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = .72 };
         }
         if (Files.SelectedItems.Count != 1 || Files.SelectedItem is not Entry { Folder: false } item)
@@ -169,9 +169,9 @@ public sealed partial class BrowserPane
         }
         info.Text = $"{item.Name}   {item.Size}   {item.Date}";
         if (item.OriginalPath == null && item.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            Tool(options, "解压到新文件夹", () =>
+            Tool(options, T("解压到新文件夹"), () =>
             {
-                if (!InUse) _ = CreateOutput("解压到新文件夹", Path.GetFileNameWithoutExtension(item.Name),
+                if (!InUse) _ = CreateOutput(T("解压到新文件夹"), Path.GetFileNameWithoutExtension(item.Name),
                     (name, cancellation) => ExplorerFiles.ExtractAsync(item.Path, name, cancellation), item.Location, true);
             });
         try
@@ -204,7 +204,7 @@ public sealed partial class BrowserPane
                     int line = 0;
                     foreach (var raw in value.Split('\n'))
                     {
-                        if (++line > 1000) { block.Inlines.Add(new Run { Text = "…仅显示前 1000 行" }); break; }
+                        if (++line > 1000) { block.Inlines.Add(new Run { Text = T("…仅显示前 1000 行") }); break; }
                         var content = raw.TrimEnd('\r');
                         if (!code)
                         {
@@ -263,10 +263,10 @@ public sealed partial class BrowserPane
                     }
                     element.PosterSource = poster;
                 }
-                catch (Exception ex) { if (!token.IsCancellationRequested) info.Text += " · 缩略图不可用：" + ex.Message; }
+                catch (Exception ex) { if (!token.IsCancellationRequested) info.Text += T(" · 缩略图不可用：") + ex.Message; }
                 return;
             }
-            if (stream.Size > 128 * 1024 * 1024) throw new InvalidDataException("图片或 PDF 超过 128 MiB");
+            if (stream.Size > 128 * 1024 * 1024) throw new InvalidDataException(T("图片或 PDF 超过 128 MiB"));
             var view = new Image { Stretch = Stretch.Uniform, RenderTransformOrigin = new(.5, .5) };
             var scroll = new ScrollViewer { Content = view, ZoomMode = ZoomMode.Enabled, MinZoomFactor = .1f, MaxZoomFactor = 8,
                 HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -275,12 +275,12 @@ public sealed partial class BrowserPane
             scroll.SizeChanged += (_, e) => { if (fit) view.Width = Math.Max(1, e.NewSize.Width - 12); };
             Tool(options, "−", () => scroll.ChangeView(null, null, Math.Max(.1f, scroll.ZoomFactor / 1.25f)));
             Tool(options, "+", () => scroll.ChangeView(null, null, Math.Min(8, scroll.ZoomFactor * 1.25f)));
-            Tool(options, "适应", () => { fit = true; view.Width = Math.Max(1, host.ActualWidth - 12); scroll.ChangeView(0, 0, 1); });
+            Tool(options, T("适应"), () => { fit = true; view.Width = Math.Max(1, host.ActualWidth - 12); scroll.ChangeView(0, 0, 1); });
             if (picture)
             {
                 var decoder = await BitmapDecoder.CreateAsync(stream);
                 token.ThrowIfCancellationRequested();
-                if ((ulong)decoder.PixelWidth * decoder.PixelHeight > 40000000) throw new InvalidDataException("图片像素超限");
+                if ((ulong)decoder.PixelWidth * decoder.PixelHeight > 40000000) throw new InvalidDataException(T("图片像素超限"));
                 info.Text += $" · {decoder.PixelWidth}×{decoder.PixelHeight}";
                 try
                 {
@@ -289,7 +289,7 @@ public sealed partial class BrowserPane
                     if (token.IsCancellationRequested) return;
                     info.Text += " " + string.Join(" · ", metadata.Values.Select(x => x.Value).Where(x => x != null));
                 }
-                catch (Exception ex) { if (!token.IsCancellationRequested) info.Text += " · EXIF 不可用：" + ex.Message; }
+                catch (Exception ex) { if (!token.IsCancellationRequested) info.Text += T(" · EXIF 不可用：") + ex.Message; }
                 var bitmap = new BitmapImage { DecodePixelWidth = (int)Math.Min(decoder.PixelWidth, 4096) };
                 stream.Seek(0);
                 await bitmap.SetSourceAsync(stream);
@@ -297,8 +297,8 @@ public sealed partial class BrowserPane
                 view.Source = bitmap;
                 var rotate = new RotateTransform();
                 view.RenderTransform = rotate;
-                Tool(options, "旋转", () => rotate.Angle += 90);
-                Tool(options, "原始", () => { fit = false; view.Width = decoder.PixelWidth; scroll.ChangeView(0, 0, 1); });
+                Tool(options, T("旋转"), () => rotate.Angle += 90);
+                Tool(options, T("原始"), () => { fit = false; view.Width = decoder.PixelWidth; scroll.ChangeView(0, 0, 1); });
             }
             else
             {
@@ -317,7 +317,7 @@ public sealed partial class BrowserPane
                         using var current = pdf.GetPage(page);
                         using var memory = new InMemoryRandomAccessStream();
                         double ratio = current.Size.Height / current.Size.Width;
-                        if (ratio is < .05 or > 20 || !double.IsFinite(ratio)) throw new InvalidDataException("异常页面尺寸");
+                        if (ratio is < .05 or > 20 || !double.IsFinite(ratio)) throw new InvalidDataException(T("异常页面尺寸"));
                         await current.RenderToStreamAsync(memory, new PdfPageRenderOptions { DestinationWidth = (uint)Math.Min(1600, 2400 / ratio) });
                         memory.Seek(0);
                         var bitmap = new BitmapImage();
@@ -329,8 +329,8 @@ public sealed partial class BrowserPane
                     catch (Exception ex) { if (!token.IsCancellationRequested) Unavailable(ex); }
                     finally { rendering = false; }
                 }
-                Tool(options, "上一页", () => Draw(-1));
-                Tool(options, "下一页", () => Draw(1));
+                Tool(options, T("上一页"), () => Draw(-1));
+                Tool(options, T("下一页"), () => Draw(1));
                 Draw(0);
             }
         }

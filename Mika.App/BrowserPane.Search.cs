@@ -48,11 +48,11 @@ public sealed partial class BrowserPane
             Conditions.Children.Add(button);
         }
         if (Model.FoldersOnly is bool folders)
-            Chip(folders ? "文件夹" : "文件", () => Model.SetConditions(null, Model.MinimumBytes, Model.ModifiedSince));
+            Chip(folders ? T("文件夹") : T("文件"), () => Model.SetConditions(null, Model.MinimumBytes, Model.ModifiedSince));
         if (Model.MinimumBytes != null)
             Chip("≥ 1 MiB", () => Model.SetConditions(Model.FoldersOnly, null, Model.ModifiedSince));
         if (Model.ModifiedSince != null)
-            Chip("近 7 天", () => Model.SetConditions(Model.FoldersOnly, Model.MinimumBytes, null));
+            Chip(T("近 7 天"), () => Model.SetConditions(Model.FoldersOnly, Model.MinimumBytes, null));
     }
 
     void SearchOptions(object sender, RoutedEventArgs args)
@@ -64,16 +64,16 @@ public sealed partial class BrowserPane
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
-        AddOption("当前目录 · 清除条件", () => Model.SetConditions(null, null, null));
+        AddOption(T("当前目录 · 清除条件"), () => Model.SetConditions(null, null, null));
         foreach (bool folder in new[] { false, true })
-            AddOption(folder ? "仅文件夹" : "仅文件", () => Model.SetConditions(folder, Model.MinimumBytes, Model.ModifiedSince));
-        AddOption("大小 ≥ 1 MiB", () => Model.SetConditions(Model.FoldersOnly, 1048576, Model.ModifiedSince));
-        AddOption("最近 7 天修改", () => Model.SetConditions(Model.FoldersOnly, Model.MinimumBytes, DateTime.Now.AddDays(-7)));
+            AddOption(folder ? T("仅文件夹") : T("仅文件"), () => Model.SetConditions(folder, Model.MinimumBytes, Model.ModifiedSince));
+        AddOption(T("大小 ≥ 1 MiB"), () => Model.SetConditions(Model.FoldersOnly, 1048576, Model.ModifiedSince));
+        AddOption(T("最近 7 天修改"), () => Model.SetConditions(Model.FoldersOnly, Model.MinimumBytes, DateTime.Now.AddDays(-7)));
         menu.Items.Add(new MenuFlyoutSeparator());
-        AddOption("包含子目录…  Ctrl+F", () => LocalRequested?.Invoke(false));
-        AddOption("自然语言查找…  Ctrl+Q", () => LocalRequested?.Invoke(true));
-        AddOption("高级索引搜索…", () => AdvancedSearch(sender, args));
-        var drive = new MenuFlyoutItem { Text = $"全盘搜索 {Path.GetPathRoot(Model.Current)}…", IsEnabled = !string.IsNullOrWhiteSpace(Model.Filter) };
+        AddOption(T("包含子目录…  Ctrl+F"), () => LocalRequested?.Invoke(false));
+        AddOption(T("自然语言查找…  Ctrl+Q"), () => LocalRequested?.Invoke(true));
+        AddOption(T("高级索引搜索…"), () => AdvancedSearch(sender, args));
+        var drive = new MenuFlyoutItem { Text = F("全盘搜索 {0}…", Path.GetPathRoot(Model.Current)), IsEnabled = !string.IsNullOrWhiteSpace(Model.Filter) };
         drive.Click += Search;
         menu.Items.Add(drive);
         menu.ShowAt(DiskSearch);
@@ -92,12 +92,12 @@ public sealed partial class BrowserPane
             var historyFile = Path.Combine(DataFolder, "history.txt");
             var savedFile = Path.Combine(DataFolder, "saved.txt");
             var panel = new StackPanel { Spacing = 8 };
-            var roots = new TextBox { Header = "搜索范围（分号分隔）", Text = Model.Current };
-            var skip = new TextBox { Header = "排除目录（完整路径，分号分隔）" };
-            var query = new TextBox { MaxLength = 1024, Header = "条件 · name:*.zip size:>1MB py:wj fuzzy:abc regex:^a", Text = Model.Filter };
-            var status = new TextBlock { Text = "开始后将文件名、路径和时间等明文缓存到本机 Mika 目录。", TextWrapping = TextWrapping.Wrap };
+            var roots = new TextBox { Header = T("搜索范围（分号分隔）"), Text = Model.Current };
+            var skip = new TextBox { Header = T("排除目录（完整路径，分号分隔）") };
+            var query = new TextBox { MaxLength = 1024, Header = T("条件") + " · name:*.zip size:>1MB py:wj fuzzy:abc regex:^a", Text = Model.Filter };
+            var status = new TextBlock { Text = T("开始后将文件名、路径和时间等明文缓存到本机 Mika 目录。"), TextWrapping = TextWrapping.Wrap };
             var results = new ListView { Height = 180, DisplayMemberPath = "Path" };
-            var shortcuts = new ComboBox { PlaceholderText = "收藏和历史", Width = 176 };
+            var shortcuts = new ComboBox { PlaceholderText = T("收藏和历史"), Width = 176 };
             void RefreshHistory() => shortcuts.ItemsSource = new[] { savedFile, historyFile }
                 .Where(File.Exists).SelectMany(File.ReadAllLines).Distinct().ToArray();
             void Remember(string file)
@@ -108,7 +108,7 @@ public sealed partial class BrowserPane
             }
             RefreshHistory();
             shortcuts.SelectionChanged += (_, _) => { if (shortcuts.SelectedItem is string s) query.Text = s; };
-            var sort = new ComboBox { ItemsSource = new[] { "名称", "大小 ↓", "修改 ↓" }, SelectedIndex = 0 };
+            var sort = new ComboBox { ItemsSource = new[] { T("名称"), T("大小 ↓"), T("修改 ↓") }, SelectedIndex = 0 };
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             foreach (var c in new FrameworkElement[] { roots, skip, query, row, tools, status, results }) panel.Children.Add(c);
@@ -121,8 +121,8 @@ public sealed partial class BrowserPane
                 target.Children.Add(button);
             }
             var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Title = "索引搜索", Content = new ScrollViewer { Content = panel }, PrimaryButtonText = "显示结果",
-                IsPrimaryButtonEnabled = false, CloseButtonText = "关闭" };
+                Title = T("索引搜索"), Content = new ScrollViewer { Content = panel }, PrimaryButtonText = T("显示结果"),
+                IsPrimaryButtonEnabled = false, CloseButtonText = T("关闭") };
             async void Run()
             {
                 if (!started || closed) return;
@@ -137,16 +137,16 @@ public sealed partial class BrowserPane
                     var plan = new NameQuery(query.Text);
                     string[] Paths(string value) => value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                         .Select(p => Path.IsPathFullyQualified(p) ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(p)) :
-                            throw new IOException("请输入完整路径")).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                            throw new IOException(T("请输入完整路径"))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
                     var scopes = Paths(roots.Text ?? "");
                     var excluded = Paths(skip.Text).Append(DataFolder).ToArray();
-                    if (scopes.Length == 0) throw new IOException("请指定范围");
+                    if (scopes.Length == 0) throw new IOException(T("请指定范围"));
                     int order = sort.SelectedIndex;
                     bool sizes = order == 1 || query.Text.Contains("size:", StringComparison.OrdinalIgnoreCase);
                     await gate.WaitAsync(token);
                     try
                     {
-                        status.Text = "正在更新索引…";
+                        status.Text = T("正在更新索引…");
                         if (rebuild || catalogs.Count > 8)
                         {
                             ClearCatalogs();
@@ -159,7 +159,7 @@ public sealed partial class BrowserPane
                                 catalogs[key] = cat = new(Path.Combine(DataFolder, key + ".sqlite"), path, excluded);
                             return cat;
                         }).ToArray();
-                        var progress = new Progress<int>(n => { if (!token.IsCancellationRequested && !closed) status.Text = $"已索引 {n:N0} 项"; });
+                        var progress = new Progress<int>(n => { if (!token.IsCancellationRequested && !closed) status.Text = F("已索引 {0:N0} 项", n); });
                         var items = await Task.Run(() =>
                         {
                             foreach (var cat in sources) cat.Update(token, ((IProgress<int>)progress).Report);
@@ -170,7 +170,7 @@ public sealed partial class BrowserPane
                         }, token);
                         token.ThrowIfCancellationRequested();
                         results.ItemsSource = items;
-                        status.Text = $"{items.Length} 项（上限 5000）· 跳过 {sources.Sum(c => c.Skipped)} 项";
+                        status.Text = F("{0} 项（上限 5000）· 跳过 {1} 项", items.Length, sources.Sum(c => c.Skipped));
                         dialog.IsPrimaryButtonEnabled = true;
                     }
                     finally { gate.Release(); }
@@ -179,17 +179,17 @@ public sealed partial class BrowserPane
                 catch (Exception ex) { if (!closed && !token.IsCancellationRequested) status.Text = ex.Message; }
                 finally { if (pending == request) pending = null; request.Dispose(); }
             }
-            ButtonIn(row, "收藏", _ => Remember(savedFile));
-            ButtonIn(row, "清历史", _ => { File.Delete(historyFile); RefreshHistory(); });
-            ButtonIn(tools, "开始 / 刷新", _ => { started = true; Run(); });
-            ButtonIn(tools, "暂停", b =>
+            ButtonIn(row, T("收藏"), _ => Remember(savedFile));
+            ButtonIn(row, T("清历史"), _ => { File.Delete(historyFile); RefreshHistory(); });
+            ButtonIn(tools, T("开始 / 刷新"), _ => { started = true; Run(); });
+            ButtonIn(tools, T("暂停"), b =>
             {
-                bool pause = (string)b.Content == "暂停";
+                bool pause = (string)b.Content == T("暂停");
                 foreach (var cat in catalogs.Values) { if (pause) cat.Running.Reset(); else cat.Running.Set(); }
-                b.Content = pause ? "继续" : "暂停";
+                b.Content = pause ? T("继续") : T("暂停");
             });
-            ButtonIn(tools, "重建", _ => { rebuild = started = true; Run(); });
-            ButtonIn(tools, "当前位置", _ => roots.Text = Model.Current);
+            ButtonIn(tools, T("重建"), _ => { rebuild = started = true; Run(); });
+            ButtonIn(tools, T("当前位置"), _ => roots.Text = Model.Current);
             query.TextChanged += (_, _) => Run();
             sort.SelectionChanged += (_, _) => Run();
             roots.TextChanged += (_, _) => { started = false; pending?.Cancel(); dialog.IsPrimaryButtonEnabled = false; };

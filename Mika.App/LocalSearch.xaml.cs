@@ -21,8 +21,8 @@ public sealed partial class LocalSearch : UserControl
         model = engine == QueryEngine.Windows ? new WindowsQueryModel() : new CloudQuery(engine, readKey);
         wholeDrive = directory != null && Path.GetPathRoot(directory) == directory;
         InitializeComponent();
-        ScopeLabel.Text = directory == null ? "此电脑 · 所有本地固定磁盘 · Esc 可取消" : wholeDrive ? $"整个本地磁盘 {directory} · 递归扫描可能耗时，Esc 可取消" :
-            $"范围 · {directory} 及子目录";
+        ScopeLabel.Text = directory == null ? T("此电脑 · 所有本地固定磁盘 · Esc 可取消") : wholeDrive ? F("整个本地磁盘 {0} · 递归扫描可能耗时，Esc 可取消", directory) :
+            F("范围 · {0} 及子目录", directory);
         ToolTipService.SetToolTip(ScopeLabel, ScopeLabel.Text);
         Natural.IsChecked = natural;
         ChangeMode(this, new RoutedEventArgs());
@@ -65,10 +65,10 @@ public sealed partial class LocalSearch : UserControl
 
     void ChangeMode(object sender, RoutedEventArgs args)
     {
-        Privacy.Text = !ReadOnlyQuery ? "点击文件定位，点击文件夹打开" :
-            model is CloudQuery ? $"{model.Label} · 预览会发送输入文字，可能计费。请勿输入隐私信息。" :
-            "Windows 本机 AI · 无需密钥，不可用时使用规则模式（非 AI）";
-        Query.PlaceholderText = ReadOnlyQuery ? "文件名包含“海岸”的 PDF" : "文件名或扩展名";
+        Privacy.Text = !ReadOnlyQuery ? T("点击文件定位，点击文件夹打开") :
+            model is CloudQuery ? F("{0} · 预览会发送输入文字，可能计费。请勿输入隐私信息。", model.Label) :
+            T("Windows 本机 AI · 无需密钥，不可用时使用规则模式（非 AI）");
+        Query.PlaceholderText = ReadOnlyQuery ? T("文件名包含“海岸”的 PDF") : T("文件名或扩展名");
         ClearPlan();
     }
 
@@ -77,12 +77,12 @@ public sealed partial class LocalSearch : UserControl
     void ClearPlan()
     {
         plan = null;
-        Run.Content = ReadOnlyQuery ? "预览条件" : wholeDrive ? "搜索整盘" : "搜索";
+        Run.Content = ReadOnlyQuery ? T("预览条件") : wholeDrive ? T("搜索整盘") : T("搜索");
         Types.Visibility = Visibility.Collapsed;
         results = [];
         Matches.ItemsSource = null;
         Matches.Visibility = Visibility.Collapsed;
-        Summary.Text = ReadOnlyQuery ? "请先核对条件，确认后每个范围最多显示 200 项。" : "只读搜索 · 跳过链接和系统项，每个范围最多显示 200 条。";
+        Summary.Text = ReadOnlyQuery ? T("请先核对条件，确认后每个范围最多显示 200 项。") : T("只读搜索 · 跳过链接和系统项，每个范围最多显示 200 条。");
     }
 
     Entry[] results = [];
@@ -124,10 +124,10 @@ public sealed partial class LocalSearch : UserControl
     void FilterResults(object sender, SelectionChangedEventArgs args)
     {
         if (Types.SelectedItem is not string type) return;
-        var visible = type == "全部类型" ? results : results.Where(e => SearchRow.FileType(e) == type).ToArray();
+        var visible = type == T("全部类型") ? results : results.Where(e => SearchRow.FileType(e) == type).ToArray();
         Matches.ItemsSource = SearchRow.Build(directory, visible).ToArray();
         Matches.Visibility = visible.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        Summary.Text = $"共 {results.Length} 项 · 当前显示 {visible.Length} 项" + details;
+        Summary.Text = F("共 {0} 项 · 当前显示 {1} 项", results.Length, visible.Length) + details;
     }
 
     SearchPage Scan(string word, FileQuery? confirmed, CancellationToken token, IProgress<SearchProgress> progress, Action<Entry> found)
@@ -166,7 +166,7 @@ public sealed partial class LocalSearch : UserControl
     {
         if (pending != null) return;
         string word = Query.Text.Trim();
-        if (word.Length == 0) { Summary.Text = "请输入文件名或扩展名。"; return; }
+        if (word.Length == 0) { Summary.Text = T("请输入文件名或扩展名。"); return; }
         using var source = new CancellationTokenSource();
         pending = source;
         var pump = DispatcherQueue.CreateTimer();
@@ -176,17 +176,17 @@ public sealed partial class LocalSearch : UserControl
         Types.Visibility = Visibility.Collapsed;
         results = [];
         Matches.ItemsSource = null;
-        Summary.Text = "正在搜索，关闭可取消…";
+        Summary.Text = T("正在搜索，关闭可取消…");
         SearchProgressBar.Visibility = Visibility.Visible;
         SearchProgressBar.IsIndeterminate = true;
         try
         {
             if (ReadOnlyQuery && plan == null)
             {
-                Summary.Text = "正在本机解析条件…";
+                Summary.Text = T("正在本机解析条件…");
                 plan = await FileQuery.PlanAsync(word, model, source.Token);
                 Summary.Text = plan.Preview;
-                Run.Content = wholeDrive ? "确认整盘查询" : "确认查询";
+                Run.Content = wholeDrive ? T("确认整盘查询") : T("确认查询");
                 return;
             }
             var confirmed = plan;
@@ -195,7 +195,7 @@ public sealed partial class LocalSearch : UserControl
             {
                 if (pending != source || source.IsCancellationRequested) return;
                 counts[Path.GetPathRoot(p.Directory)!] = p;
-                Summary.Text = $"已扫描 {counts.Values.Sum(v => v.Scanned):N0} 项 · 已找到 {counts.Values.Sum(v => v.Found):N0} 项 · Esc 可取消";
+                Summary.Text = F("已扫描 {0:N0} 项 · 已找到 {1:N0} 项 · Esc 可取消", counts.Values.Sum(v => v.Scanned), counts.Values.Sum(v => v.Found));
                 ScanPath.Text = p.Directory;
                 ToolTipService.SetToolTip(ScanPath, p.Directory);
                 ScanPath.Visibility = Visibility.Visible;
@@ -218,15 +218,15 @@ public sealed partial class LocalSearch : UserControl
             pump.Stop();
             if (source.IsCancellationRequested) return;
             results = page.Items.ToArray();
-            details = (page.Truncated ? " · 已截断，每个范围最多 200 项" : "") +
-                (page.Skipped > 0 ? $" · 跳过 {page.Skipped} 项" : "") +
+            details = (page.Truncated ? T(" · 已截断，每个范围最多 200 项") : "") +
+                (page.Skipped > 0 ? F(" · 跳过 {0} 项", page.Skipped) : "") +
                 (confirmed == null ? "" : "\n" + confirmed.Preview);
             Types.SelectedIndex = -1;
-            Types.ItemsSource = results.Select(SearchRow.FileType).Distinct().Order().Prepend("全部类型").ToArray();
+            Types.ItemsSource = results.Select(SearchRow.FileType).Distinct().Order().Prepend(T("全部类型")).ToArray();
             Types.SelectedIndex = 0;
             Types.Visibility = results.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch (OperationCanceledException) when (source.IsCancellationRequested) { Summary.Text = "已取消"; }
+        catch (OperationCanceledException) when (source.IsCancellationRequested) { Summary.Text = T("已取消"); }
         catch (Exception ex) { Summary.Text = ex.Message; }
         finally
         {

@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         foreach (var layout in layouts)
             if (layout.Panes.Length is 1 or 2 or 4 && layout.Panes.All(p => p.Path == Browser.Computer || Directory.Exists(p.Path)))
                 AddTab(layout.Panes[0].Path,layout);
-        if (Tabs.TabItems.Count == previous.Length) throw new IOException("没有可用的布局路径");
+        if (Tabs.TabItems.Count == previous.Length) throw new IOException(T("没有可用的布局路径"));
         foreach (var tab in previous) RemoveTab(tab);
     }
 
@@ -61,7 +61,7 @@ public sealed partial class MainWindow
             }
             if (Tabs.TabItems.Count > 0) Tabs.SelectedIndex = Math.Clamp(saved.Index, 0, Tabs.TabItems.Count - 1);
         }
-        catch (Exception ex) { loadWarning = "恢复布局失败：" + ex.Message; }
+        catch (Exception ex) { loadWarning = T("恢复布局失败：") + ex.Message; }
         return Tabs.TabItems.Count > 0;
     }
 
@@ -180,15 +180,15 @@ public sealed partial class MainWindow
             menu.Items.Add(item);
         }
         if (s.Busy) return;
-        foreach (var layout in new[] { "单栏", "左右", "上下", "四栏" }) Item(layout, () => SetLayout(layout));
-        Item("新建栏内标签", () => s.Active.OpenPaneTab(settings.TabPath(s.Active.Model.Current)));
+        foreach (var layout in new[] { "单栏", "左右", "上下", "四栏" }) Item(T(layout), () => SetLayout(layout));
+        Item(T("新建栏内标签"), () => s.Active.OpenPaneTab(settings.TabPath(s.Active.Model.Current)));
         foreach (var state in s.Active.BackgroundTabs.ToArray())
-            Item("切换栏内标签 · " + state.Path, () => s.Active.SwitchPaneTab(state));
+            Item(T("切换栏内标签 ·") + " " + state.Path, () => s.Active.SwitchPaneTab(state));
         if (s.Active.BackgroundTabs.Count > 0)
         {
-            Item("关闭当前栏内标签", () => s.Active.SwitchPaneTab(s.Active.BackgroundTabs[^1], true));
+            Item(T("关闭当前栏内标签"), () => s.Active.SwitchPaneTab(s.Active.BackgroundTabs[^1], true));
             if (s.Right != null)
-                Item("移至下一栏", () =>
+                Item(T("移至下一栏"), () =>
                 {
                     var from = s.Active;
                     var to = s.Panes[(Array.IndexOf(s.Panes, from) + 1) % s.Panes.Length];
@@ -196,23 +196,23 @@ public sealed partial class MainWindow
                     from.SwitchPaneTab(from.BackgroundTabs[^1], true);
                 });
         }
-        Item("工作区  Ctrl+Shift+P", () => OpenWorkspace(sender, args));
-        Item("远程设备", () => OpenRemote(sender, args));
-        Item("复制标签", () => AddTab(s.Active.Model.Current, Snapshot(s) with { Pinned = false }));
-        Item(s.Pinned ? "取消固定" : "固定标签", () => { s.Pinned = !s.Pinned; tab.IsClosable = !s.Pinned; });
-        Item("标签分组", async () =>
+        Item(T("工作区") + "  Ctrl+Shift+P", () => OpenWorkspace(sender, args));
+        Item(T("远程设备"), () => OpenRemote(sender, args));
+        Item(T("复制标签"), () => AddTab(s.Active.Model.Current, Snapshot(s) with { Pinned = false }));
+        Item(s.Pinned ? T("取消固定") : T("固定标签"), () => { s.Pinned = !s.Pinned; tab.IsClosable = !s.Pinned; });
+        Item(T("标签分组"), async () =>
         {
-            var input = new TextBox { Text = s.Group, PlaceholderText = "组名，留空取消分组" };
+            var input = new TextBox { Text = s.Group, PlaceholderText = T("组名，留空取消分组") };
             var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Title = "标签分组", Content = input, PrimaryButtonText = "确定", CloseButtonText = "取消" };
+                Title = T("标签分组"), Content = input, PrimaryButtonText = T("确定"), CloseButtonText = T("取消") };
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
             s.Group = input.Text.Trim();
             tab.Header = (s.Group.Length > 0 ? s.Group + " · " : "") + s.Active.Model.Heading;
         });
-        if (recentlyClosed.Count > 0) Item("恢复关闭的标签  Ctrl+Shift+T", Reopen);
-        if (s.Right != null) Item("对比前两栏", () => Compare(s));
-        if (s.Right != null) Item(s.Linked ? "关闭同步导航" : "同步到活动目录", () => s.Linked = !s.Linked);
-        Item("打开所在位置", async () =>
+        if (recentlyClosed.Count > 0) Item(T("恢复关闭的标签  Ctrl+Shift+T"), Reopen);
+        if (s.Right != null) Item(T("对比前两栏"), () => Compare(s));
+        if (s.Right != null) Item(s.Linked ? T("关闭同步导航") : T("同步到活动目录"), () => s.Linked = !s.Linked);
+        Item(T("打开所在位置"), async () =>
         {
             if (s.Active.References().FirstOrDefault() is { } entry)
                 await s.Active.Locate(entry with { Folder = false });

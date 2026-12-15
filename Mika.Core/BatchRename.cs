@@ -1,3 +1,4 @@
+using static Mika.Core.UiText;
 namespace Mika.Core;
 
 public sealed record RenameStep(Entry Source, string Target)
@@ -33,7 +34,7 @@ public static class BatchRename
             token.ThrowIfCancellationRequested();
             var entry = entries[i];
             if (parent == null || !Path.IsPathFullyQualified(entry.Path) || Path.GetDirectoryName(entry.Path) != parent)
-                throw new IOException("请选择同一目录中的文件或文件夹。");
+                throw new IOException(T("请选择同一目录中的文件或文件夹。"));
             var original = entry.Name;
             var ext = entry.Folder || original.LastIndexOf('.') <= 0 ? "" : Path.GetExtension(original);
             var stem = original[..^ext.Length];
@@ -42,11 +43,11 @@ public static class BatchRename
             var name = title + ext;
             if (string.IsNullOrWhiteSpace(title) || name.Length > 255 || name.IndexOfAny(Invalid) >= 0 ||
                 name.EndsWith('.') || name.EndsWith(' ') || Reserved(name))
-                throw new IOException($"名称无效或为系统保留名：{name}");
-            if (!names.Add(name)) throw new IOException($"名称重复：{name}，请添加序号 {{n}}。");
+                throw new IOException(F("名称无效或为系统保留名：{0}", name));
+            if (!names.Add(name)) throw new IOException(F("名称重复：{0}，请添加序号 {{n}}。", name));
             var target = Path.Combine(parent, name);
             if (target != entry.Path && Path.Exists(target))
-                throw new IOException($"目标已存在：{name}。请更换名称。");
+                throw new IOException(F("目标已存在：{0}。请更换名称。", name));
             steps[i] = new(entry, target);
         }
         return steps;
@@ -66,7 +67,7 @@ public static class BatchRename
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new IOException($"已更名 {completed} 项，在 {step.Source.Name} 处停止。{ex.Message}", ex);
+                throw new IOException(F("已更名 {0} 项，在 {1} 处停止。{2}", completed, step.Source.Name, ex.Message), ex);
             }
         }
     }

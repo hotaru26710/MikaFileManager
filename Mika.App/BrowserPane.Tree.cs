@@ -49,7 +49,7 @@ public sealed partial class BrowserPane
         if (end < paths.Length)
             node.Children.Add(new TreeViewNode { Content = new TextBlock
             {
-                Text = $"加载更多 · 还剩 {paths.Length - end} 项", Tag = new NextPage(paths, end)
+                Text = F("加载更多 · 还剩 {0} 项", paths.Length - end), Tag = new NextPage(paths, end)
             }});
     }
 

@@ -25,15 +25,15 @@ public sealed partial class BrowserPane
 
     void AddViewChoices(MenuFlyout menu)
     {
-        foreach (var (mode, label, key) in new[] { (2, "大图标", 2), (1, "中等图标", 3), (0, "详细信息", 6) })
+        foreach (var (mode, label, key) in new[] { (2, T("大图标"), 2), (1, T("中等图标"), 3), (0, T("详细信息"), 6) })
         {
             var item = new ToggleMenuFlyoutItem { Text = label, IsChecked = viewMode == mode,
                 KeyboardAcceleratorTextOverride = $"Ctrl+Shift+{key}" };
             item.Click += (_, _) => SetView(mode);
             menu.Items.Add(item);
         }
-        var extensions = new ToggleMenuFlyoutItem { Text = "显示文件扩展名", IsChecked = showExtensions };
-        ToolTipService.SetToolTip(extensions, "关闭后隐藏常见文档、图片、影音和压缩包的扩展名。程序、脚本和未知类型始终显示。");
+        var extensions = new ToggleMenuFlyoutItem { Text = T("显示文件扩展名"), IsChecked = showExtensions };
+        ToolTipService.SetToolTip(extensions, T("关闭后隐藏常见文档、图片、影音和压缩包的扩展名。程序、脚本和未知类型始终显示。"));
         extensions.Click += (_, _) =>
         {
             showExtensions = extensions.IsChecked;
@@ -44,9 +44,9 @@ public sealed partial class BrowserPane
         menu.Items.Add(extensions);
         if (!Model.InBin && !Model.Searching) menu.Items.Add(HiddenChoice());
         menu.Items.Add(new MenuFlyoutSeparator());
-        foreach (var (column, label) in new[] { ("Name", "名称"), ("Date", "修改日期"), ("Kind", "类型") })
+        foreach (var (column, label) in new[] { ("Name", T("名称")), ("Date", T("修改日期")), ("Kind", T("类型")) })
         {
-            var item = new MenuFlyoutItem { Text = "按" + label + "排序" };
+            var item = new MenuFlyoutItem { Text = F("按{0}排序", label) };
             item.Click += async (_, _) => await Model.SortAsync(column);
             menu.Items.Add(item);
         }
@@ -54,7 +54,7 @@ public sealed partial class BrowserPane
 
     ToggleMenuFlyoutItem HiddenChoice()
     {
-        var hidden = new ToggleMenuFlyoutItem { Text = "显示隐藏项目", IsChecked = Model.ShowHidden };
+        var hidden = new ToggleMenuFlyoutItem { Text = T("显示隐藏项目"), IsChecked = Model.ShowHidden };
         hidden.Click += (_, _) =>
         {
             if (InUse || Model.InBin || Model.Searching) return;

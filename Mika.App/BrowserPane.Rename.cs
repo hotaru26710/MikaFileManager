@@ -8,25 +8,25 @@ public sealed partial class BrowserPane
 {
     async Task RenameMany(Entry[] selection)
     {
-        var pattern = new TextBox { Header = "名称模板", Text = "{name}_{n}", MaxLength = 255 };
-        var hint = new TextBlock { Text = "{name} 原名　{n} 序号（001 起）　自动保留文件扩展名",
+        var pattern = new TextBox { Header = T("名称模板"), Text = "{name}_{n}", MaxLength = 255 };
+        var hint = new TextBlock { Text = T("{name} 原名　{n} 序号（001 起）　自动保留文件扩展名"),
             TextWrapping = TextWrapping.Wrap, FontSize = 12 };
-        var find = new TextBox { Header = "查找原名中的文字（可选，区分大小写）", MaxLength = 255 };
-        var replace = new TextBox { Header = "替换为（留空删除）", MaxLength = 255 };
+        var find = new TextBox { Header = T("查找原名中的文字（可选，区分大小写）"), MaxLength = 255 };
+        var replace = new TextBox { Header = T("替换为（留空删除）"), MaxLength = 255 };
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(summary,
             Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         var preview = new ListView { Height = 160, SelectionMode = ListViewSelectionMode.None,
             DisplayMemberPath = nameof(RenameStep.Preview) };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(preview, "原名与新名称预览");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(preview, T("原名与新名称预览"));
         ScrollViewer.SetHorizontalScrollMode(preview, ScrollMode.Enabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(preview, ScrollBarVisibility.Auto);
         var dialog = new ContentDialog
         {
             XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-            Title = $"批量重命名 · {selection.Length} 项",
+            Title = F("批量重命名 · {0} 项", selection.Length),
             Content = new StackPanel { Spacing = 8, Children = { pattern, hint, find, replace, summary, preview } },
-            PrimaryButtonText = "应用更名", CloseButtonText = "取消", IsPrimaryButtonEnabled = false
+            PrimaryButtonText = T("应用更名"), CloseButtonText = T("取消"), IsPrimaryButtonEnabled = false
         };
         RenameStep[] plan = [];
         CancellationTokenSource? pending = null;
@@ -38,7 +38,7 @@ public sealed partial class BrowserPane
             var token = request.Token;
             dialog.IsPrimaryButtonEnabled = false;
             preview.ItemsSource = null;
-            summary.Text = "正在检查名称…";
+            summary.Text = T("正在检查名称…");
             try
             {
                 await Task.Delay(160, token);
@@ -48,7 +48,7 @@ public sealed partial class BrowserPane
                 plan = result;
                 preview.ItemsSource = plan;
                 int count = plan.Count(s => s.Changed);
-                summary.Text = count == 0 ? "名称没有变化" : $"预览 · 将更名 {count} 项，冲突时停止";
+                summary.Text = count == 0 ? T("名称没有变化") : F("预览 · 将更名 {0} 项，冲突时停止", count);
                 dialog.IsPrimaryButtonEnabled = count > 0;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -67,8 +67,8 @@ public sealed partial class BrowserPane
         // Avoid queuing two size scans per rename from our own watcher.
         StopUsage();
         var edits = plan.Where(s => s.Changed).Select(s => (s.Source.Path, s.Target)).ToArray();
-        if (await Model.ModifyAsync(() => TrackEdit("批量重命名", edits, () => Task.Run(() => BatchRename.Apply(plan)))))
-            Model.Status = $"已重命名 {plan.Count(s => s.Changed)} 项";
+        if (await Model.ModifyAsync(() => TrackEdit(T("批量重命名"), edits, () => Task.Run(() => BatchRename.Apply(plan)))))
+            Model.Status = F("已重命名 {0} 项", plan.Count(s => s.Changed));
         else if (changes == null && preferences.AutoSize) ResetUsage();
     }
 }

@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
     public MainWindow(string? initialPath = null)
     {
         InitializeComponent();
+        Title = T("Mika 文件管理器");
         Motion.Fades(WarningToast, SettingsPage, Gear, BrowserHost, SearchLayer, ConnectionLayer,
             Bubble, Details, TransferButton, TransferStrip);
         Root.Loaded += (_, _) =>
@@ -154,7 +155,7 @@ public sealed partial class MainWindow : Window
         var grid = new Grid { ColumnSpacing = 2, RowSpacing = 2 };
         var left = new BrowserPane(Handle);
         var session = new Session(grid, left);
-        var tab = new TabViewItem { Tag = session, Header = "新标签",
+        var tab = new TabViewItem { Tag = session, Header = T("新标签"),
             IconSource = new FontIconSource { Glyph = "\uE8B7" } };
         tab.Loaded += (_, _) => Motion.SmoothChrome(tab);
         tab.AllowDrop = true;
@@ -226,7 +227,7 @@ public sealed partial class MainWindow : Window
         pane.PinRequested += entries =>
         {
             workspace.Pin(entries);
-            pane.Model.Status = $"工作区共 {workspace.Items.Count} 项 · Ctrl+Shift+P 查看";
+            pane.Model.Status = F("工作区共 {0} 项 · Ctrl+Shift+P 查看", workspace.Items.Count);
         };
         pane.LoadPins(settings.PinnedFolders);
         pane.TogglePinRequested += TogglePinnedFolder;
@@ -237,7 +238,7 @@ public sealed partial class MainWindow : Window
             tab.Header = (session.Pinned ? "📌 " : "") + (session.Group.Length == 0 ? "" : session.Group + " · ") + session.Active.Model.Heading;
             Highlight(session);
             ToolTipService.SetToolTip(tab, session.Active.Model.Current);
-            if (ReferenceEquals(Tabs.SelectedItem, tab)) Title = $"{tab.Header} — Mika 文件管理器";
+            if (ReferenceEquals(Tabs.SelectedItem, tab)) Title = $"{tab.Header} — {T("Mika 文件管理器")}";
         }
         pane.GotFocus += (_, _) =>
         {
@@ -275,7 +276,7 @@ public sealed partial class MainWindow : Window
     {
         if (CurrentSession is not { } s) return;
         ShowPage(s);
-        Title = $"{s.Active.Model.Heading} — Mika 文件管理器";
+        Title = $"{s.Active.Model.Heading} — {T("Mika 文件管理器")}";
         ArrangeSession();
     }
 
@@ -298,7 +299,7 @@ public sealed partial class MainWindow : Window
                 s.Right = null;
                 s.Active = s.Left;
                 ((TabViewItem)Tabs.SelectedItem).Header = s.Left.Model.Heading;
-                Title = $"{s.Left.Model.Heading} — Mika 文件管理器";
+                Title = $"{s.Left.Model.Heading} — {T("Mika 文件管理器")}";
             }
         }
         ArrangeSession();
@@ -348,7 +349,7 @@ public sealed partial class MainWindow : Window
             updatingCount = false;
             int count = BrowserPane.Jobs.Count(job => job.State is not ("完成" or "含跳过" or "已取消"));
             TransferStrip.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            PendingCount.Text = $"传输队列 · {count} 项";
+            PendingCount.Text = F("传输队列 · {0} 项", count);
         });
     }
 

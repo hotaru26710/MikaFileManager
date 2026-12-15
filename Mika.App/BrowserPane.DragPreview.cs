@@ -70,8 +70,8 @@ public sealed partial class BrowserPane
     {
         string label = operation switch
         {
-            DataPackageOperation.Copy => "复制",
-            DataPackageOperation.Move => activeDrag?.FirstOrDefault()?.OriginalPath != null ? "恢复" : "移动",
+            DataPackageOperation.Copy => T("复制"),
+            DataPackageOperation.Move => activeDrag?.FirstOrDefault()?.OriginalPath != null ? T("恢复") : T("移动"),
             _ => ""
         };
         if (DragVerb.Text != label) DragVerb.Text = label;
