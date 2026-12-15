@@ -1,11 +1,9 @@
 using Mika.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
-using Windows.UI.ViewManagement;
 
 namespace Mika;
 
@@ -15,54 +13,87 @@ public sealed partial class BrowserPane : UserControl
 
     readonly nint ownerHandle;
     internal bool InUse => interacting || Model.Busy;
-    internal void FocusList() => (CenterOpen ? (Control)ReturnToFiles : Files).Focus(FocusState.Keyboard);
+    internal void FocusList() => (Model.InComputer ? (Control)ComputerView : Files).Focus(FocusState.Programmatic);
 
     public BrowserPane(nint handle)
     {
         ownerHandle = handle;
+        Model.FileLocated += item => SelectPath(item.Path);
         InitializeComponent();
-        CreateActions();
+        Root.AddHandler(PointerPressedEvent, new PointerEventHandler(MouseNavigation), true);
+        ListSurface.AddHandler(PointerPressedEvent, new PointerEventHandler(BeginBox), true);
+        boxScroll.Tick += (_, _) => UpdateBox(scroll: true);
+        ListSurface.Unloaded += (_, _) => StopBox();
         Root.SizeChanged += (_, e) =>
         {
             if (e.NewSize.Width != e.PreviousSize.Width) Adapt(e.PreviousSize.Width);
         };
-        Root.Loaded += (_, _) => Adapt();
+        Motion.Fades(PreviewPane, Sheet, ComputerView, SearchArea, Empty, Results, PathBox, Editor, ActiveEdge,
+            DragChip, DropHint, TogglePane, Forward, Refresh, QuickActions);
+        Root.Loaded += InitializeChrome;
+        void InitializeChrome(object sender, RoutedEventArgs args)
+        {
+            Root.Loaded -= InitializeChrome;
+            Adapt();
+            Motion.SmoothChrome(BrowserBar);
+            Motion.SmoothChrome(FileToolbar);
+        }
         Root.ActualThemeChanged += (_, _) => { if (Model.Current.Length > 0) UpdatePath(); };
+        var entries = new VisibleEntries();
+        detailPanel = Files.ItemsPanel;
+        detailTemplate = Files.ItemTemplate;
+        ListSurface.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(ZoomFiles), true);
+        Files.ItemsSource = entries;
         Root.DataContext = Model;
+        BuildQuickActions();
+        Add(Places, Browser.Computer, Browser.Computer);
         Add(Places, "个人文件夹", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        Add(Places, Browser.Bin, Browser.Bin);
         Add(Places, "桌面", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
         Add(Places, "文档", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        Add(Places, "下载", DownloadsPath());
+        Add(Places, "图片", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+        Add(Places, "音乐", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+        Add(Places, "视频", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
         foreach (var drive in DriveInfo.GetDrives())
             Add(Drives, drive.DriveType == DriveType.Fixed ? $"本地磁盘 ({drive.Name[..2]})" : drive.Name, drive.Name);
         Model.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName is nameof(Model.Busy) or nameof(Model.Filter) or nameof(Model.Status))
+            if (args.PropertyName == nameof(Model.Entries))
+            {
+                StopBox();
+                if (Files.SelectedItems.Count > 0) Files.SelectedItems.Clear();
+                entries.Reset(Model.Entries);
+            }
+            // Navigation publishes several intermediate states. Commit toolbar and column
+            // changes together when Busy clears, keeping the status text live meanwhile.
+            if (Model.Busy && args.PropertyName == nameof(Model.Status)) UpdateStatus();
+            else if (args.PropertyName == nameof(Model.Busy) ||
+                !Model.Busy && args.PropertyName is (nameof(Model.Filter) or nameof(Model.Entries) or nameof(Model.Status)))
                 UpdateState();
-            if (args.PropertyName == nameof(Model.Heading)) UpdatePath();
-            if (args.PropertyName != nameof(Model.Heading) || !new UISettings().AnimationsEnabled) return;
-            var visual = ElementCompositionPreview.GetElementVisual(Files);
-            var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
-            fade.InsertKeyFrame(0, 0.35f);
-            fade.InsertKeyFrame(1, 1);
-            fade.Duration = TimeSpan.FromMilliseconds(160);
-            visual.StartAnimation("Opacity", fade);
+            if (args.PropertyName == nameof(Model.Heading))
+            {
+                UpdatePath();
+                ShowLocation();
+            }
         };
     }
 
+    Entry[] SelectedRows() => Files.SelectedItems.Cast<Entry>().DistinctBy(row => row.Path, StringComparer.Ordinal).ToArray();
+
     internal Entry[] References()
     {
-        if (Files.SelectedItems.Count > 0) return Files.SelectedItems.Cast<Entry>().ToArray();
-        return Model.Current.Length > 0 ? [new Entry(Model.Current, true, "")] : [];
+        if (Files.SelectedItems.Count > 0) return SelectedRows();
+        return !Model.InComputer && Model.Current.Length > 0 ? [new Entry(Model.Current, true, "")] : [];
     }
 
     internal async Task Locate(Entry item)
     {
-        if (!await LeaveCenter()) return;
         var parent = item.Folder ? item.Path : item.Location;
         await Model.Navigate(parent);
-        if (item.Folder || Model.Current != parent || Model.Error.Length > 0) return;
-        var row = Model.Entries.FirstOrDefault(e => e.Path == item.Path);
-        if (row == null) { Model.Status = "文件已移动或不存在。"; return; }
+        if (item.Folder || !Model.Current.Equals(parent, StringComparison.OrdinalIgnoreCase) || Model.Error.Length > 0) return;
+        var row = Model.Entries.FirstOrDefault(e => e.Path.Equals(item.Path, StringComparison.OrdinalIgnoreCase));
+        if (row == null) { Model.Error = "文件已移动或不存在。"; return; }
         Files.SelectedItem = row;
         Files.ScrollIntoView(row);
         FocusList();
@@ -70,7 +101,7 @@ public sealed partial class BrowserPane : UserControl
 
     internal async void NewFolder(object sender, RoutedEventArgs args)
     {
-        if (InUse || Model.Current.Length == 0) return;
+        if (Model.InBin || Model.InComputer || InUse || Model.Current.Length == 0) return;
         interacting = true;
         try
         {
@@ -79,7 +110,8 @@ public sealed partial class BrowserPane : UserControl
             if (!await Confirm("新建文件夹", input, "创建")) return;
             var directory = Model.Current;
             var name = input.Text;
-            await Model.ModifyAsync(() => Task.Run(() => LocalFiles.CreateFolder(directory, name)));
+            if (await Model.ModifyAsync(() => Task.Run(() => LocalFiles.CreateFolder(directory, name))))
+                SelectPath(Path.Combine(directory, name));
         }
         finally { interacting = false; }
     }
@@ -87,22 +119,27 @@ public sealed partial class BrowserPane : UserControl
     void Add(Panel parent, string label, string path)
     {
         if (path.Length == 0) return;
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 13 };
-        var icon = label switch { "桌面" => "\uE7F4", "文档" => "\uE8A5", "个人文件夹" => "\uE77B", _ => "\uEDA2" };
-        panel.Children.Add(new FontIcon { Glyph = icon, FontSize = 17 });
-        panel.Children.Add(new TextBlock { Text = label });
-        var button = new Button { Content = panel, HorizontalAlignment = HorizontalAlignment.Stretch,
+        var panel = new Grid { ColumnSpacing = 11 };
+        panel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        panel.ColumnDefinitions.Add(new ColumnDefinition());
+        var icon = label switch { "下载" => "\uE896", "音乐" => "\uE8D6", Browser.Computer => "\uE770", "图片" => "\uEB9F", "视频" => "\uE714", Browser.Bin => "\uE74D", "桌面" => "\uE7F4", "文档" => "\uE8A5", "个人文件夹" => "\uE77B", _ => "\uEDA2" };
+        panel.Children.Add(new FontIcon { Glyph = icon, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+        var caption = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis };
+        Grid.SetColumn(caption, 1);
+        panel.Children.Add(caption);
+        var button = new Button { Content = panel, CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 7, 8, 7),
-            Style = (Style)Application.Current.Resources["SubtleButtonStyle"] };
+            Style = (Style)Root.Resources["Place"] };
+        if (parent != FolderGrid) button.Loaded += (_, _) => UpdatePlace(button, CurrentPlaceButton());
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
         button.Click += async (_, _) =>
         {
-            if (!await LeaveCenter()) return;
             if (Layout.DisplayMode == SplitViewDisplayMode.Overlay) Layout.IsPaneOpen = false;
             await Model.Navigate(path);
         };
         button.Tag = path;
-        button.AllowDrop = true;
+        PlaceMenu(button, path);
+        button.AllowDrop = path is not (Browser.Bin or Browser.Computer);
         button.DragOver += Over;
         button.DragLeave += LeaveList;
         button.Drop += Receive;
@@ -115,7 +152,7 @@ public sealed partial class BrowserPane : UserControl
         e.Handled = true;
         if (e.Key == VirtualKey.Enter) Model.GoCommand.Execute(null);
         EndEdit();
-        Files.Focus(FocusState.Programmatic);
+        FocusList();
     }
 
     async void OpenItem(object sender, DoubleTappedRoutedEventArgs e)
@@ -130,7 +167,12 @@ public sealed partial class BrowserPane : UserControl
 
     async void ListKey(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter || interacting || Model.Busy || Files.SelectedItems.Count != 1 ||
+        if (Model.Busy)
+        {
+            if (e.Key is not (VirtualKey.Tab or VirtualKey.Escape)) e.Handled = true;
+            return;
+        }
+        if (e.Key != VirtualKey.Enter || interacting || Files.SelectedItems.Count != 1 ||
             Files.SelectedItem is not Entry item) return;
         e.Handled = true;
         if (!e.KeyStatus.WasKeyDown) await Model.Open(item);

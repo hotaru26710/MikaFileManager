@@ -13,6 +13,7 @@ public sealed partial class MainWindow
         {
             var left = session.Left.Model.Current;
             var right = session.Right!.Model.Current;
+            if (!Path.IsPathFullyQualified(left) || !Path.IsPathFullyQualified(right)) throw new IOException("请先在两栏中打开要比较的文件夹。");
             var options = new StackPanel { Spacing = 6 };
             var hash = new CheckBox { Content = "使用 SHA-256 比较同大小文件" };
             var direction = new ComboBox { ItemsSource = new[] { "左 → 右", "右 → 左" }, SelectedIndex = 0 };
@@ -75,6 +76,6 @@ public sealed partial class MainWindow
                 _ = pane.Enqueue(job);
             }
         }
-        catch (Exception ex) { pane.Model.Status = ex.Message; }
+        catch (Exception ex) { pane.Model.Error = ex.Message; }
     }
 }

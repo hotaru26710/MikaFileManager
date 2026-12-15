@@ -1,0 +1,161 @@
+using Microsoft.Win32.SafeHandles;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Text;
+
+namespace Mika.Core;
+
+// A reversible same-volume move. Keep the identity of both parents as well as the item.
+// Replaying by handle avoids renaming a replacement dropped at the same path.
+[SupportedOSPlatform("windows")]
+public sealed class PathEdit
+{
+    sealed record Change(string Before, string After, string Id, string FromParent, string ToParent);
+    readonly Change[] changes;
+
+    PathEdit(Change[] changes) => this.changes = changes;
+
+    public int Count => changes.Length;
+    public bool IsDeletion => changes[0].After.Length == 0;
+    public string Source(bool redo) => redo ? changes[0].Before : changes[0].After;
+    public string Target(bool redo) => redo ? changes[0].After : changes[0].Before;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateFileW(string name, uint access, FileShare share, nint security,
+        FileMode mode, uint flags, nint template);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetFileInformationByHandle(SafeFileHandle handle, int kind, byte[] data, int length);
+
+    static SafeFileHandle Open(string path, bool rename)
+    {
+        if (TreeScan.Unsafe(File.GetAttributes(path))) throw new IOException($"不能撤销链接或云占位符操作：{path}");
+        const uint deleteAccess = 0x10000, backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
+        var handle = CreateFileW(path, rename ? deleteAccess : 0, FileShare.ReadWrite | FileShare.Delete, 0,
+            FileMode.Open, backupSemantics | openReparsePoint, 0);
+        if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        return handle;
+    }
+
+    static string Parent(string path) => FolderUsage.DirectoryIdentity(Path.GetDirectoryName(path)!);
+
+    public static PathEdit? Capture((string Before, string After)[] paths) => Capture(paths, false);
+
+    public static PathEdit? CaptureDeletion(string[] paths) =>
+        Capture(paths.Select(path => (path, "")).ToArray(), true);
+
+    static PathEdit? Capture((string Before, string After)[] paths, bool deletion)
+    {
+        if (paths.Length is 0 or > 4096) return null;
+        var items = new List<Change>();
+        var parents = new Dictionary<string, string>(StringComparer.Ordinal);
+        string DirectoryId(string path)
+        {
+            var key = Path.GetDirectoryName(path)!;
+            if (!parents.TryGetValue(key, out var id)) parents[key] = id = Parent(path);
+            return id;
+        }
+        try
+        {
+            foreach (var (before, after) in paths)
+            {
+                if (!Path.IsPathFullyQualified(before) || Path.GetDirectoryName(before) == null) return null;
+                if (!deletion && (before == after || !Path.IsPathFullyQualified(after) || Path.GetDirectoryName(after) == null ||
+                    Path.Exists(after) || !string.Equals(Path.GetPathRoot(before), Path.GetPathRoot(after),
+                        StringComparison.OrdinalIgnoreCase))) return null;
+                using var handle = Open(before, false);
+                var info = FolderUsage.Inspect(handle);
+                if (info.Links > 1) return null;
+                items.Add(new(before, after, info.Id, DirectoryId(before), deletion ? "" : DirectoryId(after)));
+            }
+            return new(items.ToArray());
+        }
+        catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
+        {
+            // History is optional. Failure to read identity must never prevent the original operation.
+            return null;
+        }
+    }
+
+    public bool WasApplied()
+    {
+        try
+        {
+            foreach (var item in changes)
+            {
+                if (Path.Exists(item.Before)) return false;
+                if (IsDeletion) continue;
+                using var file = Open(item.After, false);
+                if (FolderUsage.Inspect(file).Id != item.Id) return false;
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException) { return false; }
+    }
+
+    public Entry[] MatchRecycled(Entry[] bin)
+    {
+        if (!IsDeletion) throw new InvalidOperationException();
+        var byPath = bin.Where(e => e.OriginalPath != null).ToLookup(e => e.OriginalPath!, StringComparer.OrdinalIgnoreCase);
+        var matches = new List<Entry>();
+        foreach (var item in changes)
+        {
+            if (Path.Exists(item.Before)) throw new IOException($"目标已存在：{item.Before}");
+            if (Parent(item.Before) != item.FromParent) throw new IOException("原目录已被替换。");
+            Entry? match = null;
+            foreach (var row in byPath[item.Before])
+            {
+                try
+                {
+                    using var file = Open(row.Path, false);
+                    if (FolderUsage.Inspect(file).Id == item.Id) { match = row; break; }
+                }
+                catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
+                { continue; } // A different deletion of the same name may have expired.
+            }
+            if (match == null) throw new IOException($"未在回收站中找到原项目：{item.Before}");
+            matches.Add(match);
+        }
+        return matches.ToArray();
+    }
+
+    public void Replay(bool redo)
+    {
+        if (IsDeletion) throw new InvalidOperationException("请使用回收站还原。");
+        var handles = new List<(SafeFileHandle File, string Target)>();
+        int completed = 0;
+        try
+        {
+            foreach (var item in changes)
+            {
+                var source = redo ? item.Before : item.After;
+                var target = redo ? item.After : item.Before;
+                if (Path.Exists(target)) throw new IOException($"目标已存在：{target}");
+                if (Parent(item.Before) != item.FromParent || Parent(item.After) != item.ToParent)
+                    throw new IOException("所在文件夹已被替换。");
+                var handle = Open(source, true);
+                handles.Add((handle, target));
+                var info = FolderUsage.Inspect(handle);
+                if (info.Id != item.Id || info.Links > 1) throw new IOException($"原项目已被替换或链接：{source}");
+            }
+            foreach (var (file, target) in handles)
+            {
+                // FILE_RENAME_INFO with ReplaceIfExists=false and a null RootDirectory.
+                var name = Encoding.Unicode.GetBytes(target);
+                int lengthOffset = 2 * IntPtr.Size;
+                var data = new byte[lengthOffset + sizeof(int) + name.Length + 2];
+                BitConverter.TryWriteBytes(data.AsSpan(lengthOffset), name.Length);
+                name.CopyTo(data, lengthOffset + sizeof(int));
+                if (!SetFileInformationByHandle(file, 3, data, data.Length))
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                completed++;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or Win32Exception or UnauthorizedAccessException)
+        {
+            throw new IOException($"已处理 {completed} / {Count} 项。{ex.Message}", ex);
+        }
+        finally { foreach (var (file, _) in handles) file.Dispose(); }
+    }
+}

@@ -77,6 +77,20 @@ public sealed class ScaleTests(ITestOutputHelper output) : IDisposable
             Assert.Equal(count, browser.Entries.Length);
             output.WriteLine($"BENCH navigate {count}: {clock.Elapsed.TotalMilliseconds:F2} ms");
         }
+        for (int i = 0; i < 6; i++)
+        {
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            clock.Restart();
+            var page = LocalFiles.Search(dir, static _ => true, default, true, "missing", static _ => { });
+            clock.Stop();
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+            Assert.Empty(page.Items);
+            output.WriteLine($"BENCH scan 100000: {clock.Elapsed.TotalMilliseconds:F2} ms, {allocated} bytes");
+        }
+        clock.Restart();
+        var preview = BatchRename.Plan(browser.Entries[..20000], "{name}-{n}", "", "");
+        Assert.Equal(20000, preview.Count(step => step.Preview.Length > 0));
+        output.WriteLine($"BENCH rename preview 20000: {clock.Elapsed.TotalMilliseconds:F2} ms");
         var path = Path.Combine(root, "million.db");
         using var cat = new Catalog(path, dir, []);
         clock.Restart();

@@ -36,7 +36,7 @@ public sealed partial class MainWindow
             Slide(ConnectionCard, share ? 80 : 0, share ? 0 : -48);
             ConnectionScroll.Focus(FocusState.Programmatic);
         }
-        catch (Exception ex) { pane.Model.Status = ex.Message; }
+        catch (Exception ex) { pane.Model.Error = ex.Message; }
     }
 
     void DismissConnection(object sender, PointerRoutedEventArgs e) => CloseConnection();

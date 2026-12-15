@@ -8,46 +8,38 @@ namespace Mika;
 
 public sealed partial class LocalSearch : UserControl
 {
-    readonly string directory;
+    readonly string? directory;
     readonly ILocalQueryModel model;
     readonly bool wholeDrive;
-    readonly Microsoft.UI.Xaml.Media.Brush glow;
     readonly Windows.UI.ViewManagement.UISettings ui = new();
     CancellationTokenSource? pending;
     public event Action<Entry?>? Finished;
 
-    public LocalSearch(string directory, string initial, bool natural, QueryEngine engine, Func<string,string> readKey)
+    public LocalSearch(string? directory, string initial, bool natural, QueryEngine engine, Func<string,string> readKey)
     {
         this.directory = directory;
         model = engine == QueryEngine.Windows ? new WindowsQueryModel() : new CloudQuery(engine, readKey);
-        wholeDrive = Path.GetPathRoot(directory) == directory;
+        wholeDrive = directory != null && Path.GetPathRoot(directory) == directory;
         InitializeComponent();
-        glow = Outline.BorderBrush;
-        ScopeLabel.Text = wholeDrive ? $"整个本地磁盘 {directory} · 递归扫描可能耗时，Esc 可取消" :
+        ScopeLabel.Text = directory == null ? "此电脑 · 所有本地固定磁盘 · Esc 可取消" : wholeDrive ? $"整个本地磁盘 {directory} · 递归扫描可能耗时，Esc 可取消" :
             $"范围 · {directory} 及子目录";
+        ToolTipService.SetToolTip(ScopeLabel, ScopeLabel.Text);
         Natural.IsChecked = natural;
         ChangeMode(this, new RoutedEventArgs());
-        if (!natural) Query.Text = initial;
+        Query.Text = initial;
     }
 
     void Reveal(object sender, RoutedEventArgs args)
     {
         Query.Focus(FocusState.Programmatic);
-        if (Outline.BorderBrush != null && ui.AnimationsEnabled) Flow.Begin();
+        if (!ReadOnlyQuery && !string.IsNullOrWhiteSpace(Query.Text)) RunSearch(sender, args);
         if (!ui.AnimationsEnabled) return;
         var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(this);
-        Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetIsTranslationEnabled(this, true);
         var compositor = visual.Compositor;
-        var slide = compositor.CreateVector3KeyFrameAnimation();
-        slide.InsertKeyFrame(0, new System.Numerics.Vector3(0, -62, 0));
-        slide.InsertKeyFrame(1, System.Numerics.Vector3.Zero, compositor.CreateCubicBezierEasingFunction(
-            new(0.18f, 0.85f), new(0.25f, 1)));
-        slide.Duration = TimeSpan.FromMilliseconds(290);
-        visual.StartAnimation("Translation", slide);
         var fade = compositor.CreateScalarKeyFrameAnimation();
         fade.InsertKeyFrame(0, 0);
         fade.InsertKeyFrame(1, 1);
-        fade.Duration = TimeSpan.FromMilliseconds(180);
+        fade.Duration = TimeSpan.FromMilliseconds(160);
         visual.StartAnimation("Opacity", fade);
     }
 
@@ -57,11 +49,13 @@ public sealed partial class LocalSearch : UserControl
     }
 
     void CloseSearch(object sender, RoutedEventArgs args) => Dismiss();
-    void SelectResult(object sender, ItemClickEventArgs args) => Dismiss((Entry)args.ClickedItem);
+    void SelectResult(object sender, ItemClickEventArgs args)
+    {
+        if (args.ClickedItem is SearchRow { Item: { } entry }) Dismiss(entry);
+    }
     internal void Dismiss(Entry? selected = null)
     {
         pending?.Cancel();
-        Flow.Stop();
         Finished?.Invoke(selected);
         Finished = null;
     }
@@ -71,11 +65,7 @@ public sealed partial class LocalSearch : UserControl
 
     void ChangeMode(object sender, RoutedEventArgs args)
     {
-        bool color = ReadOnlyQuery && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
-        Outline.BorderBrush = color ? glow : null;
-        if (color && ui.AnimationsEnabled && IsLoaded) Flow.Begin();
-        else Flow.Stop();
-        Privacy.Text = !ReadOnlyQuery ? "仅本地搜索 · 点击结果定位文件" :
+        Privacy.Text = !ReadOnlyQuery ? "点击文件定位，点击文件夹打开" :
             model is CloudQuery ? $"{model.Label} · 预览会发送输入文字，可能计费。请勿输入隐私信息。" :
             "Windows 本机 AI · 无需密钥，不可用时使用规则模式（非 AI）";
         Query.PlaceholderText = ReadOnlyQuery ? "文件名包含“海岸”的 PDF" : "文件名或扩展名";
@@ -88,9 +78,81 @@ public sealed partial class LocalSearch : UserControl
     {
         plan = null;
         Run.Content = ReadOnlyQuery ? "预览条件" : wholeDrive ? "搜索整盘" : "搜索";
+        Types.Visibility = Visibility.Collapsed;
+        results = [];
         Matches.ItemsSource = null;
         Matches.Visibility = Visibility.Collapsed;
-        Summary.Text = ReadOnlyQuery ? "请先核对条件，确认后最多显示 200 项。" : "只读搜索 · 跳过链接和系统项，最多显示 200 条。";
+        Summary.Text = ReadOnlyQuery ? "请先核对条件，确认后每个范围最多显示 200 项。" : "只读搜索 · 跳过链接和系统项，每个范围最多显示 200 条。";
+    }
+
+    Entry[] results = [];
+    string keyword = "";
+    string details = "";
+
+    void Highlight(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        var block = (TextBlock)sender;
+        block.TextHighlighters.Clear();
+        if (args.NewValue is not SearchRow { Item: not null } row || keyword.Length == 0) return;
+        var marker = new Microsoft.UI.Xaml.Documents.TextHighlighter
+        {
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["MikaBrand"],
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent)
+        };
+        for (int start = 0; start < row.Label.Length;)
+        {
+            int index = row.Label.IndexOf(keyword, start, StringComparison.OrdinalIgnoreCase);
+            if (index < 0) break;
+            marker.Ranges.Add(new() { StartIndex = index, Length = keyword.Length });
+            start = index + keyword.Length;
+        }
+        if (marker.Ranges.Count > 0) block.TextHighlighters.Add(marker);
+    }
+
+    long lastArrival;
+    int stackDelay;
+
+    void ResultArrived(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Grid { DataContext: SearchRow { IsResult: true } } row) return;
+        long now = Environment.TickCount64;
+        stackDelay = now - lastArrival > 60 ? 0 : Math.Min(120, stackDelay + 18);
+        lastArrival = now;
+        Motion.Reflow(row, 0, 18, stackDelay);
+    }
+
+    void FilterResults(object sender, SelectionChangedEventArgs args)
+    {
+        if (Types.SelectedItem is not string type) return;
+        var visible = type == "全部类型" ? results : results.Where(e => SearchRow.FileType(e) == type).ToArray();
+        Matches.ItemsSource = SearchRow.Build(directory, visible).ToArray();
+        Matches.Visibility = visible.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Summary.Text = $"共 {results.Length} 项 · 当前显示 {visible.Length} 项" + details;
+    }
+
+    SearchPage Scan(string word, FileQuery? confirmed, CancellationToken token, IProgress<SearchProgress> progress, Action<Entry> found)
+    {
+        Func<Entry, bool> matches = confirmed == null ? static _ => true : confirmed.Matches;
+        SearchPage Read(string root) => LocalFiles.Search(root, matches, token, includeFolders: confirmed == null,
+            nameContains: confirmed == null ? word : confirmed.NameFilter, progress: progress.Report, found: found);
+        if (directory != null) return Read(directory);
+
+        var drives = DriveInfo.GetDrives();
+        var pages = new SearchPage[drives.Length];
+        // Keep drive order and the per-drive limit while bounding concurrent I/O.
+        Parallel.For(0, drives.Length, new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = token }, i =>
+        {
+            try
+            {
+                var drive = drives[i];
+                pages[i] = drive.DriveType == DriveType.Fixed ? Read(drive.Name) : new([], false, 0);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                pages[i] = new([], false, 1);
+            }
+        });
+        return new(pages.SelectMany(p => p.Items).ToArray(), pages.Any(p => p.Truncated), pages.Sum(p => p.Skipped));
     }
 
     void QueryKey(object sender, KeyRoutedEventArgs e)
@@ -107,10 +169,16 @@ public sealed partial class LocalSearch : UserControl
         if (word.Length == 0) { Summary.Text = "请输入文件名或扩展名。"; return; }
         using var source = new CancellationTokenSource();
         pending = source;
+        var pump = DispatcherQueue.CreateTimer();
+        pump.Interval = TimeSpan.FromMilliseconds(32);
         CancelButton.Focus(FocusState.Programmatic);
         Natural.IsEnabled = Query.IsEnabled = Run.IsEnabled = false;
+        Types.Visibility = Visibility.Collapsed;
+        results = [];
         Matches.ItemsSource = null;
         Summary.Text = "正在搜索，关闭可取消…";
+        SearchProgressBar.Visibility = Visibility.Visible;
+        SearchProgressBar.IsIndeterminate = true;
         try
         {
             if (ReadOnlyQuery && plan == null)
@@ -122,21 +190,50 @@ public sealed partial class LocalSearch : UserControl
                 return;
             }
             var confirmed = plan;
-            Func<Entry, bool> matches = confirmed != null ? confirmed.Matches :
-                e => e.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
-            var page = await Task.Run(() => LocalFiles.Search(directory, matches, source.Token));
+            var counts = new Dictionary<string, SearchProgress>();
+            var progress = new Progress<SearchProgress>(p =>
+            {
+                if (pending != source || source.IsCancellationRequested) return;
+                counts[Path.GetPathRoot(p.Directory)!] = p;
+                Summary.Text = $"已扫描 {counts.Values.Sum(v => v.Scanned):N0} 项 · 已找到 {counts.Values.Sum(v => v.Found):N0} 项 · Esc 可取消";
+                ScanPath.Text = p.Directory;
+                ToolTipService.SetToolTip(ScanPath, p.Directory);
+                ScanPath.Visibility = Visibility.Visible;
+            });
+            keyword = confirmed == null ? word : confirmed.NameFilter ?? "";
+            var queue = new System.Collections.Concurrent.ConcurrentQueue<Entry>();
+            var live = new System.Collections.ObjectModel.ObservableCollection<SearchRow>();
+            Matches.ItemsSource = live;
+            Matches.Visibility = Visibility.Collapsed;
+            pump.Tick += (_, _) =>
+            {
+                if (pending != source || source.IsCancellationRequested) return;
+                for (int i = 0; i < 16 && queue.TryDequeue(out var item); i++)
+                    live.Add(new(0, item.Location, item.Glyph,
+                        item.Name, item.Path, item));
+                if (live.Count > 0) Matches.Visibility = Visibility.Visible;
+            };
+            pump.Start();
+            var page = await Task.Run(() => Scan(word, confirmed, source.Token, progress, queue.Enqueue), source.Token);
+            pump.Stop();
             if (source.IsCancellationRequested) return;
-            Matches.ItemsSource = page.Items;
-            Matches.Visibility = page.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            Summary.Text = (confirmed == null ? "" : confirmed.Preview + "\n") +
-                (page.Truncated ? "仅展示前 200 项" : $"找到 {page.Items.Count} 个文件") +
-                (page.Skipped > 0 ? $" · 跳过 {page.Skipped} 项" : "");
+            results = page.Items.ToArray();
+            details = (page.Truncated ? " · 已截断，每个范围最多 200 项" : "") +
+                (page.Skipped > 0 ? $" · 跳过 {page.Skipped} 项" : "") +
+                (confirmed == null ? "" : "\n" + confirmed.Preview);
+            Types.SelectedIndex = -1;
+            Types.ItemsSource = results.Select(SearchRow.FileType).Distinct().Order().Prepend("全部类型").ToArray();
+            Types.SelectedIndex = 0;
+            Types.Visibility = results.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (OperationCanceledException) when (source.IsCancellationRequested) { Summary.Text = "已取消"; }
         catch (Exception ex) { Summary.Text = ex.Message; }
         finally
         {
+            pump.Stop();
             pending = null;
+            SearchProgressBar.IsIndeterminate = false;
+            SearchProgressBar.Visibility = ScanPath.Visibility = Visibility.Collapsed;
             Natural.IsEnabled = Query.IsEnabled = Run.IsEnabled = true;
             if (!source.IsCancellationRequested) Query.Focus(FocusState.Programmatic);
         }

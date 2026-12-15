@@ -13,6 +13,7 @@ public sealed partial class BrowserPane
     readonly InputCursor resizeCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeWestEast);
     readonly InputCursor arrowCursor = InputSystemCursor.Create(InputSystemCursorShape.Arrow);
     ColumnWidths widths;
+    (bool Results, int Visible, bool Custom)? appliedMode;
 
     void GripEnter(object sender, PointerRoutedEventArgs e) => ProtectedCursor = resizeCursor;
     void GripExit(object sender, PointerRoutedEventArgs e) => ProtectedCursor = arrowCursor;
@@ -25,6 +26,11 @@ public sealed partial class BrowserPane
 
     void ResizeColumn(object sender, DragDeltaEventArgs args)
     {
+        if (appliedMode is { Custom: false })
+        {
+            var columns = Header.ColumnDefinitions;
+            widths = new(columns[1].ActualWidth, columns[2].ActualWidth, columns[3].ActualWidth);
+        }
         var next = widths.Resize(Header.ActualWidth, Grid.GetColumn((Thumb)sender), args.HorizontalChange);
         if (next == widths) return;
         customWidths[ColumnMode()] = next;
@@ -40,11 +46,13 @@ public sealed partial class BrowserPane
     void LayoutColumns()
     {
         double width = Header.ActualWidth;
-        var next = ColumnWidths.Default(width, Model.Searching);
-        if (customWidths.TryGetValue(ColumnMode(), out var saved))
-        {
-            next = saved.Fit(width);
-        }
+        var mode = ColumnMode();
+        bool custom = customWidths.TryGetValue(mode, out var saved);
+        var next = custom ? saved.Fit(width) : ColumnWidths.Default(width, mode.Results);
+        var key = (mode.Results, mode.Visible, custom);
+        // Star columns follow every pixel of the drag without rewriting every row.
+        if (appliedMode == key && (!custom || next == widths)) return;
+        appliedMode = key;
         widths = next;
         ApplyWidths(Header);
         foreach (var grip in Header.Children.OfType<Thumb>())
@@ -57,8 +65,22 @@ public sealed partial class BrowserPane
     void ApplyWidths(Grid grid)
     {
         var columns = grid.ColumnDefinitions;
-        columns[1].Width = new GridLength(widths.Date);
-        columns[2].Width = new GridLength(widths.Kind);
+        if (columns.Count == 0) return;
+        bool automatic = appliedMode is { Custom: false };
+        bool location = automatic && Model.Searching;
+        bool date = automatic && !location && widths.Date > 0;
+        bool kind = automatic && widths.Kind > 0;
+        columns[0].Width = new GridLength(location ? 45 : kind ? 47 : date ? 69 : 100, GridUnitType.Star);
+        columns[1].MaxWidth = date ? 206 : double.PositiveInfinity;
+        columns[2].MaxWidth = kind ? 164 : double.PositiveInfinity;
+        columns[1].Width = location || date ? new GridLength(location ? 55 : 31, GridUnitType.Star) : new GridLength(widths.Date);
+        columns[2].Width = kind ? new GridLength(22, GridUnitType.Star) : new GridLength(widths.Kind);
         columns[3].Width = new GridLength(widths.Size);
+        if (grid == Header) return;
+        // Zero-width cells otherwise still participate in text measurement and trimming.
+        grid.Children[2].Visibility = Show(!Model.Searching && widths.Date > 0);
+        grid.Children[3].Visibility = Show(widths.Kind > 0);
+        grid.Children[4].Visibility = grid.Children[6].Visibility = Show(widths.Size > 0);
+        grid.Children[5].Visibility = Show(Model.Searching);
     }
 }

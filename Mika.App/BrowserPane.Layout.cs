@@ -11,21 +11,64 @@ public sealed partial class BrowserPane
     readonly List<string> segments = [];
     static Visibility Show(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
+    internal void HighlightPane(bool active) => ActiveEdge.Visibility = Show(active);
+
     void UpdatePath()
     {
+        // Returning to an ancestor should reveal the child we came from.
+        int parent = segments.FindIndex(path => path.Equals(Model.Current, StringComparison.OrdinalIgnoreCase));
+        if (parent >= 0 && parent + 1 < segments.Count)
+        {
+            var child = segments[parent + 1];
+            var row = Model.Entries.FirstOrDefault(e => e.Folder && e.Path.Equals(child, StringComparison.OrdinalIgnoreCase));
+            if (row != null)
+            {
+                Files.SelectedItem = row;
+                Files.ScrollIntoView(row);
+            }
+        }
         segments.Clear();
-        for (var part = new DirectoryInfo(Model.Current); part != null; part = part.Parent)
+        if (Model.InComputer || Model.InBin) segments.Add(Model.Current);
+        else for (var part = new DirectoryInfo(Model.Current); part != null; part = part.Parent)
             segments.Add(part.FullName);
         segments.Reverse();
         Crumbs.ItemsSource = segments.Select((path, i) => i == 0 ? path : Path.GetFileName(path)).ToArray();
-        foreach (var button in Drives.Children.Concat(Places.Children).OfType<Button>())
+        var selected = CurrentPlaceButton();
+        foreach (var button in Drives.Children.Concat(Places.Children).Concat(PinnedPlaces.Children).OfType<Button>())
+            UpdatePlace(button, selected);
+    }
+
+    Button? CurrentPlaceButton()
+    {
+        if (segments.Count == 0) return null;
+        bool Matches(Button candidate) => string.Equals((string)candidate.Tag, Model.Current, StringComparison.OrdinalIgnoreCase);
+        return PinnedPlaces.Children.Concat(Places.Children).OfType<Button>().FirstOrDefault(Matches)
+            ?? Drives.Children.OfType<Button>().FirstOrDefault(drive =>
+                string.Equals((string)drive.Tag, segments[0], StringComparison.OrdinalIgnoreCase));
+    }
+
+    static void UpdatePlace(Button button, Button? selected)
+    {
+        if (button.IsLoaded) VisualStateManager.GoToState(button, button == selected ? "Active" : "Inactive", true);
+    }
+
+    void NavigationHistory(object sender, RightTappedRoutedEventArgs args)
+    {
+        args.Handled = true;
+        if (InUse) return;
+        var state = Model.Snapshot();
+        bool previous = ReferenceEquals(sender, Back);
+        var paths = previous ? state.Back : state.Forward;
+        var menu = Motion.Menu();
+        for (int i = 0; i < Math.Min(25, paths.Length); i++)
         {
-            var target = (string)button.Tag;
-            bool active = string.Equals(target, Drives.Children.Contains(button) ? segments[0] : Model.Current,
-                StringComparison.OrdinalIgnoreCase);
-            button.Style = active ? (Style)Root.Resources["ActivePlace"] :
-                (Style)Application.Current.Resources["SubtleButtonStyle"];
+            int index = i;
+            var item = new MenuFlyoutItem { Text = paths[i] };
+            ToolTipService.SetToolTip(item, paths[i]);
+            item.Click += async (_, _) => await Model.JumpHistory(previous, index, paths[index]);
+            menu.Items.Add(item);
         }
+        if (menu.Items.Count > 0) menu.ShowAt((FrameworkElement)sender);
     }
 
     async void CrumbClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
@@ -60,65 +103,123 @@ public sealed partial class BrowserPane
     }
 
     void ToggleSidebar(object sender, RoutedEventArgs args) => Layout.IsPaneOpen = !Layout.IsPaneOpen;
-    void ClearFilter(object sender, RoutedEventArgs args) => Model.Filter = "";
+    void ClearFilter(object sender, RoutedEventArgs args)
+    {
+        Model.Filter = "";
+        Model.SetConditions(null, null, null);
+    }
+
+    void ResizeSidebar(object sender, Microsoft.UI.Xaml.Controls.Primitives.DragDeltaEventArgs args) =>
+        SetSidebarWidth(Layout.OpenPaneLength + args.HorizontalChange);
+
+    void SetSidebarWidth(double width)
+    {
+        double next = Math.Clamp(width, 208, Math.Max(208, (Root.XamlRoot?.Size.Width ?? Root.ActualWidth) / 2));
+        if (Layout.OpenPaneLength != next) Layout.OpenPaneLength = next;
+    }
+
+    async void SortHeader(object sender, TappedRoutedEventArgs args)
+    {
+        await Model.SortAsync(Grid.GetColumn((TextBlock)sender) switch
+        {
+            1 => Model.Searching ? "Location" : "Date",
+            2 => "Kind",
+            3 => "Size",
+            _ => "Name"
+        });
+    }
+
+    void Recalculate(object sender, RightTappedRoutedEventArgs args) => ResetUsage(true);
 
     void Adapt(double? previousWidth = null)
     {
+        SetSidebarWidth(Layout.OpenPaneLength);
         double width = Root.ActualWidth;
-        static (bool narrow, bool overlay, bool navigation, bool labels) LayoutAt(double w) =>
-            (w < 800, w < 1040, w >= 520, w >= 480);
+        static (bool narrow, bool overlay, bool navigation) LayoutAt(double w) =>
+            (w < 800, w < 1040, w >= 520);
 
-        var (narrow, overlay, navigation, labels) = LayoutAt(width);
-        SearchArea.Width = narrow ? double.NaN : Math.Min(402, width * .37);
-        StatusLabel.MaxWidth = Math.Max(100, Math.Min(280, width * .38));
+        var (narrow, overlay, navigation) = LayoutAt(width);
+        double searchWidth = narrow ? double.NaN : Math.Min(402, Math.Round(width * .37));
+        if (!SearchArea.Width.Equals(searchWidth)) SearchArea.Width = searchWidth;
         if (previousWidth is double old && LayoutAt(old) == LayoutAt(width)) return;
 
-        Layout.DisplayMode = overlay ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
-        Layout.IsPaneOpen = !overlay;
+        if (previousWidth is > 0 && width > 0 && Root.IsLoaded)
+        {
+            var previous = LayoutAt(previousWidth.Value);
+            if (previous.narrow != narrow) Motion.Reflow(SearchArea, 0, narrow ? -16 : 16);
+            if (previous.overlay != overlay) Motion.Reflow(Model.InComputer ? ComputerView : Sheet, overlay ? 24 : -24, 0);
+        }
+        if (previousWidth == null || LayoutAt(previousWidth.Value).overlay != overlay)
+        {
+            Layout.DisplayMode = overlay ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            Layout.IsPaneOpen = !overlay;
+        }
         TogglePane.Visibility = Show(overlay);
-        Sheet.Margin = new Thickness(overlay ? 8 : 0, 10, 10, 10);
+        Sheet.CornerRadius = new CornerRadius(overlay ? 0 : 8, 0, 0, 0);
         Grid.SetRow(SearchArea, narrow ? 1 : 0);
         Grid.SetColumn(SearchArea, narrow ? 0 : 2);
         Grid.SetColumnSpan(SearchArea, narrow ? 3 : 1);
         SearchArea.Margin = new Thickness(0, narrow ? 8 : 0, 0, 0);
-        More.Visibility = Show(overlay);
         Forward.Visibility = Refresh.Visibility = Show(navigation);
-        foreach (var button in Actions.Children.OfType<Button>())
-        {
-            button.Visibility = Show(!overlay || (ActionId)button.Tag <= ActionId.Paste);
-            ((StackPanel)button.Content).Children[1].Visibility = Show(labels);
-        }
     }
+
+    void ViewOptions(object sender, RoutedEventArgs args)
+    {
+        var menu = Motion.Menu();
+        AddViewChoices(menu);
+        var sort = new MenuFlyoutItem { Text = "按大小排序" };
+        sort.Click += async (_, _) => await Model.SortAsync("Size");
+        var refresh = new MenuFlyoutItem { Text = "重新统计文件夹大小", IsEnabled = Model.Idle && !Model.Searching };
+        refresh.Click += (_, _) => ResetUsage(true);
+        menu.Items.Add(sort);
+        if (Model.InBin)
+        {
+            var deleted = new MenuFlyoutItem { Text = "按删除时间排序" };
+            deleted.Click += async (_, _) => await Model.SortAsync("Deleted");
+            menu.Items.Add(deleted);
+        }
+        else menu.Items.Add(refresh);
+        menu.ShowAt((FrameworkElement)sender);
+    }
+
+    void UpdateStatus() =>
+        StatusLabel.Text = Model.Status == Model.Error ? $"{Model.Entries.Length:N0} 个项目" : Model.Status;
 
     void UpdateState()
     {
+        UpdateStatus();
         var disk = Path.GetPathRoot(Model.Current)?.TrimEnd('\\') ?? "";
-        DiskSearch.Content = "索引搜索";
+        DiskSearch.Content = (Model.Searching ? Model.ResultScope : "当前目录") + " ▾";
+        ToolTipService.SetToolTip(DiskSearch, Model.Searching ? Model.ResultLocations : "搜索范围与筛选条件");
+        ShowConditions();
         DiskSearch.IsEnabled = Model.Idle && disk.Length > 0;
         Back.IsEnabled = Model.Idle && Model.CanBack;
         Forward.IsEnabled = Model.Idle && Model.CanForward;
-        Up.IsEnabled = Model.Idle && segments.Count > 1;
-        Refresh.IsEnabled = Model.Idle && disk.Length > 0;
-        foreach (var button in Actions.Children.OfType<Button>())
-            button.IsEnabled = Model.Idle && Available((ActionId)button.Tag);
-        Files.IsEnabled = More.IsEnabled = Model.Idle;
-        Notice.IsOpen = Model.Error.Length > 0;
-        ErrorDetail.Text = Model.Error;
-        Empty.Visibility = Show(Model.Idle && Model.Entries.Length == 0 && !Notice.IsOpen);
-        EmptyLabel.Text = Model.Filter.Length == 0 ? "此文件夹为空" : "没有匹配项";
-        Clear.Visibility = Show(Model.Filter.Length > 0);
-        Scope.Text = Model.Searching ? "索引结果" : $"当前目录 · {Model.Heading}";
+        Up.IsEnabled = Model.Idle && Path.IsPathFullyQualified(Model.Current);
+        Refresh.IsEnabled = Model.Idle && Model.Current.Length > 0;
+        CreateFolder.Visibility = Show(!Model.InBin);
+        UpdateQuickActions();
+        // Disabling the entire ListView propagates state to every row and transfers
+        // keyboard focus to another pane. Block input without detaching focus.
+        Files.IsHitTestVisible = More.IsEnabled = Model.Idle;
+        Empty.Visibility = Show(Model.Idle && Model.Entries.Length == 0);
+        EmptyLabel.Text = Model.Filter.Length == 0 && !Model.HasConditions ? (Model.InBin ? "回收站为空" : "此文件夹为空") : "没有匹配项";
+        Clear.Visibility = Show(Model.Filter.Length > 0 || Model.HasConditions);
         Results.Visibility = Show(Model.Searching);
-        ResultsTitle.Text =  $"搜索「{Model.Filter}」 · 操作将作用于原文件";
-        NameTitle.Text = Model.Searching || Model.TemporaryOrder || Model.LargestFirst.HasValue ? "名称" : "名称  ↑";
-        DateTitle.Text = Model.Searching ? "所在路径" : "修改日期";
+        ResultsTitle.Text = $"操作将作用于原文件 · {Model.ResultLocations}";
+        string Arrow(string column) => Model.SortColumn != column ? "" : Model.Descending ? "  ↓" : "  ↑";
+        NameTitle.Text = "名称" + Arrow("Name");
+        DateTitle.Text = Model.Searching ? "所在路径" + Arrow("Location") : "修改时间" + Arrow("Date");
+        KindTitle.Text = "文件类型" + Arrow("Kind");
+        SizeTitle.Text = "大小" + Arrow("Size");
         SetColumns(Header);
     }
 
     void FitColumns(object sender, SizeChangedEventArgs args)
     {
-        if (args.NewSize.Width != args.PreviousSize.Width) SetColumns((Grid)sender);
+        if (args.NewSize.Width != args.PreviousSize.Width) LayoutColumns();
     }
+
     void RowLoaded(object sender, RoutedEventArgs args)
     {
         var grid = (Grid)sender;
@@ -156,29 +257,44 @@ public sealed partial class BrowserPane
 
     void UpdateSizeBar(Grid row)
     {
-        var bar = (Border)row.FindName("SizeBar");
+        if (row.FindName("SizeBar") is not Border bar) return;
         double share = showSizeBars && row.DataContext is Entry entry ? Model.SizeShare(entry) : 0;
         double width = share > 0 ? Math.Max(2, share * bar.ActualWidth) : 0;
         bar.Clip.Rect = new Windows.Foundation.Rect(0, 0, width, bar.ActualHeight);
     }
 
-    void PaintSelection(Grid grid)
+    void RowPointer(object sender, PointerRoutedEventArgs args)
     {
-        bool selected = grid.DataContext is Entry entry && Files.SelectedItems.Contains(entry);
-        grid.Children[0].Visibility = Show(selected);
+        var row = (Grid)sender;
+        var point = args.GetCurrentPoint(row);
+        bool touch = point.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch;
+        var position = point.Position;
+        bool inside = position.X >= 0 && position.X < row.ActualWidth && position.Y >= 0 && position.Y < row.ActualHeight;
+        ((Border)row.FindName("RowHover")).Opacity = !inside ? 0 : point.IsInContact ? 1 : touch ? 0 : .62;
+    }
+
+    void RowLeave(object sender, PointerRoutedEventArgs args) =>
+        ((Border)((Grid)sender).FindName("RowHover")).Opacity = 0;
+
+    void PaintSelection(Grid grid, bool? isSelected = null)
+    {
+        grid.Opacity = grid.DataContext is Entry { IsHidden: true } ? .62 : 1;
+        bool selected = isSelected ?? (grid.DataContext is Entry entry && Files.SelectedItems.Contains(entry));
+        grid.Children[0].Opacity = selected ? 1 : 0;
     }
 
     void SetColumns(Grid grid)
     {
-        bool results = Model.Searching;
         if (grid == Header)
         {
             LayoutColumns();
             return;
         }
+        UpdateDisplayName(grid);
+        bool day = grid.DataContext is Entry { StartsDay: true };
+        grid.RowDefinitions[0].Height = new GridLength(day ? 19 : 0);
+        grid.Height = day ? 59 : 40;
         ApplyWidths(grid);
         UpdateSizeBar(grid);
-        grid.Children[2].Visibility = Show(!results);
-        grid.Children[5].Visibility = Show(results);
     }
 }

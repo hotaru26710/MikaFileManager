@@ -2,7 +2,14 @@ using System.Security.Cryptography;
 
 namespace Mika.Core;
 
-public record NavigationState(string Path, string[] Back, string[] Forward, bool? LargestFirst);
+public record NavigationState(string Path, string[] Back, string[] Forward, bool? LargestFirst)
+{
+    public int ViewMode { get; init; }
+    public bool ShowExtensions { get; init; } = true;
+    public bool ShowHidden { get; init; } = true;
+    public string? SortColumn { get; init; }
+    public bool Descending { get; init; }
+}
 public record LayoutState(NavigationState[] Panes, int Active, string Layout, bool Pinned, string Group, double Width, double Height)
 {
     public NavigationState[][]? BackgroundTabs { get; init; }

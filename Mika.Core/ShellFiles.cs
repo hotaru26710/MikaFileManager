@@ -6,7 +6,7 @@ namespace Mika.Core;
 public enum FileAction { Copy, Move, Rename, Delete }
 
 [SupportedOSPlatform("windows")]
-public static class ShellFiles
+public static partial class ShellFiles
 {
     public static Task ExecuteAsync(FileAction action, string[] paths, string target, nint owner)
     {
@@ -104,9 +104,8 @@ public static class ShellFiles
         {
             const uint allowUndo = 0x40, recycle = 0x80000, warnIfPermanent = 0x4000, renameOnCollision = 8, silent = 4;
             op.SetOwnerWindow(owner);
-            bool duplicate = action == FileAction.Copy && paths.All(p =>
-                Path.GetRelativePath(Path.GetDirectoryName(p)!, target) == ".");
-            op.SetOperationFlags(allowUndo | (action == FileAction.Move ? silent : 0) | (action == FileAction.Delete ? recycle | warnIfPermanent : 0) |
+            bool duplicate = action == FileAction.Copy;
+            op.SetOperationFlags(allowUndo | (action == FileAction.Move ? silent : 0) | (action == FileAction.Delete ? recycle | warnIfPermanent | 0x10 : 0) |
                 (duplicate ? renameOnCollision : 0));
             var folder = action is FileAction.Copy or FileAction.Move ? Item(target) : null;
             foreach (var path in paths)

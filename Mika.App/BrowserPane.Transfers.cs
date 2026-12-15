@@ -10,6 +10,7 @@ public sealed partial class BrowserPane
 {
     internal static event Action<TransferSpec>? FilesChanged;
     static readonly ObservableCollection<TransferJob> jobs = [];
+    internal static ObservableCollection<TransferJob> Jobs => jobs;
     static readonly Dictionary<TransferJob, TaskCompletionSource<bool>> waiting = [];
     static int activeJobs, concurrency = 2;
     static bool restored;
@@ -32,7 +33,7 @@ public sealed partial class BrowserPane
                 jobs.Add(job);
             }
         }
-        catch (Exception ex) { Model.Status = "传输记录读取失败：" + ex.Message; }
+        catch (Exception ex) { Model.Error = "传输记录读取失败：" + ex.Message; }
     }
 
     void SaveJobs()
@@ -45,7 +46,7 @@ public sealed partial class BrowserPane
                 new SavedJob(j.Spec, j.State, j.State == "运行" ? [] : j.Errors.ToArray(), j.State == "运行" ? [] : j.FailedFiles.ToArray(), j.Bytes, j.Total))));
             File.Move(temp, JobsPath, true);
         }
-        catch (Exception ex) { Model.Status = "传输记录保存失败：" + ex.Message; }
+        catch (Exception ex) { Model.Error = "传输记录保存失败：" + ex.Message; }
     }
 
     internal Task<bool> Enqueue(TransferSpec spec) => QueueJob(new TransferJob(spec));
@@ -95,7 +96,7 @@ public sealed partial class BrowserPane
             FilesChanged?.Invoke(job.Spec);
             if (job.State == "完成")
                 try { MikaApplication.Scheduler.TransferComplete(job.Spec); }
-                catch (Exception error) { Model.Status = "自动化事件失败 " + error.Message; }
+                catch (Exception error) { Model.Error = "自动化事件失败 " + error.Message; }
             if (job.State != "失败") jobs.Remove(job);
             activeJobs--;
             if (waiting.Remove(job, out var done)) done.SetResult(job.State == "完成");
@@ -103,8 +104,6 @@ public sealed partial class BrowserPane
             Pump();
         }
     }
-
-    internal static ObservableCollection<TransferJob> Jobs => jobs;
 
     internal void RemoveJob(TransferJob job)
     {
@@ -118,43 +117,70 @@ public sealed partial class BrowserPane
         SaveJobs();
     }
 
+    internal Func<BrowserPane?>? OtherPane { get; set; }
+
+    async Task TransferToFolder(Entry[] entries, bool move)
+    {
+        if (InUse || entries.Length == 0) return;
+        interacting = true;
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FolderPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, ownerHandle);
+            picker.FileTypeFilter.Add("*");
+            var target = await picker.PickSingleFolderAsync();
+            if (target != null) await Schedule(entries.Select(row => row.Path).ToArray(), target.Path, move);
+        }
+        catch (Exception ex) { Model.Error = ex.Message; }
+        finally { interacting = false; }
+    }
+
+    async Task CopyAcross(BrowserPane other)
+    {
+        if (InUse || Files.SelectedItems.Count == 0) return;
+        var sources = Files.SelectedItems.Cast<Entry>().Select(e => e.Path).ToArray();
+        var target = other.Model.Current;
+        interacting = true;
+        try
+        {
+            if (other.Model.InBin || other.Model.InComputer || other.Model.Searching || other.Model.Busy ||
+                !await Task.Run(() => Directory.Exists(target)))
+            {
+                var picker = new Windows.Storage.Pickers.FolderPicker();
+                WinRT.Interop.InitializeWithWindow.Initialize(picker, ownerHandle);
+                picker.FileTypeFilter.Add("*");
+                var folder = await picker.PickSingleFolderAsync();
+                if (folder == null) return;
+                target = folder.Path;
+            }
+
+            if (await Schedule(sources, target, false) && other.Model.Idle && !other.Model.Searching)
+                await other.Model.RefreshCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex) { Model.Error = "复制失败：" + ex.Message; return; }
+        finally { interacting = false; }
+    }
+
     async Task<bool> Schedule(string[] paths, string target, bool move)
     {
-        var policy = new ComboBox { Header = "同名冲突（本次所有文件）", ItemsSource = new[] { "自动改名保留两个", "跳过", "覆盖", "仅源文件更新时覆盖" }, SelectedIndex = 0 };
-        var verify = new CheckBox { Content = "SHA-256 校验", IsChecked = true };
-        var resume = new CheckBox { Content = "允许续传（单个普通文件，保留两份，强制校验）" };
-        resume.Click += (_, _) =>
-        {
-            policy.IsEnabled = verify.IsEnabled = resume.IsChecked != true;
-            if (resume.IsChecked == true) { policy.SelectedIndex = 0; verify.IsChecked = true; }
-        };
-        var speed = new NumberBox { Header = "每任务 MiB/s（0 不限）", Value = 0, Minimum = 0, Maximum = 10000 };
-        var options = new StackPanel { Spacing = 8 };
-        options.Children.Add(new TextBlock { Text = $"{paths.Length} 项 → {target}\n权限、备用流及特殊属性可能无法完整保留。", TextWrapping = TextWrapping.Wrap });
-        if (!move)
-        {
-            options.Children.Add(policy);
-            options.Children.Add(verify);
-            if (paths.Length == 1)
-            {
-                options.Children.Add(resume);
-                options.Children.Add(new TextBlock { Text = "续传中断后保留 .partial 文件，Ctrl+J 手动恢复。含备用流请使用默认复制。", TextWrapping = TextWrapping.Wrap });
-            }
-            options.Children.Add(speed);
-        }
+        if (!move) return await Model.ModifyAsync(() => ShellFiles.ExecuteAsync(FileAction.Copy, paths, target, ownerHandle));
+        var options = new TextBlock { Text = $"{paths.Length} 项 → {target}", TextWrapping = TextWrapping.Wrap };
         var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-            Title = move ? "移动 · 系统处理冲突" : "复制", Content = options, PrimaryButtonText = "开始传输",
+            Title = "移动 · 系统处理冲突", Content = options, PrimaryButtonText = "开始传输",
             SecondaryButtonText = "直接使用系统", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close };
         var choice = await dialog.ShowAsync();
         if (choice == ContentDialogResult.None) return false;
+        var edits = paths.Select(p => (p, Path.Combine(target, Path.GetFileName(p)))).ToArray();
         if (choice == ContentDialogResult.Secondary)
-            return await Model.ModifyAsync(() => ShellFiles.ExecuteAsync(move ? FileAction.Move : FileAction.Copy, paths, target, ownerHandle));
-        ResumePoint? point = resume.IsChecked == true ? await Task.Run(() => ResumePoint.Capture(paths.Single())) : null;
-        var tasks = paths.Select(p => Enqueue(new(p, target, move, (Conflict)policy.SelectedIndex, verify.IsChecked == true, (int)speed.Value, point))).ToArray();
+            return await Model.ModifyAsync(() => TrackEdit("移动", edits,
+                () => ShellFiles.ExecuteAsync(FileAction.Move, paths, target, ownerHandle)));
+        var edit = await Task.Run(() => PathEdit.Capture(edits));
+        var tasks = paths.Select(p => Enqueue(new(p, target, true, Conflict.KeepBoth, true, 0))).ToArray();
         Model.Status = $"已加入 {tasks.Length} 个任务 · Ctrl+J 查看";
         var success = (await Task.WhenAll(tasks)).All(ok => ok);
+        Record("移动", success && edit != null && await Task.Run(edit.WasApplied) ? edit : null);
         if (Model.Idle && !Model.Searching) await Model.RefreshCommand.ExecuteAsync(null);
-        if (!success) Model.Status = "部分任务未完成，请按 Ctrl+J 查看";
+        if (!success) Model.Error = "部分任务未完成，请按 Ctrl+J 查看";
         return success;
     }
 }

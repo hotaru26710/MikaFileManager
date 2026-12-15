@@ -11,28 +11,25 @@ public sealed partial class MainWindow
 
     void SearchHere(object sender, RoutedEventArgs args) => ShowSearch(false);
 
-    void ShowSearch(bool natural)
+    void ShowSearch(bool natural, BrowserPane? source = null)
     {
         if (showingTool || CurrentSession is not { Busy: false } session) return;
-        var pane = session.Active;
-        var search = new LocalSearch(pane.Model.Current, pane.Model.Filter, natural, settings.Engine, ReadKey);
+        var pane = source ?? session.Active;
+        var search = new LocalSearch(pane.Model.InComputer ? null : pane.Model.Current, pane.SearchText, natural, settings.Engine, ReadKey);
         search.Finished += async file =>
         {
             SearchHost.Content = null;
             SearchLayer.Visibility = Visibility.Collapsed;
-            Gear.IsEnabled = Tabs.IsEnabled = true;
+            Gear.Visibility = BrowserHost.Visibility = Visibility.Visible;
             showingTool = false;
             pane.FocusList();
             if (file != null) await pane.Locate(file);
         };
         showingTool = true;
-        Gear.IsEnabled = Tabs.IsEnabled = false;
+        Gear.Visibility = BrowserHost.Visibility = Visibility.Collapsed;
         SearchLayer.Visibility = Visibility.Visible;
         SearchHost.Content = search;
     }
-
-    void DismissSearch(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs args)
-        => (SearchHost.Content as LocalSearch)?.Dismiss();
 
     async void OpenWorkspace(object sender, RoutedEventArgs args)
     {

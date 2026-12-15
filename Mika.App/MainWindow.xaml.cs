@@ -18,6 +18,7 @@ public sealed partial class MainWindow : Window
         public BrowserPane[] Panes => Grid.Children.OfType<BrowserPane>().ToArray();
         public bool Busy => Panes.Any(p => p.InUse);
         public string Layout = "自动";
+        public (string Layout, bool Split, bool Vertical)? Arranged;
         public string Group = "";
         public bool Pinned, Linked;
         public double Width = .5, Height = .5;
@@ -26,13 +27,34 @@ public sealed partial class MainWindow : Window
     Session? CurrentSession => (Tabs.SelectedItem as TabViewItem)?.Tag as Session;
     nint Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
 
-    public MainWindow()
+    public MainWindow(string? initialPath = null)
     {
         InitializeComponent();
+        Motion.Fades(WarningToast, SettingsPage, Gear, BrowserHost, SearchLayer, ConnectionLayer,
+            Bubble, Details, TransferButton, TransferStrip);
+        Root.Loaded += (_, _) =>
+        {
+            Motion.SmoothChrome(Tools);
+            Motion.SmoothChrome(Gear);
+        };
+        warningTimer.Tick += (_, _) => { warningTimer.Stop(); WarningToast.Visibility = Visibility.Collapsed; };
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Mika.ico"));
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(WindowHeader);
+        if (Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported())
+        {
+            AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
+            Caption.SizeChanged += (_, _) => UpdateCaptionInsets();
+            Root.Loaded += (_, _) => UpdateCaptionInsets();
+        }
         LoadSettings();
+        BrowserPane.Jobs.CollectionChanged += UpdateQueueCount;
+        BrowserPane.FilesChanged += TransferFinished;
+        Closed += (_, _) =>
+        {
+            BrowserPane.Jobs.CollectionChanged -= UpdateQueueCount;
+            BrowserPane.FilesChanged -= TransferFinished;
+        };
         InitializeQueue();
         UpdateCaptionColors();
         Root.SizeChanged += (_, e) =>
@@ -51,10 +73,36 @@ public sealed partial class MainWindow : Window
                 area.Y + (area.Height - height) / 2, width, height));
         };
         Root.ActualThemeChanged += (_, _) => UpdateCaptionColors();
-        var start = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault(arg => arg != "--dark");
-        if (start != null || !RestoreWorkspace()) AddTab(start ?? settings.StartPath());
+        var args = Environment.GetCommandLineArgs().Skip(1).Where(arg => arg != "--dark").ToArray();
+        if (initialPath != null) AddTab(initialPath);
+        else if (args.Length == 2 && args[0] == "--open-folder" && Path.IsPathFullyQualified(args[1]))
+            AddTab(args[1]);
+        else if (args.Length > 0)
+        {
+            var select = args[0].StartsWith("/select,", StringComparison.OrdinalIgnoreCase);
+            var start = select ? args[0][8..] : args[0];
+            if (start.Length == 0 && args.Length > 1) start = args[1];
+            if (start == "--select" && args.Length > 1) { select = true; start = args[1]; }
+            try
+            {
+                start = Path.GetFullPath(Environment.ExpandEnvironmentVariables(start.Trim('"')));
+                AddTab(start, external: true, select: select);
+            }
+            catch (Exception ex) { AddTab(settings.StartPath()); Warn(ex.Message); }
+        }
+        else if (!RestoreWorkspace()) AddTab(settings.StartPath());
         CurrentSession?.Active.RestoreJobs();
-        Closed += (_, _) => SaveWorkspace();
+        if (initialPath == null && args.Length == 0) Closed += (_, _) => SaveWorkspace();
+    }
+
+    void UpdateCaptionInsets()
+    {
+        // Keep the settings button outside both the drag region and system buttons.
+        if (Root.XamlRoot == null) return;
+        var bar = AppWindow.TitleBar;
+        double scale = Root.XamlRoot.RasterizationScale;
+        var padding = new Thickness(bar.LeftInset / scale, 0, bar.RightInset / scale, 0);
+        if (!Caption.Padding.Equals(padding)) Caption.Padding = padding;
     }
 
     void UpdateCaptionColors()
@@ -71,47 +119,118 @@ public sealed partial class MainWindow : Window
         bar.ButtonPressedBackgroundColor = Windows.UI.Color.FromArgb(40, ink.R, ink.G, ink.B);
     }
 
-    void AddTab(string path, Mika.Core.LayoutState? state = null)
+    // Each open tab owns its visual tree. Collapsing keeps realized rows and scroll
+    // state intact, while excluding inactive pages from layout during a resize.
+    Session? visiblePage;
+
+    void ShowPage(Session next)
+    {
+        if (visiblePage == next) return;
+        if (visiblePage != null)
+        {
+            foreach (var pane in visiblePage.Panes) pane.SetTabActive(false);
+            visiblePage.Grid.Visibility = Visibility.Collapsed;
+        }
+        visiblePage = next;
+        next.Grid.Visibility = Visibility.Visible;
+        foreach (var pane in next.Panes) pane.SetTabActive(true);
+    }
+
+    internal void OpenExternalFolder(string path)
+    {
+        if (showingTool || CurrentSession?.Busy == true)
+        {
+            MikaApplication.OpenWindow(path);
+            return;
+        }
+        AddTab(path);
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter &&
+            presenter.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized) presenter.Restore();
+        Activate();
+    }
+
+    void AddTab(string path, Mika.Core.LayoutState? state = null, bool external = false, bool select = false)
     {
         var grid = new Grid { ColumnSpacing = 2, RowSpacing = 2 };
         var left = new BrowserPane(Handle);
         var session = new Session(grid, left);
-        var tab = new TabViewItem { Content = grid, Tag = session, Header = "新标签",
+        var tab = new TabViewItem { Tag = session, Header = "新标签",
             IconSource = new FontIconSource { Glyph = "\uE8B7" } };
+        tab.Loaded += (_, _) => Motion.SmoothChrome(tab);
         tab.AllowDrop = true;
         tab.DragOver += (_, e) =>
         {
-            if (!e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)) return;
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+            if (session.Active.Model.InBin || session.Active.Model.InComputer || !e.DataView.Contains(BrowserPane.RestoreFormat) &&
+                !e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)) return;
+            e.AcceptedOperation = e.DataView.Contains(BrowserPane.RestoreFormat)
+                ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
+                : Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
             e.Handled = true;
         };
         tab.Drop += async (_, e) =>
         {
-            if (!e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)) return;
+            if (session.Active.Model.InBin || session.Active.Model.InComputer || !e.DataView.Contains(BrowserPane.RestoreFormat) &&
+                !e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)) return;
             e.Handled = true;
             var deferral = e.GetDeferral();
             try
             {
                 Tabs.SelectedItem = tab;
                 e.AcceptedOperation = await session.Active.CopyFromTab(e.DataView)
-                    ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy
+                    ? e.DataView.Contains(BrowserPane.RestoreFormat)
+                        ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
+                        : Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy
                     : Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
             }
-            catch (Exception ex) { session.Active.Model.Status = ex.Message; }
+            catch (Exception ex) { session.Active.Model.Error = ex.Message; }
             finally { deferral.Complete(); }
         };
         grid.Children.Add(left);
+        grid.Visibility = Visibility.Collapsed;
+        tabPages.Children.Add(grid);
         Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
+        ShowPage(session);
         Watch(tab, session, left);
-        if (state == null) _ = left.Model.Navigate(path);
-        else RestoreLayout(tab, session, state);
+        if (state != null) RestoreLayout(tab, session, state);
+        else if (external && select && Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) != null)
+            _ = left.Locate(new Mika.Core.Entry(Path.TrimEndingDirectorySeparator(path), false, ""));
+        else if (external)
+        {
+            left.Model.Address = path;
+            left.Model.GoCommand.Execute(null);
+        }
+        else _ = left.Model.Navigate(path);
         ArrangeSession();
+    }
+
+    readonly DispatcherTimer warningTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+
+    void Warn(string message)
+    {
+        warningTimer.Stop();
+        WarningText.Text = message.Split('\n')[0].Trim();
+        WarningToast.Visibility = Visibility.Visible;
+        warningTimer.Start();
     }
 
     void Watch(TabViewItem tab, Session session, BrowserPane pane)
     {
+        pane.Model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(pane.Model.Error) && pane.Model.Error.Length > 0) Warn(pane.Model.Error);
+        };
         pane.Configure(settings);
+        pane.LocalRequested += natural => ShowSearch(natural, pane);
+        pane.OtherPane = () => session.Panes.Length == 2 ? session.Panes.FirstOrDefault(p => p != pane) : null;
+        pane.PinRequested += entries =>
+        {
+            workspace.Pin(entries);
+            pane.Model.Status = $"工作区共 {workspace.Items.Count} 项 · Ctrl+Shift+P 查看";
+        };
+        pane.LoadPins(settings.PinnedFolders);
+        pane.TogglePinRequested += TogglePinnedFolder;
+        pane.FolderTabRequested += path => AddTab(path);
         pane.ShareRequested += folder => OpenConnection(pane, folder);
         void Update()
         {
@@ -149,11 +268,13 @@ public sealed partial class MainWindow : Window
         if (Tabs.TabItems.Count == 1) { Close(); return; }
         recentlyClosed.Push(Snapshot(s));
         Tabs.TabItems.Remove(tab);
+        tabPages.Children.Remove(s.Grid);
     }
 
     void TabChanged(object sender, SelectionChangedEventArgs args)
     {
         if (CurrentSession is not { } s) return;
+        ShowPage(s);
         Title = $"{s.Active.Model.Heading} — Mika 文件管理器";
         ArrangeSession();
     }
@@ -190,11 +311,17 @@ public sealed partial class MainWindow : Window
         if (CurrentSession is not { } s || Split == null) return;
         Split.IsChecked = s.Right != null;
         Highlight(s);
+        bool vertical = s.Layout == "自动" && s.Right != null && Root.ActualWidth < SplitBreakpoint;
+        var layout = (s.Layout, s.Right != null, vertical);
+        if (s.Arranged == layout) return;
+        if (s.Arranged is { Layout: "自动", Split: true } prior && s.Layout == "自动" &&
+            s.Right is { IsLoaded: true } right && prior.Vertical != vertical)
+            Motion.Reflow(right, vertical ? 18 : -18, vertical ? -18 : 18);
+        s.Arranged = layout;
         if (s.Layout != "自动") { ArrangeCustom(s); return; }
         s.Grid.ColumnDefinitions.Clear();
         s.Grid.RowDefinitions.Clear();
         if (s.Right == null) return;
-        bool vertical = Root.ActualWidth < SplitBreakpoint;
         for (int i = 0; i < 2; i++)
         {
             if (vertical) s.Grid.RowDefinitions.Add(new RowDefinition());
@@ -204,24 +331,54 @@ public sealed partial class MainWindow : Window
         Grid.SetRow(s.Right, vertical ? 1 : 0);
     }
 
+    void ShowQueue(object sender, RoutedEventArgs args) => ExpandQueue();
+
+    void TransferFinished(Mika.Core.TransferSpec _) => RefreshPendingCount();
+
+    void UpdateQueueCount(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+        => RefreshPendingCount();
+
+    bool updatingCount;
+
+    void RefreshPendingCount()
+    {
+        if (updatingCount) return;
+        updatingCount = DispatcherQueue.TryEnqueue(() =>
+        {
+            updatingCount = false;
+            int count = BrowserPane.Jobs.Count(job => job.State is not ("完成" or "含跳过" or "已取消"));
+            TransferStrip.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            PendingCount.Text = $"传输队列 · {count} 项";
+        });
+    }
+
     void WindowKeys(object sender, KeyRoutedEventArgs e)
     {
         if (connection != null && e.Key == VirtualKey.Escape) { CloseConnection(); e.Handled = true; return; }
         if (showingTool || CurrentSession is not { } s) return;
+        s.Active.NavigationShortcut(e);
+        if (e.Handled) return;
         bool ctrl = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down);
         bool shift = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
-        if (ctrl && e.Key == VirtualKey.J) ExpandQueue();
-        else if (s.Active.CenterOpen && ctrl && (e.Key is VirtualKey.F or VirtualKey.Q ||
-            shift && e.Key is VirtualKey.P or VirtualKey.N)) return;
+        if (ctrl && e.Key == VirtualKey.J) ShowQueue(sender, e);
         else if (s.Busy) return;
+        else if (ctrl && !shift && e.Key is >= VirtualKey.Number1 and <= VirtualKey.Number9)
+        {
+            int index = e.Key == VirtualKey.Number9 ? Tabs.TabItems.Count - 1 : (int)e.Key - (int)VirtualKey.Number1;
+            if (index >= 0 && index < Tabs.TabItems.Count) Tabs.SelectedIndex = index;
+        }
         else if (ctrl && e.Key == VirtualKey.F) SearchHere(sender, e);
         else if (ctrl && e.Key == VirtualKey.Q) ShowSearch(true);
         else if (ctrl && shift && e.Key == VirtualKey.P) OpenWorkspace(sender, e);
         else if (ctrl && shift && e.Key == VirtualKey.N) s.Active.NewFolder(sender, e);
+        else if (ctrl && e.Key == VirtualKey.N)
+        {
+            if (!e.KeyStatus.WasKeyDown) MikaApplication.OpenWindow(s.Active.Model.Current);
+        }
         else if (ctrl && shift && e.Key == VirtualKey.T) Reopen();
         else if (ctrl && e.Key == VirtualKey.T) NewTab(Tabs, e);
         else if (ctrl && e.Key == VirtualKey.W) RemoveTab((TabViewItem)Tabs.SelectedItem);
-        else if (ctrl && e.Key == VirtualKey.Tab) Tabs.SelectedIndex = (Tabs.SelectedIndex + 1) % Tabs.TabItems.Count;
+        else if (ctrl && e.Key == VirtualKey.Tab) Tabs.SelectedIndex = (Tabs.SelectedIndex + (shift ? -1 : 1) + Tabs.TabItems.Count) % Tabs.TabItems.Count;
         else if (e.Key == VirtualKey.F6 && s.Right != null)
             s.Panes[(Array.IndexOf(s.Panes, s.Active) + 1) % s.Panes.Length].FocusList();
         else return;

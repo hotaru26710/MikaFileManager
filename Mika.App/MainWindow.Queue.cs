@@ -70,11 +70,28 @@ public sealed partial class MainWindow
                 if (taskRows.Remove(job, out var row)) ExitRow(row);
     }
 
+    static readonly Windows.UI.ViewManagement.UISettings queueMotion = new();
+
     static void Animate(DependencyObject target, string property, double end, double? start = null)
     {
+        if (!queueMotion.AnimationsEnabled)
+        {
+            if (target is TranslateTransform translate)
+            {
+                if (property == "X") translate.X = end;
+                else translate.Y = end;
+            }
+            else if (target is FrameworkElement element)
+            {
+                if (property == "Width") element.Width = end;
+                else if (property == "Height") element.Height = end;
+                else element.Opacity = end;
+            }
+            return;
+        }
         var animation = new DoubleAnimation
         {
-            From = start, To = end, Duration = TimeSpan.FromMilliseconds(180),
+            From = start, To = end, Duration = TimeSpan.FromMilliseconds(160),
             EnableDependentAnimation = true, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         Storyboard.SetTarget(animation, target);
@@ -95,7 +112,7 @@ public sealed partial class MainWindow
         if (expanded)
         {
             Animate(row.View.RenderTransform, "X", Bubble.ActualWidth);
-            await Task.Delay(180);
+            if (queueMotion.AnimationsEnabled) await Task.Delay(160);
         }
         JobRows.Children.Remove(row.View);
         closingRows--;
@@ -110,7 +127,7 @@ public sealed partial class MainWindow
         TransferButton.Visibility = Visibility.Collapsed;
         Details.Visibility = Visibility.Visible;
         Animate(Shade, "Opacity", 1);
-        Animate(Details, "Opacity", 1, 0);
+
         ResizeQueue();
     }
 
@@ -239,7 +256,7 @@ public sealed partial class MainWindow
                 if (result == ContentDialogResult.None) return;
                 if (result == ContentDialogResult.Secondary) { pane.RemoveJob(job); return; }
             }
-            catch (Exception ex) { pane.Model.Status = ex.Message; return; }
+            catch (Exception ex) { pane.Model.Error = ex.Message; return; }
             finally { recovering = false; leave.Start(); }
         }
         var retry = job.FailedFiles.Count > 0 ? job.FailedFiles.ToArray() : [spec];

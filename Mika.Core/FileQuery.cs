@@ -27,6 +27,7 @@ public sealed class FileQuery
     };
     readonly Conditions filters;
     readonly DateTime? since;
+    public string? NameFilter => filters.Name;
     public string Preview { get; }
 
     FileQuery(Conditions value, string mode)

@@ -9,6 +9,51 @@ public partial class FeatureTests : IDisposable
     public void Dispose() => Directory.Delete(root, true);
 
     [Fact]
+    public void EmptyFoldersAreDistinctFromZeroByteFilesAndSkippedPaths()
+    {
+        Assert.True(FolderUsage.IsEmpty(root));
+        var empty = Path.Combine(root, "empty");
+        Assert.False(FolderUsage.IsEmpty(empty));
+        File.WriteAllBytes(empty, []);
+        File.SetAttributes(empty, FileAttributes.Hidden);
+        Assert.False(FolderUsage.IsEmpty(root));
+        for (int i = 0; i < 96; i++) File.WriteAllBytes(Path.Combine(root, i.ToString()), [1, 2]);
+        Assert.Equal(new FolderUsage(192, 97, 0, 0), FolderUsage.Read(root, false, default));
+        long allocation = Directory.EnumerateFiles(root).Sum(path => FolderUsage.Inspect(path).Allocation);
+        Assert.Equal(new FolderUsage(allocation, 97, 0, 0), FolderUsage.Read(root, true, default));
+        Assert.Throws<OperationCanceledException>(() => FolderUsage.Read(root, false, new(true)));
+    }
+
+    [Fact]
+    public void FileIconsUseOriginalNamesAndDistinctOfficeColors()
+    {
+        var word = new Entry("recycled", false, "") { OriginalPath = "Report.DOCX" };
+        var excel = new Entry("Data.xlsx", false, "");
+        Assert.Equal("Word 文档", word.Kind);
+        Assert.NotEqual(word.Glyph, excel.Glyph);
+        Assert.NotEqual(word.IconColor, excel.IconColor);
+        Assert.True(new Entry("a.WEBP", false, "").Photo);
+        Assert.False(new Entry("a.png", true, "").Photo);
+        Assert.Equal("XYZ 文件", new Entry("a.xyz", false, "").Kind);
+    }
+
+    [Fact]
+    public void PreviewReadsSubtitlesAndOpenDocumentText()
+    {
+        var path = Path.Combine(root, "sample.srt");
+        File.WriteAllText(path, "字幕");
+        Assert.Equal("字幕", PreviewReader.Read(path, default));
+        var doc = Path.Combine(root, "sample.odt");
+        using (var archive = System.IO.Compression.ZipFile.Open(doc, System.IO.Compression.ZipArchiveMode.Create))
+        using (var writer = new StreamWriter(archive.CreateEntry("content.xml").Open()))
+            writer.Write("<document><p>文档正文</p></document>");
+        Assert.Contains("文档正文", PreviewReader.Read(doc, default));
+        var other = Path.Combine(root, "sample.xyz");
+        File.WriteAllText(other, "unknown");
+        Assert.Throws<NotSupportedException>(() => PreviewReader.Read(other, default));
+    }
+
+    [Fact]
     public void WalkHonorsScopeAndCancellation()
     {
         Assert.Empty(TreeScan.Walk(root, default, ex => throw ex));

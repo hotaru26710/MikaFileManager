@@ -7,18 +7,31 @@ namespace Mika.Core;
 public enum ManagerTheme { System, Light, Dark }
 
 [JsonConverter(typeof(JsonStringEnumConverter<StartFolder>))]
-public enum StartFolder { Home, Desktop, Documents, Pictures }
+public enum StartFolder { Home, Desktop, Documents, Pictures, Computer }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AccentPalette>))]
 public enum AccentPalette { Ocean, Bamboo, Violet, Sakura, Amber }
 
 public sealed record ManagerSettings(ManagerTheme Theme = ManagerTheme.System,
-    StartFolder Startup = StartFolder.Home, bool NewTabAtStartup = false,
+    StartFolder Startup = StartFolder.Computer, bool NewTabAtStartup = false,
     AccentPalette Palette = AccentPalette.Ocean, QueryEngine Engine = QueryEngine.Windows,
     bool ShowSizeBars = true, bool AutoSize = false, bool Allocated = false)
 {
+    public string[]? PinnedFolders { get; init; }
+
+    public ManagerSettings ToggleFolder(string path)
+    {
+        if (!Path.IsPathFullyQualified(path)) throw new IOException("请选择具体的文件夹。");
+        path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var pins = (PinnedFolders ?? []).ToList();
+        if (pins.RemoveAll(p => p.Equals(path, StringComparison.OrdinalIgnoreCase)) == 0)
+            pins.Add(path);
+        return this with { PinnedFolders = pins.Count == 0 ? null : pins.ToArray() };
+    }
+
     public string StartPath()
     {
+        if (Startup == StartFolder.Computer) return Browser.Computer;
         var folder = Startup switch
         {
             StartFolder.Desktop => Environment.SpecialFolder.DesktopDirectory,
@@ -37,7 +50,8 @@ public sealed record ManagerSettings(ManagerTheme Theme = ManagerTheme.System,
         try
         {
             var value = JsonSerializer.Deserialize<ManagerSettings>(File.ReadAllText(path));
-            if (value == null || !Enum.IsDefined(value.Theme) || !Enum.IsDefined(value.Startup) ||
+            if (value == null || value.PinnedFolders?.Any(p => string.IsNullOrWhiteSpace(p) ||
+                    !Path.IsPathFullyQualified(p) || p.Contains('\0')) == true || !Enum.IsDefined(value.Theme) || !Enum.IsDefined(value.Startup) ||
                 !Enum.IsDefined(value.Palette) || !Enum.IsDefined(value.Engine))
                 throw new JsonException("设置值无效");
             return value;

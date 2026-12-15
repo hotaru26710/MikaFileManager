@@ -20,6 +20,7 @@ public sealed partial class BrowserPane
 
     static DataPackageOperation TransferOperation(DataPackageOperation supported, bool folder)
     {
+        if (activeDrag?.FirstOrDefault()?.OriginalPath != null) return DataPackageOperation.Move;
         bool ctrl = GetAsyncKeyState((int)VirtualKey.Control) < 0;
         bool shift = !folder && GetAsyncKeyState((int)VirtualKey.Shift) < 0;
         return supported & (DropTarget.ShouldCopy(folder, ctrl, shift)
@@ -34,7 +35,7 @@ public sealed partial class BrowserPane
             previewOwner = this;
             var first = activeDrag?.FirstOrDefault();
             DragFileIcon.Visibility = DragFileName.Visibility = Show(first != null);
-            DragFileIcon.Glyph = first?.Glyph ?? "";
+            DragFileIcon.Item = first;
             DragFileName.Text = first?.Name ?? "";
             DragCount.Visibility = Show(activeDrag?.Length > 1);
             DragCount.Text = activeDrag?.Length > 1 ? $"+{activeDrag.Length - 1}" : "";
@@ -70,7 +71,7 @@ public sealed partial class BrowserPane
         string label = operation switch
         {
             DataPackageOperation.Copy => "复制",
-            DataPackageOperation.Move => "移动",
+            DataPackageOperation.Move => activeDrag?.FirstOrDefault()?.OriginalPath != null ? "恢复" : "移动",
             _ => ""
         };
         if (DragVerb.Text != label) DragVerb.Text = label;

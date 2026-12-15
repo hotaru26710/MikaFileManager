@@ -3,30 +3,39 @@
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <x:Double x:Key="MikaSizeOpacity">0.20</x:Double>
-          <SolidColorBrush x:Key="MikaCanvas" Color="#EFF4FA"/>
-          <SolidColorBrush x:Key="MikaBar" Color="#F7F9FC"/>
+          <x:Double x:Key="MikaSizeOpacity">0.13</x:Double>
+          <SolidColorBrush x:Key="MikaCanvas" Color="#F3F5F8"/>
+          <SolidColorBrush x:Key="MikaHover" Color="#1A224E77"/>
+          <SolidColorBrush x:Key="MikaField" Color="#ECEFF4"/>
+          <SolidColorBrush x:Key="MikaMuted" Color="#505D6B"/>
+          <SolidColorBrush x:Key="MikaBar" Color="#FFFFFF"/>
           <SolidColorBrush x:Key="MikaSurface" Color="#FFFFFF"/>
           <SolidColorBrush x:Key="MikaBrand" Color="#0067B8"/>
-          <SolidColorBrush x:Key="MikaActive" Color="#DCEBFA"/>
+          <SolidColorBrush x:Key="MikaActive" Color="#E1F0FF"/>
           <SolidColorBrush x:Key="MikaCheck" Color="#0067B8"/>
-          <SolidColorBrush x:Key="MikaFolder" Color="#EBA82A"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="#E9AD44"/>
           <SolidColorBrush x:Key="MikaPhoto" Color="#7452AE"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
-          <x:Double x:Key="MikaSizeOpacity">0.24</x:Double>
-          <SolidColorBrush x:Key="MikaCanvas" Color="#1B2027"/>
-          <SolidColorBrush x:Key="MikaBar" Color="#20262D"/>
-          <SolidColorBrush x:Key="MikaSurface" Color="#282E36"/>
-          <SolidColorBrush x:Key="MikaBrand" Color="#7DC6FF"/>
-          <SolidColorBrush x:Key="MikaActive" Color="#274260"/>
-          <SolidColorBrush x:Key="MikaCheck" Color="#7DC6FF"/>
-          <SolidColorBrush x:Key="MikaFolder" Color="#FFD56E"/>
+          <x:Double x:Key="MikaSizeOpacity">0.16</x:Double>
+          <SolidColorBrush x:Key="MikaCanvas" Color="#17191D"/>
+          <SolidColorBrush x:Key="MikaHover" Color="#29D4E9FF"/>
+          <SolidColorBrush x:Key="MikaField" Color="#292D34"/>
+          <SolidColorBrush x:Key="MikaMuted" Color="#AAB4C2"/>
+          <SolidColorBrush x:Key="MikaBar" Color="#202328"/>
+          <SolidColorBrush x:Key="MikaSurface" Color="#202328"/>
+          <SolidColorBrush x:Key="MikaBrand" Color="#8BCBFF"/>
+          <SolidColorBrush x:Key="MikaActive" Color="#243F56"/>
+          <SolidColorBrush x:Key="MikaCheck" Color="#8BCBFF"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="#F6CB79"/>
           <SolidColorBrush x:Key="MikaPhoto" Color="#C4A5FF"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
           <x:Double x:Key="MikaSizeOpacity">0</x:Double>
           <SolidColorBrush x:Key="MikaCanvas" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="MikaHover" Color="{ThemeResource SystemColorHighlightColor}"/>
+          <SolidColorBrush x:Key="MikaField" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="MikaMuted" Color="{ThemeResource SystemColorWindowTextColor}"/>
           <SolidColorBrush x:Key="MikaBar" Color="{ThemeResource SystemColorWindowColor}"/>
           <SolidColorBrush x:Key="MikaSurface" Color="{ThemeResource SystemColorWindowColor}"/>
           <SolidColorBrush x:Key="MikaBrand" Color="{ThemeResource SystemColorWindowTextColor}"/>

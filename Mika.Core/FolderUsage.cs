@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 
@@ -49,37 +50,114 @@ public record FolderUsage(long Bytes, long Files, long Directories, int Skipped)
         return ($"{id.Volume:X}-{id.Id:N}", info.Length, info.Allocation, info.Links);
     }
 
+    public static bool IsEmpty(string path)
+    {
+        try
+        {
+            if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\") ||
+                new DriveInfo(path).DriveType is not (DriveType.Fixed or DriveType.Removable)) return false;
+            TreeScan.CheckDirectory(path);
+            return !Directory.EnumerateFileSystemEntries(path).Any();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false; // Unknown folders keep the filled icon.
+        }
+    }
+
     public static FolderUsage Read(string root, bool allocated, CancellationToken token)
     {
         long bytes = 0, files = 0, folders = 0;
         int skipped = 0;
         HashSet<FileId> seen = [];
-        foreach (var child in TreeScan.Walk(root, token, _ => skipped++))
+        TreeScan.CheckDirectory(root);
+        IEnumerable<string> Paths()
         {
-            if (child is DirectoryInfo) { folders++; continue; }
-            try
+            var options = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false, BufferSize = 65536 };
+            Stack<string> pending = new();
+            pending.Push(root);
+            while (pending.TryPop(out var path))
             {
-                using var handle = File.OpenHandle(child.FullName, FileMode.Open, FileAccess.Read,
-                    FileShare.ReadWrite | FileShare.Delete);
-                if (!GetFileInformationByHandleEx(handle, 1, out StandardInfo info, Marshal.SizeOf<StandardInfo>()))
+                PlatformJob.Checkpoint(token);
+                IEnumerator<(string Path, FileAttributes Attributes)> children;
+                try
                 {
-                    skipped++;
-                    continue;
+                    if (TreeScan.Unsafe(File.GetAttributes(path))) { skipped++; continue; }
+                    children = new FileSystemEnumerable<(string, FileAttributes)>(path,
+                        (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.Attributes), options).GetEnumerator();
                 }
-                files++;
-                if (info.Links > 1)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; continue; }
+                using (children)
                 {
-                    if (!GetFileInformationByHandleEx(handle, 18, out FileId id, Marshal.SizeOf<FileId>()))
+                    while (true)
                     {
-                        skipped++;
+                        PlatformJob.Checkpoint(token);
+                        try { if (!children.MoveNext()) break; }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; break; }
+                        var child = children.Current;
+                        if (TreeScan.Unsafe(child.Attributes)) { skipped++; continue; }
+                        if ((child.Attributes & FileAttributes.Directory) == 0) yield return child.Path;
+                        else { folders++; pending.Push(child.Path); }
+                    }
+                }
+            }
+        }
+
+        // Keep the single directory iterator bounded while overlapping file metadata reads.
+        int failed = 0;
+        void Count(string[] batch)
+        {
+            long length = 0;
+            int count = 0, errors = 0;
+            foreach (var path in batch)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read,
+                        FileShare.ReadWrite | FileShare.Delete);
+                    if (!GetFileInformationByHandleEx(handle, 1, out StandardInfo info, Marshal.SizeOf<StandardInfo>()))
+                    {
+                        errors++;
                         continue;
                     }
-                    if (!seen.Add(id)) continue;
+                    count++;
+                    if (info.Links > 1)
+                    {
+                        if (!GetFileInformationByHandleEx(handle, 18, out FileId id, Marshal.SizeOf<FileId>()))
+                        {
+                            errors++;
+                            continue;
+                        }
+                        lock (seen) if (!seen.Add(id)) continue;
+                    }
+                    length += allocated ? info.Allocation : info.Length;
                 }
-                bytes += allocated ? info.Allocation : info.Length;
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { errors++; }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { skipped++; }
+            Interlocked.Add(ref bytes, length);
+            Interlocked.Add(ref files, count);
+            Interlocked.Add(ref failed, errors);
         }
-        return new(bytes, files, folders, skipped);
+
+        using var batches = Paths().Chunk(32).GetEnumerator();
+        if (batches.MoveNext())
+        {
+            var first = batches.Current;
+            if (first.Length < 32) Count(first);
+            else
+            {
+                IEnumerable<string[]> Remaining()
+                {
+                    yield return first;
+                    while (batches.MoveNext()) yield return batches.Current;
+                }
+                Parallel.ForEach(Remaining(), new ParallelOptions
+                {
+                    CancellationToken = token, MaxDegreeOfParallelism = Math.Min(3, Environment.ProcessorCount)
+                }, Count);
+            }
+        }
+        return new(bytes, files, folders, skipped + failed);
     }
 }

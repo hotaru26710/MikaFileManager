@@ -144,7 +144,6 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
     {
         try
         {
-            if (!await pane.LeaveCenter()) return;
             if (restoreTabs != null) MikaApplication.Shell.OpenLayouts(restoreTabs);
             else if (results != null) pane.Model.ShowResults(results);
             else if (navigate != null) await pane.Model.Navigate(navigate);

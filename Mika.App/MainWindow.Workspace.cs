@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     readonly Stack<LayoutState> recentlyClosed = new();
     static string SessionPath => Path.ChangeExtension(SettingsPath, "tabs.json");
 
-    static LayoutState Snapshot(Session s) => new(s.Panes.Select(p => p.Model.Snapshot()).ToArray(),
+    static LayoutState Snapshot(Session s) => new(s.Panes.Select(p => p.PaneState()).ToArray(),
         Array.IndexOf(s.Panes, s.Active), s.Layout, s.Pinned, s.Group, s.Width, s.Height)
         { BackgroundTabs = s.Panes.Select(p => p.BackgroundTabs.ToArray()).ToArray() };
 
@@ -22,7 +22,7 @@ public sealed partial class MainWindow
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SessionPath)!);
             var tabs = Tabs.TabItems.OfType<TabViewItem>().Select(t => Snapshot((Session)t.Tag))
-                .Where(t => t.Panes.All(p => Path.IsPathFullyQualified(p.Path))).ToArray();
+                .Where(t => t.Panes.All(p => Browser.IsLocation(p.Path))).ToArray();
             if (tabs.Length == 0) return;
             var temp = SessionPath + "." + Guid.NewGuid().ToString("N");
             File.WriteAllText(temp, JsonSerializer.Serialize(new SavedWorkspace(Tabs.SelectedIndex, tabs)));
@@ -34,13 +34,13 @@ public sealed partial class MainWindow
     record SavedWorkspace(int Index, LayoutState[] Tabs);
 
     internal LayoutState[] CaptureTabs() => Tabs.TabItems.OfType<TabViewItem>()
-        .Select(t => Snapshot((Session)t.Tag)).Where(t => t.Panes.All(p => Path.IsPathFullyQualified(p.Path))).ToArray();
+        .Select(t => Snapshot((Session)t.Tag)).Where(t => t.Panes.All(p => Browser.IsLocation(p.Path))).ToArray();
 
     internal void OpenLayouts(LayoutState[] layouts)
     {
         var previous = Tabs.TabItems.OfType<TabViewItem>().ToArray();
         foreach (var layout in layouts)
-            if (layout.Panes.Length is 1 or 2 or 4 && layout.Panes.All(p => Directory.Exists(p.Path)))
+            if (layout.Panes.Length is 1 or 2 or 4 && layout.Panes.All(p => p.Path == Browser.Computer || Directory.Exists(p.Path)))
                 AddTab(layout.Panes[0].Path,layout);
         if (Tabs.TabItems.Count == previous.Length) throw new IOException("没有可用的布局路径");
         foreach (var tab in previous) RemoveTab(tab);
@@ -55,7 +55,7 @@ public sealed partial class MainWindow
             foreach (var state in saved.Tabs)
             {
                 if (state.Panes.Length is not (1 or 2 or 4) ||
-                    state.Panes.Any(p => !Path.IsPathFullyQualified(p.Path) || p.Path.StartsWith(@"\\") ||
+                    state.Panes.Any(p => !Browser.IsLocation(p.Path) || p.Path.StartsWith(@"\\") ||
                         p.Back == null || p.Forward == null)) continue;
                 AddTab(state.Panes[0].Path, state);
             }
@@ -84,8 +84,8 @@ public sealed partial class MainWindow
         for (int i = 0; i < panes.Length; i++)
         {
             if (state.BackgroundTabs?.ElementAtOrDefault(i) is { } tabs)
-                panes[i].BackgroundTabs.AddRange(tabs.Where(t => Path.IsPathFullyQualified(t.Path) && t.Back != null && t.Forward != null));
-            _ = panes[i].Model.Restore(state.Panes[i]);
+                panes[i].BackgroundTabs.AddRange(tabs.Where(t => Browser.IsLocation(t.Path) && t.Back != null && t.Forward != null));
+            _ = panes[i].RestorePane(state.Panes[i]);
         }
     }
 
@@ -110,6 +110,7 @@ public sealed partial class MainWindow
         ResizePanes((TabViewItem)Tabs.SelectedItem, s, layout switch { "单栏" => 1, "四栏" => 4, _ => 2 });
         foreach (var pane in s.Panes.Skip(old)) _ = pane.Model.Navigate(path);
         s.Layout = layout == "单栏" ? "自动" : layout;
+        s.Arranged = null;
         foreach (var thumb in s.Grid.Children.OfType<Thumb>().ToArray()) s.Grid.Children.Remove(thumb);
         ArrangeSession();
         s.Active.FocusList();
@@ -118,11 +119,7 @@ public sealed partial class MainWindow
     static void Highlight(Session s)
     {
         foreach (var pane in s.Panes)
-        {
-            pane.BorderThickness = new Thickness(1);
-            pane.BorderBrush = pane == s.Active && s.Right != null
-                ? new SolidColorBrush(new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent)) : null;
-        }
+            pane.HighlightPane(pane == s.Active && s.Right != null);
     }
 
     static void ArrangeCustom(Session s)
@@ -175,7 +172,7 @@ public sealed partial class MainWindow
     {
         if (CurrentSession is not { } s) return;
         var tab = (TabViewItem)Tabs.SelectedItem;
-        var menu = new MenuFlyout();
+        var menu = Motion.Menu();
         void Item(string label, Action action)
         {
             var item = new MenuFlyoutItem { Text = label };
@@ -195,10 +192,12 @@ public sealed partial class MainWindow
                 {
                     var from = s.Active;
                     var to = s.Panes[(Array.IndexOf(s.Panes, from) + 1) % s.Panes.Length];
-                    to.BackgroundTabs.Add(from.Model.Snapshot());
+                    to.BackgroundTabs.Add(from.PaneState());
                     from.SwitchPaneTab(from.BackgroundTabs[^1], true);
                 });
         }
+        Item("工作区  Ctrl+Shift+P", () => OpenWorkspace(sender, args));
+        Item("远程设备", () => OpenRemote(sender, args));
         Item("复制标签", () => AddTab(s.Active.Model.Current, Snapshot(s) with { Pinned = false }));
         Item(s.Pinned ? "取消固定" : "固定标签", () => { s.Pinned = !s.Pinned; tab.IsClosable = !s.Pinned; });
         Item("标签分组", async () =>

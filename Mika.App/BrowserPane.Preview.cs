@@ -17,9 +17,9 @@ namespace Mika;
 public sealed partial class BrowserPane
 {
     readonly Dictionary<string, BitmapImage> posters = [];
-    Border? preview;
     Window? floating;
-    bool pinned;
+    bool showingMultiple;
+    bool PreviewOpen => PreviewPane.Visibility == Visibility.Visible;
     CancellationTokenSource? loading;
     readonly List<IDisposable> resources = [];
 
@@ -35,12 +35,13 @@ public sealed partial class BrowserPane
     void ClosePreview()
     {
         ReleaseContent();
-        if (preview != null) Root.Children.Remove(preview);
-        preview = null;
+        showingMultiple = false;
+        PreviewPane.Visibility = Visibility.Collapsed;
+        PreviewPane.Child = null;
+        PreviewToggle.IsChecked = false;
         var window = floating;
         floating = null;
         window?.Close();
-        pinned = false;
     }
 
     bool PreviewKey(VirtualKey key, bool repeat)
@@ -49,12 +50,12 @@ public sealed partial class BrowserPane
         {
             if (!repeat)
             {
-                if (preview != null || floating != null) ClosePreview();
+                if (PreviewOpen || floating != null) ClosePreview();
                 else OpenPreview();
             }
             return true;
         }
-        if (preview == null && floating == null) return false;
+        if (!PreviewOpen && floating == null) return false;
         if (key == VirtualKey.Escape) { ClosePreview(); return true; }
         if (key is VirtualKey.Left or VirtualKey.Right)
         {
@@ -73,21 +74,32 @@ public sealed partial class BrowserPane
         Files.ScrollIntoView(Files.SelectedItem);
     }
 
+    void TogglePreview(object sender, RoutedEventArgs args)
+    {
+        if (PreviewOpen || floating != null) ClosePreview();
+        else OpenPreview();
+    }
+
+    void FitPreview(object sender, SizeChangedEventArgs args) => FitPreviewWidth();
+
+    void FitPreviewWidth()
+    {
+        double width = Sheet.ActualWidth;
+        PreviewPane.Width = Math.Max(0, Math.Min(Math.Clamp(width * .36, 260, 480), width * .48 - 10));
+    }
+
     void OpenPreview()
     {
-        if (preview == null && floating == null)
-        {
-            preview = new Border { Background = Root.Background, Padding = new Thickness(12),
-                BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Gray) };
-            Grid.SetRowSpan(preview, 2);
-            Root.Children.Add(preview);
-        }
+        FitPreviewWidth();
+        PreviewToggle.IsChecked = true;
+        PreviewPane.Visibility = Visibility.Visible;
         RenderPreview();
     }
 
     static Button Tool(Panel panel, string name, Action action)
     {
-        var button = new Button { Content = name, Padding = new Thickness(8, 4, 8, 4) };
+        var button = new Button { Content = name, Padding = new Thickness(8, 4, 8, 4),
+            CornerRadius = new CornerRadius(7), Style = (Style)Application.Current.Resources["SubtleButtonStyle"] };
         button.Click += (_, _) => action();
         panel.Children.Add(button);
         return button;
@@ -95,7 +107,9 @@ public sealed partial class BrowserPane
 
     async void RenderPreview()
     {
-        if (preview == null && floating == null) return;
+        if (!PreviewOpen && floating == null) return;
+        if (Files.SelectedItems.Count > 1 && showingMultiple) return;
+        showingMultiple = Files.SelectedItems.Count > 1;
         ReleaseContent();
         loading = new();
         var token = loading.Token;
@@ -109,28 +123,30 @@ public sealed partial class BrowserPane
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 3 };
         var host = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch, Content = "正在加载…" };
-        foreach (var child in new FrameworkElement[] { buttons, options, host, info })
+        static ScrollViewer Strip(StackPanel content) => new()
+        {
+            Content = content, HorizontalScrollMode = ScrollMode.Enabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        foreach (var child in new FrameworkElement[] { Strip(buttons), Strip(options), host, info })
         {
             Grid.SetRow(child, layout.Children.Count);
             layout.Children.Add(child);
         }
-        Tool(buttons, "←", () => Step(-1));
-        Tool(buttons, "→", () => Step(1));
+        buttons.Children.Add(new TextBlock { Text = "预览", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) });
         if (floating == null)
         {
-            Tool(buttons, pinned ? "展开" : "固定侧栏", () => { pinned = !pinned; RenderPreview(); });
             Tool(buttons, "独立窗口", () =>
             {
                 ClosePreview();
                 var window = floating = new Window { Title = "Mika · 预览" };
-                window.Closed += (_, _) => { if (floating == window) { floating = null; ReleaseContent(); } };
+                window.Closed += (_, _) => { if (floating == window) { floating = null; ClosePreview(); } };
                 RenderPreview();
+                PreviewToggle.IsChecked = true;
                 window.Activate();
             });
-            preview!.HorizontalAlignment = pinned ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
-            preview.Width = pinned ? Math.Min(390, Root.ActualWidth) : double.NaN;
-            preview.Margin = pinned ? new Thickness(0) : new Thickness(24);
-            preview.Child = layout;
+            PreviewPane.Child = layout;
         }
         else
         {
@@ -138,8 +154,26 @@ public sealed partial class BrowserPane
             floating.Content = layout;
         }
         Tool(buttons, "关闭", ClosePreview);
-        if (Files.SelectedItem is not Entry { Folder: false } item) { host.Content = "请选择文件"; return; }
+        void Unavailable(Exception? error = null)
+        {
+            if (error != null) System.Diagnostics.Debug.WriteLine(error);
+            ReleaseContent();
+            options.Children.Clear();
+            host.Content = new TextBlock { Text = Files.SelectedItems.Count == 0 ? "请选择文件" : "没有预览",
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = .72 };
+        }
+        if (Files.SelectedItems.Count != 1 || Files.SelectedItem is not Entry { Folder: false } item)
+        {
+            Unavailable();
+            return;
+        }
         info.Text = $"{item.Name}   {item.Size}   {item.Date}";
+        if (item.OriginalPath == null && item.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            Tool(options, "解压到新文件夹", () =>
+            {
+                if (!InUse) _ = CreateOutput("解压到新文件夹", Path.GetFileNameWithoutExtension(item.Name),
+                    (name, cancellation) => ExplorerFiles.ExtractAsync(item.Path, name, cancellation), item.Location, true);
+            });
         try
         {
             await Task.Delay(110, token);
@@ -153,14 +187,16 @@ public sealed partial class BrowserPane
                 ShowMesh(faces, host, options);
                 return;
             }
-            bool picture = ext is ".jpg" or ".jpeg" or ".png" or ".webp" or ".bmp" or ".gif" or ".ico" or ".tif" or ".tiff";
-            bool media = ext is ".mp4" or ".mov" or ".mkv" or ".avi" or ".wmv" or ".mp3" or ".flac" or ".m4a" or ".wav" or ".aac";
+            bool picture = item.Photo;
+            bool media = ext is ".mp4" or ".mov" or ".mkv" or ".avi" or ".wmv" or ".mp3" or ".flac" or ".m4a" or ".wav" or ".aac"
+                or ".ogg" or ".opus" or ".wma" or ".webm" or ".m4v" or ".mpeg" or ".mpg" or ".3gp" or ".aiff";
             if (!picture && !media && ext != ".pdf")
             {
                 var value = await Task.Run(() => PreviewReader.Read(item.Path, token), token);
                 token.ThrowIfCancellationRequested();
+                if (string.IsNullOrWhiteSpace(value) || value.Contains('\0')) { Unavailable(); return; }
                 var block = new TextBlock { TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
-                if (PreviewReader.Code.Contains(ext) || ext is ".md" or ".markdown")
+                if (value.Length <= 32768 && (PreviewReader.Code.Contains(ext) || ext is ".md" or ".markdown"))
                 {
                     bool code = PreviewReader.Code.Contains(ext);
                     if (code) block.FontFamily = new FontFamily("Consolas");
@@ -193,6 +229,7 @@ public sealed partial class BrowserPane
                 return;
             }
             var file = await StorageFile.GetFileFromPathAsync(item.Path);
+            token.ThrowIfCancellationRequested();
             var stream = await file.OpenReadAsync();
             if (token.IsCancellationRequested) { stream.Dispose(); return; }
             resources.Add(stream);
@@ -206,7 +243,7 @@ public sealed partial class BrowserPane
                 {
                     if (!token.IsCancellationRequested) info.Text += $" · {player.PlaybackSession.NaturalDuration:g} · {player.PlaybackSession.NaturalVideoWidth}×{player.PlaybackSession.NaturalVideoHeight}";
                 });
-                player.MediaFailed += (_, e) => DispatcherQueue.TryEnqueue(() => { if (!token.IsCancellationRequested) host.Content = "解码失败：" + e.ErrorMessage; });
+                player.MediaFailed += (_, e) => DispatcherQueue.TryEnqueue(() => { if (!token.IsCancellationRequested) Unavailable(); });
                 var element = new MediaPlayerElement { AreTransportControlsEnabled = true };
                 element.SetMediaPlayer(player);
                 host.Content = element;
@@ -234,9 +271,11 @@ public sealed partial class BrowserPane
             var scroll = new ScrollViewer { Content = view, ZoomMode = ZoomMode.Enabled, MinZoomFactor = .1f, MaxZoomFactor = 8,
                 HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
             host.Content = scroll;
+            bool fit = true;
+            scroll.SizeChanged += (_, e) => { if (fit) view.Width = Math.Max(1, e.NewSize.Width - 12); };
             Tool(options, "−", () => scroll.ChangeView(null, null, Math.Max(.1f, scroll.ZoomFactor / 1.25f)));
             Tool(options, "+", () => scroll.ChangeView(null, null, Math.Min(8, scroll.ZoomFactor * 1.25f)));
-            Tool(options, "适应", () => { view.Width = Math.Max(1, host.ActualWidth - 12); scroll.ChangeView(0, 0, 1); });
+            Tool(options, "适应", () => { fit = true; view.Width = Math.Max(1, host.ActualWidth - 12); scroll.ChangeView(0, 0, 1); });
             if (picture)
             {
                 var decoder = await BitmapDecoder.CreateAsync(stream);
@@ -259,12 +298,13 @@ public sealed partial class BrowserPane
                 var rotate = new RotateTransform();
                 view.RenderTransform = rotate;
                 Tool(options, "旋转", () => rotate.Angle += 90);
-                Tool(options, "原始", () => { view.Width = decoder.PixelWidth; scroll.ChangeView(0, 0, 1); });
+                Tool(options, "原始", () => { fit = false; view.Width = decoder.PixelWidth; scroll.ChangeView(0, 0, 1); });
             }
             else
             {
                 var pdf = await PdfDocument.LoadFromStreamAsync(stream);
                 token.ThrowIfCancellationRequested();
+                if (pdf.PageCount == 0) { Unavailable(); return; }
                 uint page = 0;
                 bool rendering = false;
                 async void Draw(int delta)
@@ -286,7 +326,7 @@ public sealed partial class BrowserPane
                         view.Source = bitmap;
                         info.Text = $"{item.Name} · {page + 1}/{pdf.PageCount}";
                     }
-                    catch (Exception ex) { if (!token.IsCancellationRequested) info.Text = ex.Message; }
+                    catch (Exception ex) { if (!token.IsCancellationRequested) Unavailable(ex); }
                     finally { rendering = false; }
                 }
                 Tool(options, "上一页", () => Draw(-1));
@@ -294,6 +334,6 @@ public sealed partial class BrowserPane
                 Draw(0);
             }
         }
-        catch (Exception ex) { if (!token.IsCancellationRequested) host.Content = "预览不可用 · " + ex.Message; }
+        catch (Exception ex) { if (!token.IsCancellationRequested) Unavailable(ex); }
     }
 }

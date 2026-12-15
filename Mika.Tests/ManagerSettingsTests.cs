@@ -10,14 +10,26 @@ public sealed class ManagerSettingsTests : IDisposable
     public void Dispose() => root.Delete(true);
 
     [Fact]
-    public void MissingSettingsPreserveExistingDefaults()
+    public void MissingSettingsStartAtComputer()
     {
         var value = ManagerSettings.Load(SettingsFile);
         Assert.Equal(ManagerTheme.System, value.Theme);
-        Assert.Equal(StartFolder.Home, value.Startup);
+        Assert.Equal(StartFolder.Computer, value.Startup);
+        Assert.Equal(Browser.Computer, value.StartPath());
         Assert.True(value.ShowSizeBars);
         Assert.Equal("current", value.TabPath("current"));
         Assert.False(File.Exists(SettingsFile));
+    }
+
+    [Fact]
+    public void PinsSurviveReloadAndToggleByCanonicalPath()
+    {
+        var initial = new ManagerSettings(ManagerTheme.Dark);
+        initial.ToggleFolder(root.FullName + Path.DirectorySeparatorChar).Save(SettingsFile);
+        var loaded = ManagerSettings.Load(SettingsFile);
+        Assert.Equal(root.FullName, Assert.Single(loaded.PinnedFolders!));
+        Assert.Equal(initial, loaded.ToggleFolder(root.FullName.ToUpperInvariant()));
+        Assert.Throws<IOException>(() => initial.ToggleFolder("relative"));
     }
 
     [Fact]

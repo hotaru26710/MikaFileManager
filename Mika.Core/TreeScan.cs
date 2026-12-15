@@ -2,8 +2,10 @@ namespace Mika.Core;
 
 public static class TreeScan
 {
-    public static bool Unsafe(FileSystemInfo info) =>
-        (info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline |
+    public static bool Unsafe(FileSystemInfo info) => Unsafe(info.Attributes);
+
+    internal static bool Unsafe(FileAttributes attributes) =>
+        (attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline |
             (FileAttributes)0x440000)) != 0;
 
     public static void CheckDirectory(string path)

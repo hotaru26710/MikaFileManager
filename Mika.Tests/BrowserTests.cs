@@ -6,6 +6,149 @@ namespace Mika.Tests;
 public class BrowserTests
 {
     [Fact]
+    public async Task DirectoryReadMatchesStableNameSortForMixedScriptsAndTypes()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            foreach (string name in new[] { "z", "测试", "a", "ä", "a-1", "b", "ß" })
+            {
+                root.CreateSubdirectory(name);
+                File.WriteAllText(Path.Combine(root.FullName, name + ".txt"), name);
+            }
+            var expected = root.EnumerateFileSystemInfos().OrderByDescending(i => i is DirectoryInfo)
+                .ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Select(i => i.Name).ToArray();
+            var browser = new Browser(new());
+            await browser.Navigate(root.FullName);
+            Assert.Equal(expected, browser.Entries.Select(e => e.Name));
+            Assert.Equal(1d, browser.Entries.Sum(browser.SizeShare), 8);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task BackgroundSortKeepsDirectoryOrderAcrossFiltersUsageAndRefresh()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var a = root.CreateSubdirectory("a").FullName;
+            var b = root.CreateSubdirectory("b").FullName;
+            File.WriteAllText(Path.Combine(root.FullName, "first.txt"), "a");
+            File.WriteAllText(Path.Combine(root.FullName, "last.txt"), "abcd");
+            var browser = new Browser(new());
+            await browser.Navigate(root.FullName);
+            browser.Filter = ".txt";
+            await browser.SortAsync("Size");
+            Assert.Equal(["last.txt", "first.txt"], browser.Entries.Select(e => e.Name));
+            browser.Filter = "";
+            browser.SetUsage(new() { [a] = new(a, true, "", Bytes: 1), [b] = new(b, true, "", Bytes: 2) });
+            var snapshot = browser.Entries;
+            Assert.Equal(["b", "a", "last.txt", "first.txt"], snapshot.Select(e => e.Name));
+            browser.Filter = "first";
+            Assert.Single(browser.Entries);
+            browser.Filter = "";
+            Assert.Same(snapshot, browser.Entries);
+            await browser.SortAsync("Size");
+            await browser.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal(["a", "b", "first.txt", "last.txt"], browser.Entries.Select(e => e.Name));
+            browser.ShowResults([snapshot[0], snapshot[1]]);
+            await browser.SortAsync("Name");
+            Assert.Equal(["a", "b"], browser.Entries.Select(e => e.Name));
+            browser.Filter = "txt";
+            Assert.Equal(["first.txt", "last.txt"], browser.Entries.Select(e => e.Name));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task DirectoryRecordsIncludeHiddenMetadataAndFilterOnlyTheLeaf()
+    {
+        var root = Directory.CreateTempSubdirectory("ParentOnly");
+        try
+        {
+            var path = Path.Combine(root.FullName, "混合.Text");
+            File.WriteAllBytes(path, [1, 2, 3]);
+            if (OperatingSystem.IsWindows()) File.SetAttributes(path, FileAttributes.Hidden);
+            root.CreateSubdirectory("folder");
+            var browser = new Browser(new());
+            await browser.Navigate(root.FullName);
+            Assert.Equal(2, browser.Entries.Length);
+            Assert.True(browser.Entries[0].Folder);
+            Assert.Null(browser.Entries[0].Bytes);
+            browser.Filter = "ParentOnly";
+            Assert.Empty(browser.Entries);
+            browser.Filter = "合.TEX";
+            var file = Assert.Single(browser.Entries);
+            Assert.Equal(path, file.Path);
+            Assert.Equal(3L, file.Bytes);
+            Assert.Equal(File.GetLastWriteTime(path), file.Modified);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task HeadersToggleWithinFolderAndFileGroups()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            root.CreateSubdirectory("z");
+            var a = Path.Combine(root.FullName, "a.txt");
+            var b = Path.Combine(root.FullName, "b.pdf");
+            File.WriteAllText(a, "123");
+            File.WriteAllText(b, "1");
+            File.SetLastWriteTime(a, DateTime.Today.AddDays(-2));
+            var browser = new Browser(new VolumeIndex());
+            await browser.Navigate(root.FullName);
+            foreach (var column in new[] { "Name", "Size", "Date", "Kind" })
+            {
+                browser.Sort(column);
+                Assert.True(browser.Entries[0].Folder);
+                var first = browser.Entries[1];
+                var second = browser.Entries[2];
+                if (column == "Size") Assert.Equal(3, first.Bytes);
+                if (column == "Date") Assert.Equal(b, first.Path);
+                if (column == "Kind") Assert.True(StringComparer.CurrentCultureIgnoreCase.Compare(first.Kind, second.Kind) < 0);
+                browser.Sort(column);
+                Assert.True(browser.Entries[0].Folder);
+                Assert.Equal(second, browser.Entries[1]);
+                Assert.Equal(first, browser.Entries[2]);
+            }
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task DirectoryConditionsCanBeRemovedIndependentlyWithoutRetyping()
+    {
+        var temp = Directory.CreateTempSubdirectory();
+        try
+        {
+            var nested = temp.CreateSubdirectory("nested");
+            File.WriteAllText(Path.Combine(nested.FullName, "report.txt"), "nested");
+            for (int i = 0; i < 200; i++)
+                File.WriteAllBytes(Path.Combine(temp.FullName, $"report-{i}.txt"), new byte[i]);
+            var browser = new Browser(new VolumeIndex());
+            await browser.Navigate(temp.FullName);
+            browser.Filter = "report";
+            Assert.Equal(200, browser.Entries.Length);
+            browser.SetConditions(false, 150, DateTime.Now.AddDays(-7));
+            Assert.Equal(50, browser.Entries.Length);
+            browser.SetConditions(false, null, browser.ModifiedSince);
+            Assert.Equal(200, browser.Entries.Length);
+            browser.SetConditions(true, null, null);
+            Assert.Empty(browser.Entries);
+            browser.SetConditions(null, null, null);
+            Assert.Equal("report", browser.Filter);
+            Assert.Equal(200, browser.Entries.Length);
+            await browser.Navigate(nested.FullName);
+            Assert.Single(browser.Entries);
+        }
+        finally { temp.Delete(true); }
+    }
+
+    [Fact]
     public async Task SizeSharesUseAllDirectFilesEvenWhenFilteredOrReordered()
     {
         var temp = Directory.CreateTempSubdirectory();

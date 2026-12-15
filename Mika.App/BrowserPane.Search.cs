@@ -17,10 +17,66 @@ public sealed partial class BrowserPane
         catalogs.Clear();
     }
 
-    void NativeSearch(object sender, Microsoft.UI.Xaml.Input.RightTappedRoutedEventArgs e)
+    internal event Action<bool>? LocalRequested;
+
+    internal string SearchText => Model.InComputer ? GlobalBox.Text : Model.Filter;
+
+    void SubmitGlobal(object sender, RoutedEventArgs args) => LocalRequested?.Invoke(false);
+
+    void SubmitQuery(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs args)
     {
-        e.Handled = true;
-        Search(sender, e);
+        if (args.Key != Windows.System.VirtualKey.Enter || Model.InBin) return;
+        args.Handled = true;
+        if (!args.KeyStatus.WasKeyDown) LocalRequested?.Invoke(false);
+    }
+
+    (bool Searching, bool? Folders, long? Bytes, DateTime? Since) shownConditions;
+
+    void ShowConditions()
+    {
+        Conditions.IsHitTestVisible = Model.Idle;
+        var current = (Model.Searching, Model.FoldersOnly, Model.MinimumBytes, Model.ModifiedSince);
+        if (current == shownConditions) return;
+        shownConditions = current;
+        Conditions.Children.Clear();
+        Conditions.Visibility = Show(!Model.Searching && Model.HasConditions);
+        if (Conditions.Visibility == Visibility.Collapsed) return;
+        void Chip(string text, Action remove)
+        {
+            var button = new Button { Content = text + " ×", Padding = new Thickness(6, 2, 6, 2) };
+            button.Click += (_, _) => { if (Model.Idle) remove(); };
+            Conditions.Children.Add(button);
+        }
+        if (Model.FoldersOnly is bool folders)
+            Chip(folders ? "文件夹" : "文件", () => Model.SetConditions(null, Model.MinimumBytes, Model.ModifiedSince));
+        if (Model.MinimumBytes != null)
+            Chip("≥ 1 MiB", () => Model.SetConditions(Model.FoldersOnly, null, Model.ModifiedSince));
+        if (Model.ModifiedSince != null)
+            Chip("近 7 天", () => Model.SetConditions(Model.FoldersOnly, Model.MinimumBytes, null));
+    }
+
+    void SearchOptions(object sender, RoutedEventArgs args)
+    {
+        var menu = Motion.Menu();
+        void AddOption(string label, Action action)
+        {
+            var item = new MenuFlyoutItem { Text = label };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
+        AddOption("当前目录 · 清除条件", () => Model.SetConditions(null, null, null));
+        foreach (bool folder in new[] { false, true })
+            AddOption(folder ? "仅文件夹" : "仅文件", () => Model.SetConditions(folder, Model.MinimumBytes, Model.ModifiedSince));
+        AddOption("大小 ≥ 1 MiB", () => Model.SetConditions(Model.FoldersOnly, 1048576, Model.ModifiedSince));
+        AddOption("最近 7 天修改", () => Model.SetConditions(Model.FoldersOnly, Model.MinimumBytes, DateTime.Now.AddDays(-7)));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        AddOption("包含子目录…  Ctrl+F", () => LocalRequested?.Invoke(false));
+        AddOption("自然语言查找…  Ctrl+Q", () => LocalRequested?.Invoke(true));
+        AddOption("高级索引搜索…", () => AdvancedSearch(sender, args));
+        var drive = new MenuFlyoutItem { Text = $"全盘搜索 {Path.GetPathRoot(Model.Current)}…", IsEnabled = !string.IsNullOrWhiteSpace(Model.Filter) };
+        drive.Click += Search;
+        menu.Items.Add(drive);
+        menu.ShowAt(DiskSearch);
     }
 
     async void AdvancedSearch(object sender, RoutedEventArgs args)
@@ -36,7 +92,7 @@ public sealed partial class BrowserPane
             var historyFile = Path.Combine(DataFolder, "history.txt");
             var savedFile = Path.Combine(DataFolder, "saved.txt");
             var panel = new StackPanel { Spacing = 8 };
-            var roots = new TextBox { Header = "搜索范围（分号分隔）", Text = Path.GetPathRoot(Model.Current) };
+            var roots = new TextBox { Header = "搜索范围（分号分隔）", Text = Model.Current };
             var skip = new TextBox { Header = "排除目录（完整路径，分号分隔）" };
             var query = new TextBox { MaxLength = 1024, Header = "条件 · name:*.zip size:>1MB py:wj fuzzy:abc regex:^a", Text = Model.Filter };
             var status = new TextBlock { Text = "开始后将文件名、路径和时间等明文缓存到本机 Mika 目录。", TextWrapping = TextWrapping.Wrap };
@@ -142,17 +198,17 @@ public sealed partial class BrowserPane
             {
                 Remember(historyFile);
                 Model.Filter = query.Text;
-                Model.ShowResults(entries);
+                Model.ShowResults(entries, roots.Text);
             }
         }
-        catch (Exception ex) { Model.Status = ex.Message; }
+        catch (Exception ex) { Model.Error = ex.Message; }
         finally
         {
             closed = true;
             pending?.Cancel();
             await gate.WaitAsync();
             foreach (var cat in catalogs.Values) cat.Running.Set();
-            if (!IsLoaded) ClearCatalogs();
+            if (!tabActive || !IsLoaded) ClearCatalogs();
             interacting = false;
             gate.Dispose();
         }

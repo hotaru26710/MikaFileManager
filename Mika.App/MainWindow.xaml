@@ -2,57 +2,66 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
  <Grid x:Name="Root" PreviewKeyDown="WindowKeys" Background="{ThemeResource MikaCanvas}">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <TitleBar x:Name="WindowHeader" Background="{ThemeResource MikaBar}">
-   <TitleBar.LeftHeader>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid x:Name="Caption" Height="48" ColumnDefinitions="*,Auto" Background="{ThemeResource MikaCanvas}">
+   <Grid x:Name="WindowHeader" Background="Transparent">
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
-     <Image Source="ms-appx:///Assets/Mika.png" Width="16" Height="16" Margin="14,0,8,0"/>
-     <TextBlock Text="Mika 文件管理器" FontSize="12" VerticalAlignment="Center"/>
-     <Button Click="OpenRemote" ToolTipService.ToolTip="远程设备" AutomationProperties.Name="远程设备" Style="{StaticResource SubtleButtonStyle}"><FontIcon Glyph="&#xE770;" FontSize="16"/></Button>
+     <Image Source="ms-appx:///Assets/Mika.png" Width="20" Height="20" Margin="14,0,2,0"/>
+     <TextBlock Text="Mika" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
     </StackPanel>
-   </TitleBar.LeftHeader>
-   <TitleBar.RightHeader>
-    <Button x:Name="Gear" Click="OpenSettings" Style="{StaticResource SubtleButtonStyle}" Width="40" Height="32"
-            AutomationProperties.Name="设置" Padding="0">
-     <FontIcon Glyph="&#xE713;" FontSize="16"/>
+   </Grid>
+   <Button Grid.Column="1" x:Name="Gear" Click="OpenSettings" Style="{StaticResource SubtleButtonStyle}" Width="40" Height="32"
+           ToolTipService.ToolTip="设置" AutomationProperties.Name="设置" Padding="0">
+    <FontIcon Glyph="&#xE713;" FontSize="16"/>
+   </Button>
+  </Grid>
+  <Grid Grid.Row="1" x:Name="BrowserHost" RowDefinitions="Auto,*">
+   <TabView x:Name="Tabs" VerticalAlignment="Stretch" VerticalContentAlignment="Stretch" AddTabButtonClick="NewTab" TabCloseRequested="CloseTab"
+            SelectionChanged="TabChanged" CanDragTabs="True" CanReorderTabs="True" AllowDrop="True" TabWidthMode="SizeToContent">
+    <TabView.TabStripFooter>
+     <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="4" Margin="8,0">
+      <Button Click="PaneMenu" Style="{StaticResource SubtleButtonStyle}" AutomationProperties.Name="布局、标签与工作区" ToolTipService.ToolTip="布局、标签与工作区">
+       <FontIcon Glyph="&#xE712;" FontSize="16"/>
+      </Button>
+      <ToggleButton x:Name="Split" Height="32" CornerRadius="6" Click="ToggleSplit" ToolTipService.ToolTip="双栏 · F6 切换焦点">
+       <StackPanel Orientation="Horizontal" Spacing="6">
+        <FontIcon Glyph="&#xE8A9;" FontSize="14"/><TextBlock Text="双栏"/>
+       </StackPanel>
+      </ToggleButton>
+     </StackPanel>
+    </TabView.TabStripFooter>
+   </TabView>
+   <Grid x:Name="tabPages" Grid.Row="1"/>
+  </Grid>
+  <Grid x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed">
+   <Grid.Resources>
+    <Style x:Key="SettingsCard" TargetType="StackPanel">
+     <Setter Property="Background" Value="{ThemeResource MikaSurface}"/>
+     <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
+     <Setter Property="BorderThickness" Value="1"/>
+     <Setter Property="CornerRadius" Value="10"/>
+     <Setter Property="Padding" Value="18,14"/>
+     <Setter Property="Spacing" Value="12"/>
+    </Style>
+   </Grid.Resources>
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <StackPanel Orientation="Horizontal" MaxWidth="760" Padding="16,12,16,6" Spacing="10">
+    <Button x:Name="SettingsBack" Click="LeaveSettings" AutomationProperties.Name="返回文件管理器" Style="{StaticResource SubtleButtonStyle}">
+     <FontIcon Glyph="&#xE72B;" FontSize="18"/>
     </Button>
-   </TitleBar.RightHeader>
-  </TitleBar>
-  <TabView Grid.Row="1" x:Name="Tabs" AddTabButtonClick="NewTab" TabCloseRequested="CloseTab"
-           SelectionChanged="TabChanged" CanDragTabs="True" CanReorderTabs="True" AllowDrop="True" TabWidthMode="SizeToContent">
-   <TabView.TabStripFooter>
-    <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="4" Margin="8,0">
-     <Button Click="PaneMenu" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="布局与标签">
-      <FontIcon Glyph="&#xE712;" FontSize="16"/>
-     </Button>
-     <ToggleButton x:Name="Split" Click="ToggleSplit" ToolTipService.ToolTip="双栏 · F6 切换焦点">
-      <StackPanel Orientation="Horizontal" Spacing="6">
-       <FontIcon Glyph="&#xE8A9;" FontSize="14"/><TextBlock Text="双栏"/>
-      </StackPanel>
-     </ToggleButton>
-     <Button Click="SearchHere" ToolTipService.ToolTip="搜索当前文件夹及子目录 (Ctrl+F)" Style="{StaticResource SubtleButtonStyle}">
-      <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE721;" FontSize="14"/><TextBlock Text="文件夹搜索"/></StackPanel>
-     </Button>
-     <Button Click="OpenWorkspace" ToolTipService.ToolTip="跨标签收藏引用 (Ctrl+Shift+P)" Style="{StaticResource SubtleButtonStyle}">
-      <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE734;" FontSize="14"/><TextBlock Text="工作区"/></StackPanel>
-     </Button>
+    <TextBlock Text="设置" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+   </StackPanel>
+   <ScrollViewer Grid.Row="1" x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <StackPanel MaxWidth="760" Padding="16,0,16,20" Spacing="10">
+    <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,10,0,2">
+     <FontIcon Glyph="&#xE790;" FontSize="16" Foreground="{ThemeResource MikaBrand}"/>
+     <TextBlock Text="外观与配色" FontSize="16" FontWeight="SemiBold"/>
     </StackPanel>
-   </TabView.TabStripFooter>
-  </TabView>
-  <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-   <StackPanel MaxWidth="760" Padding="24,20,24,36" Spacing="12">
-    <StackPanel Orientation="Horizontal" Spacing="12">
-     <Button x:Name="SettingsBack" Click="LeaveSettings" AutomationProperties.Name="返回文件管理器" Style="{StaticResource SubtleButtonStyle}">
-      <FontIcon Glyph="&#xE72B;" FontSize="18"/>
-     </Button>
-     <TextBlock Text="设置" Style="{ThemeResource TitleTextBlockStyle}"/>
-    </StackPanel>
-    <TextBlock Text="个性化" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,10,0,0"/>
-    <StackPanel Background="{ThemeResource MikaSurface}" Padding="20" CornerRadius="10" Spacing="16">
+    <StackPanel Style="{StaticResource SettingsCard}">
      <ComboBox x:Name="ThemeChoice" Header="外观模式" HorizontalAlignment="Stretch">
       <x:String>跟随系统</x:String><x:String>浅色</x:String><x:String>深色</x:String>
      </ComboBox>
-     <TextBlock Text="主题配色"/>
+     <TextBlock Text="主题色用于导航选中背景、文件图标和状态提示。" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
      <RadioButtons x:Name="PaletteChoice" MaxColumns="5" AutomationProperties.Name="主题配色">
       <RadioButton AutomationProperties.Name="海洋蓝"><StackPanel Orientation="Horizontal" Spacing="6"><Ellipse Width="14" Height="14" Fill="#2183D9"/><TextBlock Text="海洋蓝"/></StackPanel></RadioButton>
       <RadioButton AutomationProperties.Name="青竹绿"><StackPanel Orientation="Horizontal" Spacing="6"><Ellipse Width="14" Height="14" Fill="#15976D"/><TextBlock Text="青竹绿"/></StackPanel></RadioButton>
@@ -60,76 +69,135 @@
       <RadioButton AutomationProperties.Name="樱花粉"><StackPanel Orientation="Horizontal" Spacing="6"><Ellipse Width="14" Height="14" Fill="#DB5488"/><TextBlock Text="樱花粉"/></StackPanel></RadioButton>
       <RadioButton AutomationProperties.Name="琥珀橙"><StackPanel Orientation="Horizontal" Spacing="6"><Ellipse Width="14" Height="14" Fill="#D98016"/><TextBlock Text="琥珀橙"/></StackPanel></RadioButton>
      </RadioButtons>
-     <TextBlock Text="配色用于导航选中背景、文件图标和状态提示。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
     </StackPanel>
-    <StackPanel Background="{ThemeResource MikaSurface}" Padding="20,12" CornerRadius="10">
-     <ToggleSwitch x:Name="AutoSize" Header="后台统计文件夹大小（估算）" />
-     <ToggleSwitch x:Name="Allocated" Header="按磁盘分配空间统计文件夹" />
-     <ToggleSwitch x:Name="SizeBars" Header="文件大小占比" OnContent="开" OffContent="关" />
+    <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,10,0,2">
+     <FontIcon Glyph="&#xE9D2;" FontSize="16" Foreground="{ThemeResource MikaBrand}"/>
+     <TextBlock Text="文件大小" FontSize="16" FontWeight="SemiBold"/>
     </StackPanel>
-    <TextBlock Text="启动与标签页" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,10,0,0"/>
-    <StackPanel Background="{ThemeResource MikaSurface}" Padding="20" CornerRadius="10" Spacing="16">
+    <StackPanel Style="{StaticResource SettingsCard}">
+     <Grid ColumnSpacing="12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+       <TextBlock Text="后台估算文件夹大小" TextWrapping="Wrap"/>
+       <TextBlock Text="浏览时在后台统计，结果为估算值。" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" x:Name="AutoSize" AutomationProperties.Name="后台估算文件夹大小" VerticalAlignment="Center" MinWidth="0" OnContent="开" OffContent="关"/>
+     </Grid>
+     <Grid ColumnSpacing="12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+       <TextBlock Text="按磁盘占用统计" TextWrapping="Wrap"/>
+       <TextBlock Text="使用文件在磁盘上实际分配的空间。" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" x:Name="Allocated" AutomationProperties.Name="按磁盘占用统计" VerticalAlignment="Center" MinWidth="0" OnContent="开" OffContent="关"/>
+     </Grid>
+     <Grid ColumnSpacing="12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Spacing="2">
+       <TextBlock Text="显示大小占比" TextWrapping="Wrap"/>
+       <TextBlock Text="在文件列表中用色条表示大小占比。" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" x:Name="SizeBars" AutomationProperties.Name="显示大小占比" VerticalAlignment="Center" MinWidth="0" OnContent="开" OffContent="关"/>
+     </Grid>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,10,0,2">
+     <FontIcon Glyph="&#xE8E5;" FontSize="16" Foreground="{ThemeResource MikaBrand}"/>
+     <TextBlock Text="启动与标签页" FontSize="16" FontWeight="SemiBold"/>
+    </StackPanel>
+    <StackPanel Style="{StaticResource SettingsCard}">
+     <StackPanel Spacing="6">
+      <TextBlock Text="Windows 右键菜单" FontWeight="SemiBold"/>
+      <TextBlock Text="为当前用户的文件夹、目录空白处和驱动器添加“用 Mika 打开”。点击后立即生效，不改变默认打开程序。" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+       <Button x:Name="InstallVerb" Content="添加或更新" Click="InstallExplorerMenu"/>
+       <Button Content="移除菜单" Click="RemoveExplorerMenu"/>
+      </StackPanel>
+      <TextBlock x:Name="IntegrationStatus" FontSize="13" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+     </StackPanel>
      <ComboBox x:Name="StartupChoice" Header="启动时打开" HorizontalAlignment="Stretch">
-      <x:String>用户主目录</x:String><x:String>桌面</x:String><x:String>文档</x:String><x:String>图片</x:String>
+      <x:String>用户主目录</x:String><x:String>桌面</x:String><x:String>文档</x:String><x:String>图片</x:String><x:String>此电脑</x:String>
      </ComboBox>
      <ComboBox x:Name="TabChoice" Header="新标签页打开" HorizontalAlignment="Stretch">
       <x:String>当前文件夹</x:String><x:String>启动目录</x:String>
      </ComboBox>
     </StackPanel>
-    <TextBlock Text="AI 搜索" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,10,0,0"/>
-    <StackPanel Background="{ThemeResource MikaSurface}" Padding="20" CornerRadius="10" Spacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="10" Margin="2,10,0,2">
+     <FontIcon Glyph="&#xE721;" FontSize="16" Foreground="{ThemeResource MikaBrand}"/>
+     <TextBlock Text="自然语言查找" FontSize="16" FontWeight="SemiBold"/>
+    </StackPanel>
+    <StackPanel Style="{StaticResource SettingsCard}">
      <ComboBox x:Name="EngineChoice" Header="查询模型" HorizontalAlignment="Stretch" SelectionChanged="EngineChanged"/>
-     <TextBlock x:Name="EngineHint" TextWrapping="Wrap"/>
+     <TextBlock x:Name="EngineHint" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
      <PasswordBox x:Name="ApiKey" Header="API Key · 按服务商保存在 Windows 凭据库" MaxLength="512" Visibility="Collapsed"/>
      <CheckBox x:Name="ForgetKey" Content="保存时移除该服务商的密钥" Visibility="Collapsed"/>
     </StackPanel>
-    <TextBlock x:Name="SettingsNotice" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-    <StackPanel Orientation="Horizontal" Spacing="8">
-     <Button Content="保存" Style="{StaticResource AccentButtonStyle}" Click="SaveSettings"/>
-     <Button Content="取消" Click="LeaveSettings"/>
-     <Button Content="恢复默认值" Click="ResetSettings"/>
-    </StackPanel>
+    <TextBlock Text="保存后应用更改。返回或取消会放弃本次修改。" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
    </StackPanel>
-  </ScrollViewer>
-  <Grid Grid.Row="1" x:Name="SearchLayer" Visibility="Collapsed" Background="#22000000">
-   <Border Background="Transparent" PointerPressed="DismissSearch"/>
-   <ContentControl x:Name="SearchHost" MaxWidth="720" VerticalAlignment="Top" HorizontalContentAlignment="Stretch"
-                   HorizontalAlignment="Stretch" Margin="12,14,12,12" IsTabStop="False"/>
+   </ScrollViewer>
+   <Border Grid.Row="2" Background="{ThemeResource MikaBar}" BorderThickness="0,1,0,0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+    <Grid MaxWidth="760" Padding="16,12" ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Button Content="恢复默认值" Style="{StaticResource SubtleButtonStyle}" Click="ResetSettings"/>
+     <Button Grid.Column="1" Content="取消" MinWidth="76" Click="LeaveSettings"/>
+     <Button Grid.Column="2" Content="保存" MinWidth="76" Style="{StaticResource AccentButtonStyle}" Click="SaveSettings"/>
+    </Grid>
+   </Border>
   </Grid>
-  <Grid Grid.Row="1" x:Name="ConnectionLayer" Visibility="Collapsed" Background="#33000000">
+  <Grid x:Name="TransferStrip" Grid.Row="2" MinHeight="32" Background="{ThemeResource MikaBar}" Visibility="Collapsed">
+   <Button x:Name="TransferButton" Click="ShowQueue" Style="{StaticResource SubtleButtonStyle}"
+           HorizontalAlignment="Right" Margin="8,0" ToolTipService.ToolTip="传输队列 · Ctrl+J">
+    <StackPanel Orientation="Horizontal" Spacing="8">
+    <Viewbox Width="18" Height="18"><Grid>
+     <Ellipse Width="46" Height="46" Stroke="{ThemeResource MikaActive}" StrokeThickness="3"/>
+     <Ellipse x:Name="Ring" Width="46" Height="46" Stroke="{ThemeResource MikaBrand}" StrokeThickness="3" RenderTransformOrigin="0.5,0.5">
+      <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+     </Ellipse>
+    </Grid></Viewbox>
+     <TextBlock x:Name="PendingCount" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+    </StackPanel>
+   </Button>
+  </Grid>
+  <Grid Grid.Row="1" x:Name="SearchLayer" Visibility="Collapsed" Background="{ThemeResource MikaCanvas}">
+   <ContentControl x:Name="SearchHost" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch" IsTabStop="False"/>
+  </Grid>
+  <Grid Grid.Row="1" x:Name="ConnectionLayer" Visibility="Collapsed" Background="#42000000">
    <Border Background="Transparent" PointerPressed="DismissConnection"/>
-   <Grid x:Name="ConnectionCard" Margin="12" Padding="18" RowSpacing="12" CornerRadius="14" Background="{ThemeResource MikaSurface}" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+   <Grid x:Name="ConnectionCard" Margin="12" Padding="20" RowSpacing="16" CornerRadius="12" Background="{ThemeResource MikaSurface}" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <TextBlock x:Name="ConnectionTitle" FontSize="20" FontWeight="SemiBold"/>
+    <TextBlock x:Name="ConnectionTitle" Margin="0,0,44,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="18" FontWeight="SemiBold"/>
     <Button HorizontalAlignment="Right" Click="CloseConnectionClick" AutomationProperties.Name="关闭" Style="{StaticResource SubtleButtonStyle}"><FontIcon Glyph="&#xE711;" FontSize="14"/></Button>
     <ScrollViewer Grid.Row="1" x:Name="ConnectionScroll" HorizontalScrollBarVisibility="Disabled"/>
    </Grid>
   </Grid>
   <Border Grid.RowSpan="2" x:Name="Shade" Background="#42000000" Opacity="0" IsHitTestVisible="False"/>
-  <Grid Grid.RowSpan="2" x:Name="Bubble" CornerRadius="26" Margin="16" Width="52" Height="52" Visibility="Collapsed"
+  <Grid Grid.RowSpan="2" Visibility="{Binding Visibility,ElementName=Details,Mode=OneWay}">
+  <Grid x:Name="Bubble" CornerRadius="12" Margin="16" Width="52" Height="52" Visibility="Collapsed"
         HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{ThemeResource MikaSurface}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
    <Grid x:Name="Details" Visibility="Collapsed" Margin="16" RowSpacing="8">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
-    <TextBlock x:Name="Speed" FontWeight="SemiBold" VerticalAlignment="Center"/>
-    <ComboBox x:Name="ParallelCount" HorizontalAlignment="Right" SelectedIndex="1">
+    <Grid ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock Text="传输队列" FontSize="16" FontWeight="SemiBold"/>
+      <TextBlock x:Name="Speed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+     <ComboBox Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="并发传输数量" x:Name="ParallelCount" HorizontalAlignment="Right" SelectedIndex="1">
      <x:String>并发 1</x:String><x:String>并发 2</x:String><x:String>并发 3</x:String><x:String>并发 4</x:String>
     </ComboBox>
+    </Grid>
     <Grid x:Name="ChartArea" Grid.Row="1" Background="{ThemeResource MikaActive}" CornerRadius="8">
-     <Polyline x:Name="Chart" StrokeThickness="2" Stroke="{ThemeResource MikaBrand}" Stretch="None" Margin="6"/>
+     <Polyline x:Name="Chart" StrokeThickness="3" Stroke="{ThemeResource MikaBrand}" Stretch="None" Margin="6"/>
     </Grid>
     <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
      <Grid x:Name="JobRows" VerticalAlignment="Top"/>
     </ScrollViewer>
    </Grid>
-   <Button x:Name="TransferButton" Style="{StaticResource SubtleButtonStyle}" CornerRadius="25" Width="50" Height="50" Padding="0" Click="OpenQueue" ToolTipService.ToolTip="传输队列 · Ctrl+J" AutomationProperties.Name="传输队列">
-    <Grid>
-     <Ellipse Width="46" Height="46" Stroke="{ThemeResource MikaActive}" StrokeThickness="3"/>
-     <Ellipse x:Name="Ring" Width="46" Height="46" Stroke="{ThemeResource MikaBrand}" StrokeThickness="3" RenderTransformOrigin="0.5,0.5">
-      <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-     </Ellipse>
-     <FontIcon Glyph="&#xE896;" FontSize="19"/>
-    </Grid>
-   </Button>
   </Grid>
+  </Grid>
+  <Border x:Name="WarningToast" Grid.RowSpan="3" Canvas.ZIndex="1000" HorizontalAlignment="Left"
+          VerticalAlignment="Bottom" Background="#B4232A" CornerRadius="0,6,6,0" Margin="0,0,0,20"
+          MaxWidth="420" Padding="16,10" Visibility="Collapsed" IsHitTestVisible="False">
+   <TextBlock x:Name="WarningText" Foreground="White" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Assertive"/>
+  </Border>
  </Grid>
 </Window>

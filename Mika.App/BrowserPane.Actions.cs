@@ -26,44 +26,67 @@ public sealed partial class BrowserPane
         (ActionId.All, "全选", "Ctrl+A", "\uE8B3")
     ];
 
-    bool interacting;
+    bool interacting, fileMenuOpen;
+
+    void BuildQuickActions()
+    {
+        foreach (var (id, label, shortcut, icon) in Commands)
+        {
+            if (id is not (ActionId.Copy or ActionId.Rename or ActionId.Delete)) continue;
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+            content.Children.Add(new FontIcon { Glyph = icon, FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
+            content.Children.Add(new TextBlock { Text = label });
+            var button = new Button { Content = content, Tag = id, IsEnabled = false,
+                Style = (Style)Application.Current.Resources["SubtleButtonStyle"] };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+            ToolTipService.SetToolTip(button, $"{label} ({shortcut})");
+            button.Click += async (_, _) => await InvokeAsync(id);
+            QuickActions.Children.Add(button);
+        }
+    }
+
+    void ToolbarSizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        PreviewLabel.Visibility = Show(args.NewSize.Width >= 390);
+        if ((args.PreviousSize.Width >= 620) != (args.NewSize.Width >= 620))
+            QuickActions.Visibility = Show(args.NewSize.Width >= 620 && !Model.InBin);
+    }
+
+    void UpdateQuickActions()
+    {
+        QuickActions.Visibility = Show(FileToolbar.ActualWidth >= 620 && !Model.InBin);
+        foreach (Button button in QuickActions.Children)
+            button.IsEnabled = Model.Idle && Available((ActionId)button.Tag);
+    }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern uint GetClipboardSequenceNumber();
 
-    void CreateActions()
-    {
-        CreateCenters();
-        foreach (var command in Commands)
-        {
-            var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            panel.Children.Add(new FontIcon { Glyph = command.Icon, FontSize = 14 });
-            panel.Children.Add(new TextBlock { Text = command.Label });
-            var button = new Button { Content = panel, Style = (Style)Application.Current.Resources["SubtleButtonStyle"], Tag = command.Id, IsEnabled = Available(command.Id) };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, command.Label);
-            ToolTipService.SetToolTip(button, $"{command.Label} ({command.Shortcut})");
-            button.Click += async (_, _) => await InvokeAsync(command.Id);
-            Actions.Children.Add(button);
-        }
-    }
-
-    bool Available(ActionId id) => id switch
+    bool Available(ActionId id) => Model.InBin ? id == ActionId.All : id switch
     {
         ActionId.Paste or ActionId.All => true,
-        ActionId.Rename => Files.SelectedItems.Count == 1,
         _ => Files.SelectedItems.Count > 0
     };
 
     void SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        foreach (var item in args.AddedItems.Concat(args.RemovedItems))
-            if (Files.ContainerFromItem(item) is ListViewItem { ContentTemplateRoot: Grid row })
-                PaintSelection(row);
+        if (args.AddedItems.Count + args.RemovedItems.Count > 8 && Files.ItemsPanelRoot is { } panel)
+        {
+            // Select-all may affect thousands of rows. Recycled rows repaint on RowChanged.
+            foreach (var item in panel.Children)
+                if (item is ListViewItem { ContentTemplateRoot: Grid row } container)
+                    PaintSelection(row, isSelected: container.IsSelected);
+        }
+        else
+        {
+            foreach (var item in args.AddedItems.Concat(args.RemovedItems))
+                if (Files.ContainerFromItem(item) is ListViewItem { ContentTemplateRoot: Grid row })
+                    PaintSelection(row);
+        }
+        UpdateQuickActions();
         RenderPreview();
-        int count = Files.SelectedItems.Count;
-        SelectedCount.Text = count == 0 ? "" : $"已选中 {count} 项";
-        foreach (var button in Actions.Children.OfType<Button>())
-            button.IsEnabled = Model.Idle && Available((ActionId)button.Tag);
+        if (!selectionSummaryPending)
+            selectionSummaryPending = DispatcherQueue.TryEnqueue(UpdateSelectionSummary);
     }
 
     static Entry? Row(object source)
@@ -76,37 +99,90 @@ public sealed partial class BrowserPane
     void ContextMenu(object sender, RightTappedRoutedEventArgs e)
     {
         e.Handled = true;
+        if (Model.Busy) return;
         var row = Row(e.OriginalSource);
         if (row == null) Files.SelectedItems.Clear();
         else if (!Files.SelectedItems.Contains(row)) Files.SelectedItem = row;
-        CreateMenu(false).ShowAt(Files, e.GetPosition(Files));
+        if (row != null && !Model.InBin && Down(VirtualKey.Shift))
+        {
+            ShowSystemMenu(SelectedRows(), true);
+            return;
+        }
+        CreateMenu().ShowAt(Files, e.GetPosition(Files));
     }
 
-    void MoreActions(object sender, RoutedEventArgs args) => CreateMenu(true).ShowAt(More);
+    void MoreActions(object sender, RoutedEventArgs args) => CreateMenu().ShowAt(More);
 
     internal event Action<Entry>? ShareRequested;
 
-    MenuFlyout CreateMenu(bool overflow)
+    internal event Action<Entry[]>? PinRequested;
+
+    MenuFlyout CreateMenu()
     {
-        var menu = new MenuFlyout();
-        foreach (var command in Commands.Skip(overflow ? 3 : 0))
+        var menu = Motion.Menu();
+        menu.Opened += (_, _) => fileMenuOpen = true;
+        menu.Closed += (_, _) => fileMenuOpen = false;
+        if (Model.InBin)
         {
-            var item = new MenuFlyoutItem { Text = command.Label, KeyboardAcceleratorTextOverride = command.Shortcut,
+            var restore = new MenuFlyoutItem { Text = "恢复", IsEnabled = Files.SelectedItems.Count > 0 };
+            restore.Click += async (_, _) => await Model.RestoreItems(SelectedRows());
+            menu.Items.Add(restore);
+            return menu;
+        }
+        AddExplorerActions(menu);
+        int position = Files.SelectedItems.Count == 1 ? 1 : 0;
+        foreach (var command in Commands.Where(c => c.Id != ActionId.All && Available(c.Id)))
+        {
+            var item = new MenuFlyoutItem { Text = command.Id == ActionId.Rename && Files.SelectedItems.Count > 1 ? "批量重命名" : command.Label, KeyboardAcceleratorTextOverride = command.Shortcut,
                 Icon = new FontIcon { Glyph = command.Icon }, IsEnabled = Available(command.Id) };
             item.Click += async (_, _) => await InvokeAsync(command.Id);
-            menu.Items.Add(item);
+            menu.Items.Insert(position++, item);
         }
+        menu.Items.Insert(position, new MenuFlyoutSeparator());
         if (Files.SelectedItems.Count > 0)
         {
-            if (!overflow && Files.SelectedItems.Count == 1 && Files.SelectedItems[0] is Entry { Folder: true } folder)
+            if (Files.SelectedItems.Count == 1 && Files.SelectedItems[0] is Entry { Folder: true } folder)
             {
                 var share = new MenuFlyoutItem { Text = "共享此文件夹", Icon = new FontIcon { Glyph = "\uE72D" } };
                 share.Click += (_, _) => ShareRequested?.Invoke(folder);
                 menu.Items.Add(share);
             }
-            var history = new MenuFlyoutItem { Text = "历史版本" };
-            history.Click += async (_,_) => await OpenHub("文件时光机");
-            menu.Items.Add(history);
+            if (OtherPane?.Invoke() is { } other)
+            {
+                var copy = new MenuFlyoutItem { Text = "复制到另一栏" };
+                copy.Click += async (_, _) => await CopyAcross(other);
+                menu.Items.Insert(0, copy);
+            }
+            var previewItem = new MenuFlyoutItem { Text = PreviewOpen || floating != null ? "关闭预览" : "预览", KeyboardAcceleratorTextOverride = "Space" };
+            previewItem.Click += (_, _) => PreviewKey(VirtualKey.Space, false);
+            menu.Items.Add(previewItem);
+            var entries = References();
+            var copyText = new MenuFlyoutSubItem { Text = "复制为文本" };
+            foreach (var mode in new[] { "名称", "名称（不含扩展名）", "完整路径" })
+            {
+                var option = new MenuFlyoutItem { Text = mode };
+                option.Click += (_, _) =>
+                {
+                    try
+                    {
+                        var package = new DataPackage();
+                        package.SetText(string.Join(Environment.NewLine, entries.Select(e => mode switch
+                        {
+                            "完整路径" => e.Path,
+                            "名称（不含扩展名）" when !e.Folder && e.Name.LastIndexOf('.') > 0 => Path.GetFileNameWithoutExtension(e.Name),
+                            _ => e.Name
+                        })));
+                        Clipboard.SetContent(package);
+                        Model.Status = $"已复制 {entries.Length} 项{mode}";
+                    }
+                    catch (Exception error) { Model.Error = error.Message; }
+                };
+                copyText.Items.Add(option);
+            }
+            menu.Items.Add(copyText);
+            var pin = new MenuFlyoutItem { Text = "加入工作区" };
+            pin.Click += (_, _) => PinRequested?.Invoke(entries);
+            menu.Items.Add(pin);
         }
         return menu;
     }
@@ -116,30 +192,62 @@ public sealed partial class BrowserPane
     static bool Down(VirtualKey key) =>
         InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
 
-    async void Shortcut(object sender, KeyRoutedEventArgs e)
+    internal async void NavigationShortcut(KeyRoutedEventArgs e)
     {
-        if (CenterOpen)
-        {
-            if (e.Key == VirtualKey.Escape)
-            {
-                e.Handled = true;
-                if (Layout.DisplayMode == SplitViewDisplayMode.Overlay && Layout.IsPaneOpen) Layout.IsPaneOpen = false;
-                else await LeaveCenter();
-            }
-            return;
-        }
-        if (!interacting && Model.Idle && Down(VirtualKey.Menu) && e.Key == VirtualKey.D)
+        if (InUse || Down(VirtualKey.Shift)) return;
+        bool alt = Down(VirtualKey.Menu), ctrl = Down(VirtualKey.Control);
+        if (alt == ctrl) return;
+        if ((alt && e.Key == VirtualKey.D) || (ctrl && e.Key == VirtualKey.L))
         {
             e.Handled = true;
             BeginEdit();
             return;
         }
-        if (interacting || Model.Busy || Down(VirtualKey.Menu) || Down(VirtualKey.Shift)) return;
+        if (!alt) return;
+        if (e.Key == VirtualKey.Home)
+        {
+            e.Handled = true;
+            if (!e.KeyStatus.WasKeyDown) await Model.Navigate(Browser.Computer);
+            return;
+        }
+        var command = e.Key switch
+        {
+            VirtualKey.Left when Back.IsEnabled => Model.BackCommand,
+            VirtualKey.Right when Forward.IsEnabled => Model.ForwardCommand,
+            VirtualKey.Up when Up.IsEnabled => Model.UpCommand,
+            _ => null
+        };
+        if (command == null) return;
+        e.Handled = true;
+        if (e.KeyStatus.WasKeyDown) return;
+        await command.ExecuteAsync(null);
+        if (IsLoaded && Model.Idle) FocusList();
+    }
+
+    async void Shortcut(object sender, KeyRoutedEventArgs e)
+    {
+        if (archiveRequest != null && e.Key == VirtualKey.Escape)
+        {
+            e.Handled = true;
+            CancelArchive(sender, e);
+            return;
+        }
+        if (!InUse && !Model.InComputer && Down(VirtualKey.Menu) && e.Key == VirtualKey.P)
+        {
+            if (!e.KeyStatus.WasKeyDown) TogglePreview(sender, e);
+            e.Handled = true;
+            return;
+        }
+        if (InUse) return;
+        bool ctrl = Down(VirtualKey.Control);
         if (FilterBox.FocusState != FocusState.Unfocused || Editor.FocusState != FocusState.Unfocused) return;
         for (var el = FocusManager.GetFocusedElement(Root.XamlRoot) as DependencyObject; el != null; el = VisualTreeHelper.GetParent(el))
             if (el is TextBox) return;
-        if (!Down(VirtualKey.Control) && PreviewKey(e.Key, e.KeyStatus.WasKeyDown)) { e.Handled = true; return; }
-        ActionId? id = (Down(VirtualKey.Control), e.Key) switch
+        if (!Model.InComputer && !Model.InBin && ExplorerShortcut(e)) return;
+        if (Down(VirtualKey.Menu) || Down(VirtualKey.Shift)) return;
+        if (Model.InComputer && e.Key != VirtualKey.F5) return;
+        if (!ctrl && PreviewKey(e.Key, e.KeyStatus.WasKeyDown)) { e.Handled = true; return; }
+        ActionId? id = (ctrl, e.Key) switch
         {
             (true, VirtualKey.C) => ActionId.Copy,
             (true, VirtualKey.X) => ActionId.Cut,
@@ -158,24 +266,25 @@ public sealed partial class BrowserPane
 
     async Task InvokeAsync(ActionId id)
     {
-        if (Model.Busy || interacting || !Available(id) || Model.Current.Length == 0) return;
+        if (Model.InComputer || Model.Busy || interacting || !Available(id) || Model.Current.Length == 0) return;
         interacting = true;
         try
         {
-            var selection = Files.SelectedItems.Cast<Entry>().ToArray();
-            var paths = selection.Select(i => i.Path).ToArray();
+            if (id == ActionId.All)
+            {
+                Files.SelectAll();
+                return;
+            }
+            Entry[] selection = id == ActionId.Paste ? [] : SelectedRows();
             switch (id)
             {
-                case ActionId.All:
-                    Files.SelectAll();
-                    break;
                 case ActionId.Cut:
                 case ActionId.Copy:
                     var package = new DataPackage { RequestedOperation = id == ActionId.Cut ?
                         DataPackageOperation.Move : DataPackageOperation.Copy };
                     package.SetStorageItems(await StorageItems(selection), false);
                     Clipboard.SetContent(package);
-                    Model.Status = $"{(id == ActionId.Cut ? "已剪切" : "已复制")} {paths.Length} 项";
+                    Model.Status = $"{(id == ActionId.Cut ? "已剪切" : "已复制")} {selection.Length} 项";
                     break;
                 case ActionId.Paste:
                     var sequence = GetClipboardSequenceNumber();
@@ -190,6 +299,11 @@ public sealed partial class BrowserPane
                     }
                     break;
                 case ActionId.Rename:
+                    if (selection.Length > 1)
+                    {
+                        await RenameMany(selection);
+                        break;
+                    }
                     var entry = selection.Single();
                     var input = new TextBox { Text = entry.Name };
                     input.Loaded += (_, _) =>
@@ -198,18 +312,25 @@ public sealed partial class BrowserPane
                         input.Select(0, entry.Folder ? entry.Name.Length : Path.GetFileNameWithoutExtension(entry.Name).Length);
                     };
                     if (await Confirm("重命名", input, "确定") && input.Text != entry.Name)
-                        await Modify(FileAction.Rename, paths, input.Text);
+                    {
+                        await Modify(FileAction.Rename, [entry.Path], input.Text);
+                        if (Model.Error.Length == 0) SelectPath(Path.Combine(entry.Location, input.Text));
+                    }
                     break;
                 case ActionId.Delete:
-                    var subject = paths.Length == 1 ? paths[0] : $"选中的 {paths.Length} 个项目";
-                    var risks = LastGraph == null ? "可在功能中心分析依赖。" :
-                        $"上次扫描发现 {paths.Sum(p => LastGraph.Incoming(p).Count())} 条关联，结果可能过期。{DependencyGraph.Limits}";
-                    if (await Confirm("确认删除", $"将{subject}移至回收站？\n若系统提示永久删除，请核对后再决定。\n{risks}", "删除"))
-                        await Modify(FileAction.Delete, paths, "");
+                    var sample = string.Join("\n", selection.Take(4).Select(i => i.Path));
+                    if (selection.Length > 4) sample += $"\n另有 {selection.Length - 4} 项";
+                    var warning = new TextBlock
+                    {
+                        Text = "将请求系统移入回收站。如果系统提示永久删除，确认后将无法从回收站还原。\n\n" + sample,
+                        TextWrapping = TextWrapping.Wrap, MaxWidth = 440, MaxLines = 14, TextTrimming = TextTrimming.CharacterEllipsis
+                    };
+                    if (await Confirm($"删除这 {selection.Length} 项？", warning, "删除"))
+                        await Modify(FileAction.Delete, selection.Select(i => i.Path).ToArray(), "");
                     break;
             }
         }
-        catch (Exception error) { Model.Status = error.Message; }
+        catch (Exception error) { Model.Error = error.Message; }
         finally { interacting = false; Files.Focus(FocusState.Programmatic); }
     }
 
@@ -224,7 +345,10 @@ public sealed partial class BrowserPane
     Task Modify(FileAction action, string[] paths, string target)
     {
         var owner = ownerHandle;
-        return Model.ModifyAsync(() => ShellFiles.ExecuteAsync(action, paths, target, owner));
+        Task Execute() => ShellFiles.ExecuteAsync(action, paths, target, owner);
+        return Model.ModifyAsync(() => action == FileAction.Rename
+            ? TrackEdit("重命名", [(paths[0], Path.Combine(Path.GetDirectoryName(paths[0])!, target))], Execute)
+            : TrackDeletion(paths, Execute));
     }
 
     static async Task<IStorageItem[]> StorageItems(Entry[] entries)
@@ -238,11 +362,17 @@ public sealed partial class BrowserPane
 
     void StartDrag(object sender, DragItemsStartingEventArgs e)
     {
-        if (Model.Busy || interacting) { e.Cancel = true; return; }
+        if (boxPointer != null || Model.Busy || interacting) { e.Cancel = true; return; }
         var entries = e.Items.Cast<Entry>().ToArray();
         activeDrag = dragRows = entries;
         dragView = Model.Entries;
         handledHere = false;
+        if (Model.InBin)
+        {
+            e.Data.RequestedOperation = DataPackageOperation.Move;
+            e.Data.SetData(RestoreFormat, "restore");
+            return;
+        }
         e.Data.RequestedOperation = DataPackageOperation.Copy | DataPackageOperation.Move;
         e.Data.SetDataProvider(StandardDataFormats.StorageItems, async request =>
         {
@@ -253,11 +383,12 @@ public sealed partial class BrowserPane
                 package.SetStorageItems(await StorageItems(entries), false);
                 request.SetData(await package.GetView().GetDataAsync(StandardDataFormats.StorageItems));
             }
-            catch (Exception error) { DispatcherQueue.TryEnqueue(() => Model.Status = error.Message); }
+            catch (Exception error) { DispatcherQueue.TryEnqueue(() => Model.Error = error.Message); }
             finally { deferral.Complete(); }
         });
     }
 
+    internal const string RestoreFormat = "Mika.RecycleItems";
     Entry[]? dragRows, dragView;
     bool handledHere;
     int shownSlot = -1;
@@ -287,8 +418,11 @@ public sealed partial class BrowserPane
         HidePreview();
     }
 
-    void Hint(double y, double height, int slot)
+    void Hint(double y, double height, int slot, double x = 0, double width = double.NaN)
     {
+        DropHint.Width = width;
+        DropHint.HorizontalAlignment = double.IsNaN(width) ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        DropHint.Margin = double.IsNaN(width) ? new Thickness(14, 0, 22, 0) : new Thickness(x + 8, 0, 0, 0);
         double top = Math.Clamp(y, 0, Math.Max(0, Files.ActualHeight - height));
         HintTransform.TranslateY = top;
         DropHint.Height = height;
@@ -301,7 +435,7 @@ public sealed partial class BrowserPane
         {
             var animation = new DoubleAnimation
             {
-                From = 0, To = 1, Duration = TimeSpan.FromMilliseconds(155),
+                From = 0, To = 1, Duration = TimeSpan.FromMilliseconds(100),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
             Storyboard.SetTarget(animation, HintTransform);
@@ -317,9 +451,11 @@ public sealed partial class BrowserPane
 
     DropPlan ResolveDrop(object sender, DragEventArgs e)
     {
-        if (Model.Busy || interacting || !e.DataView.Contains(StandardDataFormats.StorageItems)) return default;
+        bool place = sender is Button or TextBlock;
+        if ((Model.InBin || Model.InComputer) && !place) return default;
+        if (Model.Busy || interacting || !e.DataView.Contains(RestoreFormat) && !e.DataView.Contains(StandardDataFormats.StorageItems)) return default;
         var operation = TransferOperation(e.AllowedOperations, true);
-        if (sender is Button { Tag: string path }) return new(operation, path);
+        if (place && sender is FrameworkElement { Tag: string path }) return new(operation, path);
         bool local = dragRows != null && !Model.Searching;
         if (local && !ReferenceEquals(dragView, Model.Entries)) return default;
         var point = e.GetPosition(Files);
@@ -329,11 +465,20 @@ public sealed partial class BrowserPane
             {
                 if (element is not ListViewItem { Content: Entry row } item || item.ActualHeight <= 0) continue;
                 double height = item.ActualHeight;
-                double y = e.GetPosition(item).Y;
+                var position = e.GetPosition(item);
+                if (viewMode != 0 && (position.X < 0 || position.X >= item.ActualWidth)) continue;
+                double y = position.Y;
                 if (y < 0 || y >= height) continue;
                 int index = Files.IndexFromContainer(item);
                 if (index < 0 || index >= Model.Entries.Length || !ReferenceEquals(Model.Entries[index], row)) continue;
                 double top = point.Y - y;
+                if (viewMode != 0)
+                {
+                    if (!row.Folder) break;
+                    if (dragRows?.Contains(row) == true || operation == DataPackageOperation.None) return default;
+                    Hint(top, height, -1, point.X - position.X, item.ActualWidth);
+                    return new(operation, row.Path);
+                }
                 var zone = DropTarget.Hit(row.Folder, y, height);
                 if (row.Folder && (!local || zone == DropZone.Folder))
                 {
@@ -348,6 +493,7 @@ public sealed partial class BrowserPane
         }
         if (local)
         {
+            if (viewMode != 0) return default;
             int count = Files.Items.Count;
             if (count > 0 && Files.ContainerFromIndex(count - 1) is ListViewItem last)
             {
@@ -372,7 +518,7 @@ public sealed partial class BrowserPane
         e.Handled = true;
         var plan = ResolveDrop(sender, e);
         e.AcceptedOperation = plan.Operation;
-        if (plan.Operation == DataPackageOperation.None || plan.Directory == Model.Current || sender is Button)
+        if (plan.Operation == DataPackageOperation.None || plan.Directory == Model.Current || sender is Button or TextBlock)
             ClearHint();
         e.DragUIOverride.IsCaptionVisible = false;
         e.DragUIOverride.IsGlyphVisible = plan.Operation == DataPackageOperation.None;
@@ -404,7 +550,7 @@ public sealed partial class BrowserPane
             if (!await Transfer(e.DataView, plan.Directory!, plan.Operation))
                 e.AcceptedOperation = DataPackageOperation.None;
         }
-        catch (Exception error) { e.AcceptedOperation = DataPackageOperation.None; Model.Status = error.Message; }
+        catch (Exception error) { e.AcceptedOperation = DataPackageOperation.None; Model.Error = error.Message; }
         finally { deferral.Complete(); }
     }
 
@@ -416,6 +562,9 @@ public sealed partial class BrowserPane
 
         async Task<bool> ReadAndSchedule()
         {
+            if (target == Browser.Bin) return false;
+            if (data.Contains(RestoreFormat) && activeDrag is { Length: > 0 } recycled && recycled.All(e => e.OriginalPath != null))
+                return await Model.RestoreItems(recycled, target);
             var items = await data.GetStorageItemsAsync();
             return await Schedule(items.Select(i => i.Path).ToArray(), target, operation == DataPackageOperation.Move);
         }

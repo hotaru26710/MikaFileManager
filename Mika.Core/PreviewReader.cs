@@ -11,7 +11,10 @@ public static class PreviewReader
     public static readonly HashSet<string> Code = new(StringComparer.OrdinalIgnoreCase)
     {
         ".cs", ".py", ".js", ".ts", ".java", ".c", ".cpp", ".h", ".hpp", ".html", ".css", ".json",
-        ".xml", ".yaml", ".yml", ".toml", ".ini", ".jsx", ".tsx", ".sql", ".rs", ".go"
+        ".xml", ".yaml", ".yml", ".toml", ".ini", ".jsx", ".tsx", ".sql", ".rs", ".go",
+        ".htm", ".scss", ".vue", ".php", ".rb", ".lua", ".swift", ".kt", ".dart", ".r", ".ps1",
+        ".bat", ".cmd", ".sh", ".jsonc", ".xaml", ".csproj", ".props", ".config", ".conf", ".cfg",
+        ".gradle", ".mjs", ".cjs", ".fs", ".vb", ".tex", ".sln", ".slnx"
     };
 
     public static void Validate(string path)
@@ -31,7 +34,9 @@ public static class PreviewReader
         var ext = Path.GetExtension(originalName ?? path).ToLowerInvariant();
         if (ext is ".7z" or ".rar")
             return ArchiveListing.ListAsync(path, token).GetAwaiter().GetResult();
-        if (ext is ".zip" or ".docx" or ".pptx" or ".xlsx")
+        bool listing = ext is ".zip" or ".jar" or ".apk" or ".nupkg" or ".epub";
+        bool openDocument = ext is ".odt" or ".ods" or ".odp";
+        if (listing || openDocument || ext is ".docx" or ".pptx" or ".xlsx" or ".docm" or ".xlsm" or ".pptm" or ".ppsx" or ".dotx")
         {
             if (stream.Length > 64 * 1024 * 1024) throw new IOException("压缩容器超过 64 MiB 预览限制");
             using var zip = new ZipArchive(stream);
@@ -41,12 +46,12 @@ public static class PreviewReader
             {
                 token.ThrowIfCancellationRequested();
                 if (text.Length > 128 * 1024) { text.AppendLine("…已截断"); break; }
-                if (ext == ".zip")
+                if (listing)
                 {
                     text.AppendLine($"{entry.FullName}   {entry.Length:N0} B · 压缩后 {entry.CompressedLength:N0} B");
                     continue;
                 }
-                if (entry.FullName != "word/document.xml" && entry.FullName != "xl/sharedStrings.xml" &&
+                if (openDocument ? entry.FullName != "content.xml" : entry.FullName != "word/document.xml" && entry.FullName != "xl/sharedStrings.xml" &&
                     !entry.FullName.StartsWith("ppt/slides/slide", StringComparison.Ordinal) &&
                     !entry.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal)) continue;
                 if (entry.Length > 2_000_000 || entry.Length > 200 * entry.CompressedLength)
@@ -56,14 +61,22 @@ public static class PreviewReader
                 {
                     DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 2_000_000
                 });
-                text.AppendLine(entry.FullName);
+                int start = text.Length;
                 while (reader.Read() && text.Length < 128 * 1024)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (reader.NodeType == XmlNodeType.Text) text.AppendLine(reader.Value);
+                    if (reader.NodeType == XmlNodeType.Text)
+                        text.AppendLine(reader.Value[..Math.Min(reader.Value.Length, 131072 - text.Length)]);
+                }
+                if (text.Length > start) text.AppendLine();
+                if (text.Length >= 131072)
+                {
+                    text.AppendLine("…已截断");
+                    break;
                 }
             }
-            return ext == ".zip" ? $"{zip.Entries.Count} 项\n{text}" : "Office 文本摘录（不保留排版）\n" + text;
+            if (!listing && text.Length == 0) throw new InvalidDataException("没有预览");
+            return listing ? $"{zip.Entries.Count} 项\n{text}" : "Office 文本摘录（不保留排版）\n" + text;
         }
         if (ext == ".tar")
         {
@@ -78,7 +91,9 @@ public static class PreviewReader
             }
             return $"{count} 项\n{text}";
         }
-        if (!Code.Contains(ext) && ext is not (".txt" or ".md" or ".log" or ".csv" or ".markdown"))
+        if (!Code.Contains(ext) && ext is not (".txt" or ".md" or ".log" or ".csv" or ".markdown" or ".tsv"
+            or ".srt" or ".vtt" or ".lrc" or ".ass" or ".diff" or ".patch" or ".properties" or ".gitignore")
+            && Path.GetFileName(originalName ?? path).ToUpperInvariant() is not ("README" or "LICENSE" or "DOCKERFILE" or "MAKEFILE"))
             throw new NotSupportedException("暂不支持此格式的预览");
         var data = new byte[Math.Min(stream.Length, 131072)];
         stream.ReadExactly(data);

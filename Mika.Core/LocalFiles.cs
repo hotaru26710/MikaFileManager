@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO.Enumeration;
 using System.Runtime.InteropServices;
 
 namespace Mika.Core;
@@ -19,6 +20,8 @@ public sealed class Workspace
 }
 
 public sealed record SearchPage(IReadOnlyList<Entry> Items, bool Truncated, int Skipped);
+
+public readonly record struct SearchProgress(string Directory, long Scanned, int Found);
 
 public static class LocalFiles
 {
@@ -50,45 +53,82 @@ public static class LocalFiles
 
     public static void CreateFolder(string directory, string name)
     {
-        var parent = Scope(directory);
+        CreateDirectoryExclusive(directory, name);
+        PlatformStore.Current?.Log("创建目录", directory, Path.Combine(directory, name), "本地", "成功");
+    }
+
+    internal static void CreateDirectoryExclusive(string directory, string name)
+    {
+        var parent = Scope(directory, allowRoot: true);
         if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ') ||
             name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             throw new IOException("请输入单个有效文件夹名。");
         if (!CreateDirectoryW(Path.Combine(parent, name), 0))
             throw new Win32Exception(Marshal.GetLastWin32Error());
-        PlatformStore.Current?.Log("创建目录", parent, Path.Combine(parent, name), "本地", "成功");
     }
 
-    public static SearchPage Search(string directory, Func<Entry, bool> matches, CancellationToken token)
+    public static SearchPage Search(string directory, Func<Entry, bool> matches, CancellationToken token, bool includeFolders = false,
+        string? nameContains = null, Action<SearchProgress>? progress = null, Action<Entry>? found = null)
     {
         const int limit = 200;
+        token.ThrowIfCancellationRequested();
         var root = Scope(directory, allowRoot: true);
         var pending = new Stack<DirectoryInfo>();
         pending.Push(new DirectoryInfo(root));
         var results = new List<Entry>();
         int skipped = 0;
+        long scanned = 0, nextReport = 0;
+        var options = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false, BufferSize = 16384 };
+        string current = root;
+        void Report()
+        {
+            if (progress == null || Environment.TickCount64 < nextReport) return;
+            nextReport = Environment.TickCount64 + 150;
+            progress(new(current, scanned, results.Count));
+        }
+
+        bool Include(ref FileSystemEntry item)
+        {
+            token.ThrowIfCancellationRequested();
+            if ((++scanned & 255) == 0) Report();
+            if ((item.Attributes & (FileAttributes.ReparsePoint | FileAttributes.System)) != 0)
+            {
+                skipped++;
+                return false;
+            }
+            if (item.IsDirectory)
+            {
+                pending.Push(new DirectoryInfo(item.ToFullPath()));
+                if (!includeFolders) return false;
+            }
+            return nameContains == null || item.FileName.Contains(nameContains, StringComparison.OrdinalIgnoreCase);
+        }
+
         while (pending.TryPop(out var dir))
         {
             token.ThrowIfCancellationRequested();
             try
             {
+                current = dir.FullName;
+                Report();
+                // Recheck ancestors in case a queued directory was replaced by a link.
                 EnsurePlainDirectory(dir);
-                foreach (var item in dir.EnumerateFileSystemInfos())
+                var entries = new FileSystemEnumerable<Entry>(current,
+                    static (ref FileSystemEntry item) => new(item.ToFullPath(), item.IsDirectory, "",
+                        item.LastWriteTimeUtc.LocalDateTime, item.IsDirectory ? null : item.Length), options)
                 {
-                    token.ThrowIfCancellationRequested();
-                    if ((item.Attributes & (FileAttributes.ReparsePoint | FileAttributes.System)) != 0)
+                    ShouldIncludePredicate = Include
+                };
+                foreach (var entry in entries)
+                {
+                    if (!matches(entry)) continue;
+                    if (results.Count == limit)
                     {
-                        skipped++;
-                        continue;
+                        progress?.Invoke(new(current, scanned, results.Count));
+                        return new(results, true, skipped);
                     }
-                    if (item is DirectoryInfo child) pending.Push(child);
-                    else if (item is FileInfo file)
-                    {
-                        var entry = new Entry(file.FullName, false, "", file.LastWriteTime, file.Length);
-                        if (!matches(entry)) continue;
-                        if (results.Count == limit) return new(results, true, skipped);
-                        results.Add(entry);
-                    }
+                    results.Add(entry);
+                    found?.Invoke(entry);
                 }
             }
             catch (Exception ex) when (dir.FullName != root && ex is IOException or UnauthorizedAccessException)
@@ -96,6 +136,7 @@ public static class LocalFiles
                 skipped++;
             }
         }
+        progress?.Invoke(new(current, scanned, results.Count));
         return new(results, false, skipped);
     }
 }
