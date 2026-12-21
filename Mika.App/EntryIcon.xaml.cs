@@ -42,7 +42,8 @@ public sealed partial class EntryIcon : UserControl
             Symbol.Text = item.Glyph;
             bool letter = Symbol.Text[0] < 128;
             Symbol.FontFamily = letter ? letters : icons;
-            Symbol.FontSize = letter ? 13 : 17;
+            Symbol.FontSize = letter ? Symbol.Text.Length switch { 1 => 13, 2 => 10.5, _ => 8.2 } : 17;
+            Symbol.CharacterSpacing = letter && Symbol.Text.Length > 1 ? -20 : 0;
             Symbol.FontWeight = letter ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal;
             Tile.Background = letter ? brush : null;
             Symbol.Foreground = letter ? new SolidColorBrush(Microsoft.UI.Colors.White) : brush;

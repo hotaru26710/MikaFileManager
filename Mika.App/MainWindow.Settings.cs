@@ -13,13 +13,15 @@ public sealed partial class MainWindow
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mika", "settings.json");
     ManagerSettings settings = new();
     string? loadWarning;
+    bool settingsUnreadable;
 
     void LoadSettings()
     {
         try { settings = ManagerSettings.Load(SettingsPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            loadWarning = T("无法读取原设置，已使用默认值。保存将替换原设置。");
+            settingsUnreadable = true;
+            loadWarning = T("无法读取设置。重新保存时会备份原文件。");
         }
         ApplyPalette(settings.Palette);
         ApplyTheme(Environment.GetCommandLineArgs().Contains("--dark") ? ManagerTheme.Dark : settings.Theme);
@@ -27,7 +29,7 @@ public sealed partial class MainWindow
 
     void TogglePinnedFolder(string path)
     {
-        if (loadWarning != null) { Warn(loadWarning); return; }
+        if (settingsUnreadable) { Warn(T("无法读取设置。重新保存时会备份原文件。")); return; }
         try
         {
             var next = settings.ToggleFolder(path);
@@ -54,11 +56,11 @@ public sealed partial class MainWindow
     {
         var (light, lightSelection, dark, darkSelection) = palette switch
         {
-            AccentPalette.Bamboo => (0x00684B, 0xD8F3E7, 0x71E2BB, 0x164737),
-            AccentPalette.Violet => (0x6940AC, 0xEEE4FF, 0xCEADFF, 0x443060),
-            AccentPalette.Sakura => (0xA42A60, 0xFFE2ED, 0xFFA8CD, 0x59273E),
-            AccentPalette.Amber => (0x8A4B00, 0xFFEBCF, 0xFFC477, 0x513919),
-            _ => (0x0067B8, 0xE1F0FF, 0x8BCBFF, 0x243F56)
+            AccentPalette.Bamboo => (0x1D6B52, 0xDDF4EA, 0x8DE2C0, 0x183B31),
+            AccentPalette.Violet => (0x6648B5, 0xEFE9FF, 0xCBB4FF, 0x342B4A),
+            AccentPalette.Sakura => (0xA63368, 0xFFE5EF, 0xFFA6CA, 0x4A2537),
+            AccentPalette.Amber => (0x8A4B12, 0xFFEBD4, 0xFFC078, 0x47321D),
+            _ => (0x0B6585, 0xDFF2F7, 0x7AD3E8, 0x173A46)
         };
         // Update shared brushes for both modes, leaving the high-contrast dictionary intact.
         Root.Resources.ThemeDictionaries["HighContrast"] = new ResourceDictionary();
@@ -71,21 +73,67 @@ public sealed partial class MainWindow
             Set("MikaBrand", accent);
             Set("MikaCheck", accent);
             Set("MikaActive", selection);
+            Set("MikaOnBrand", key == "Default" ? 0x10161C : 0xFFFFFF);
 
             // WinUI resolves these control brushes separately from the system accent.
             var brand = (SolidColorBrush)resources["MikaBrand"];
-            var controls = new ResourceDictionary();
+            var onBrand = (SolidColorBrush)resources["MikaOnBrand"];
             var hover = new SolidColorBrush(brand.Color) { Opacity = .90 };
             var pressed = new SolidColorBrush(brand.Color) { Opacity = .80 };
+            var transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            var controls = new ResourceDictionary();
             foreach (var token in new[] { "AccentButtonBackground", "ToggleButtonBackgroundChecked",
                 "ToggleSwitchFillOn", "ToggleSwitchStrokeOn", "RadioButtonOuterEllipseCheckedFill",
-                "RadioButtonOuterEllipseCheckedStroke" })
+                "RadioButtonOuterEllipseCheckedStroke", "CheckBoxCheckBackgroundFillChecked",
+                "CheckBoxCheckBackgroundStrokeChecked", "SliderThumbBackground" })
             {
                 controls[token] = brand;
                 controls[token + "PointerOver"] = hover;
                 controls[token + "Pressed"] = pressed;
             }
+            foreach (var token in new[] { "AccentButtonForeground", "ToggleButtonForegroundChecked" })
+            {
+                controls[token] = onBrand;
+                controls[token + "PointerOver"] = onBrand;
+                controls[token + "Pressed"] = onBrand;
+            }
+            controls["AccentFillColorDefaultBrush"] = brand;
+            controls["AccentFillColorSecondaryBrush"] = hover;
+            controls["AccentFillColorTertiaryBrush"] = pressed;
+            controls["AccentTextFillColorPrimaryBrush"] = brand;
+            controls["AccentTextFillColorSecondaryBrush"] = brand;
+            controls["AccentTextFillColorTertiaryBrush"] = brand;
+            controls["TextOnAccentFillColorPrimaryBrush"] = onBrand;
+            controls["TextOnAccentFillColorSecondaryBrush"] = onBrand;
+            controls["TextOnAccentFillColorDisabledBrush"] = onBrand;
+            controls["TextControlBorderBrushFocused"] = brand;
+            controls["TextControlElevationBorderFocusedBrush"] = brand;
+            controls["FocusVisualPrimaryBrush"] = brand;
+            controls["FocusVisualSecondaryBrush"] = transparent;
 
+            var active = (SolidColorBrush)resources["MikaActive"];
+            var muted = (SolidColorBrush)resources["MikaMuted"];
+            var softHover = new SolidColorBrush(brand.Color) { Opacity = .14 };
+            controls["TabViewBackground"] = transparent;
+            controls["TabViewItemHeaderBackground"] = transparent;
+            controls["TabViewItemHeaderBackgroundSelected"] = active;
+            controls["TabViewItemHeaderBackgroundPointerOver"] = softHover;
+            controls["TabViewItemHeaderBackgroundPressed"] = softHover;
+            controls["TabViewItemHeaderBackgroundDisabled"] = transparent;
+            controls["TabViewItemHeaderForeground"] = muted;
+            controls["TabViewItemHeaderForegroundPointerOver"] = muted;
+            controls["TabViewItemHeaderForegroundPressed"] = muted;
+            controls["TabViewItemHeaderForegroundDisabled"] = muted;
+            controls["TabViewItemHeaderForegroundSelected"] = brand;
+            controls["TabViewItemIconForeground"] = muted;
+            controls["TabViewItemIconForegroundPointerOver"] = muted;
+            controls["TabViewItemIconForegroundPressed"] = muted;
+            controls["TabViewItemIconForegroundSelected"] = brand;
+            controls["TabViewItemSeparator"] = transparent;
+            controls["TabViewItemHeaderCloseButtonForeground"] = muted;
+            controls["TabViewItemHeaderSelectedCloseButtonForeground"] = muted;
+            controls["TabViewItemHeaderPointerOverCloseButtonForeground"] = brand;
+            controls["TabViewItemHeaderCloseButtonBackground"] = transparent;
             Root.Resources.ThemeDictionaries[key] = controls;
 
             void Set(string name, int rgb) => ((SolidColorBrush)resources[name]).Color =
@@ -98,8 +146,11 @@ public sealed partial class MainWindow
         ApiKey.Password = "";
         ForgetKey.IsChecked = false;
         EngineChoice.ItemsSource ??= Enum.GetValues<QueryEngine>().Select(e => e == QueryEngine.Windows ?
-            T("内置 · Windows 本机 AI（免密钥）") : $"{CloudQuery.Provider(e)} · {CloudQuery.Model(e)}").ToArray();
+            T("本机处理") : $"{CloudQuery.Provider(e)} · {CloudQuery.Model(e)}").ToArray();
         EngineChoice.SelectedIndex = (int)value.Engine;
+        ConflictChoice.SelectedIndex = value.NameConflict switch { Conflict.Skip => 1, Conflict.Ask => 2, _ => 0 };
+        ConcurrencyChoice.SelectedIndex = value.TransferConcurrency - 1;
+        ConfirmRecycle.IsChecked = value.ConfirmRecycle;
         SizeBars.IsOn = value.ShowSizeBars;
         AutoSize.IsOn = value.AutoSize;
         Allocated.IsOn = value.Allocated;
@@ -113,6 +164,7 @@ public sealed partial class MainWindow
     {
         if (showingTool || CurrentSession?.Busy == true) return;
         showingTool = true;
+        UpdateSearchOrb();
         Gear.Visibility = BrowserHost.Visibility = Visibility.Collapsed;
         SettingsPage.Visibility = Visibility.Visible;
         SettingsScroll.ChangeView(null, 0, null, true);
@@ -132,8 +184,8 @@ public sealed partial class MainWindow
             if (enable.HasValue) ExplorerIntegration.Apply(enable.Value);
             bool active = ExplorerIntegration.Enabled();
             InstallVerb.IsEnabled = !active;
-            IntegrationStatus.Text = active ? T("已关联当前版本，可在“显示更多选项”中查找。") :
-                enable == false ? T("已移除 Mika 菜单。") : T("尚未关联当前版本。");
+            IntegrationStatus.Text = active ? T("已启用") :
+                enable == false ? T("已移除") : T("未启用");
         }
         catch (Exception ex) { IntegrationStatus.Text = T("无法更新 Windows 菜单：") + ex.Message; }
     }
@@ -146,6 +198,7 @@ public sealed partial class MainWindow
         SettingsPage.Visibility = Visibility.Collapsed;
         Gear.Visibility = BrowserHost.Visibility = Visibility.Visible;
         showingTool = false;
+        UpdateSearchOrb();
         CurrentSession?.Active.FocusList();
     }
 
@@ -184,23 +237,32 @@ public sealed partial class MainWindow
         var engine = (QueryEngine)EngineChoice.SelectedIndex;
         bool local = engine == QueryEngine.Windows;
         ApiKey.Visibility = ForgetKey.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
-        EngineHint.Text = local ? T("需要 Windows 本机模型已就绪。不可用时使用规则模式（非 AI），不联网。") :
-            T("仅在主动预览时发送输入的查询文字，可能计费。不会附带文件列表或内容。密钥留空保留原值。") +
-            (CloudQuery.Provider(engine) == "OpenCode Go" ? T(" OpenCode Go 面向编程代理，请先确认套餐适用范围。") : "");
+        EngineHint.Text = local ? T("无需密钥，不可用时使用规则模式。") :
+            T("预览时发送查询文字，可能计费。密钥留空则沿用。") +
+            (CloudQuery.Provider(engine) == "OpenCode Go" ? " " + T("OpenCode Go 面向编程代理。") : "");
     }
 
     void SaveSettings(object sender, RoutedEventArgs args)
     {
         if (EngineChoice.SelectedIndex < 0 || ThemeChoice.SelectedIndex < 0 || PaletteChoice.SelectedIndex < 0 ||
-            StartupChoice.SelectedIndex < 0 || TabChoice.SelectedIndex < 0)
+            StartupChoice.SelectedIndex < 0 || TabChoice.SelectedIndex < 0 || ConflictChoice.SelectedIndex < 0 ||
+            ConcurrencyChoice.SelectedIndex < 0)
         {
             Warn(T("请先选择各项设置。"));
             return;
         }
-        var next = new ManagerSettings((ManagerTheme)ThemeChoice.SelectedIndex,
-            (StartFolder)StartupChoice.SelectedIndex, TabChoice.SelectedIndex == 1,
-            (AccentPalette)PaletteChoice.SelectedIndex, (QueryEngine)EngineChoice.SelectedIndex, SizeBars.IsOn, AutoSize.IsOn, Allocated.IsOn)
-            { PinnedFolders = settings.PinnedFolders };
+        var next = settings with
+        {
+            Theme = (ManagerTheme)ThemeChoice.SelectedIndex,
+            Startup = (StartFolder)StartupChoice.SelectedIndex,
+            NewTabAtStartup = TabChoice.SelectedIndex == 1,
+            Palette = (AccentPalette)PaletteChoice.SelectedIndex,
+            Engine = (QueryEngine)EngineChoice.SelectedIndex,
+            ShowSizeBars = SizeBars.IsOn, AutoSize = AutoSize.IsOn, Allocated = Allocated.IsOn,
+            NameConflict = ConflictChoice.SelectedIndex switch { 1 => Conflict.Skip, 2 => Conflict.Ask, _ => Conflict.KeepBoth },
+            TransferConcurrency = ConcurrencyChoice.SelectedIndex + 1,
+            ConfirmRecycle = ConfirmRecycle.IsChecked == true
+        };
         if (next.Engine != QueryEngine.Windows)
         {
             var provider = CloudQuery.Provider(next.Engine);
@@ -221,8 +283,8 @@ public sealed partial class MainWindow
             }
             catch (Exception) { Warn(T("无法访问 Windows 凭据库")); return; }
         }
-        try { next.Save(SettingsPath); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        try { next.Save(SettingsPath, preserveOriginal: settingsUnreadable); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             Warn(T("无法保存设置，请检查权限和磁盘空间"));
             return;
@@ -231,10 +293,42 @@ public sealed partial class MainWindow
         LeaveSettings(sender, args);
     }
 
+    void SetQueueConcurrency(object sender, SelectionChangedEventArgs args)
+    {
+        int count = ParallelCount.SelectedIndex + 1;
+        if (count == 0 || count == settings.TransferConcurrency) return;
+        if (settingsUnreadable)
+        {
+            ParallelCount.SelectedIndex = settings.TransferConcurrency - 1;
+            Warn(T("无法读取设置。重新保存时会备份原文件。"));
+            return;
+        }
+        try
+        {
+            var next = settings with { TransferConcurrency = count };
+            next.Save(SettingsPath);
+            foreach (var window in MikaApplication.WindowsOpen)
+            {
+                window.settings = window.settings with { TransferConcurrency = count };
+                window.ParallelCount.SelectedIndex = count - 1;
+                window.ConcurrencyChoice.SelectedIndex = count - 1;
+            }
+            CurrentSession?.Active.SetConcurrency(count);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            ParallelCount.SelectedIndex = settings.TransferConcurrency - 1;
+            Warn(T("无法保存设置，请检查权限和磁盘空间"));
+        }
+    }
+
     void ApplySettings(ManagerSettings next)
     {
         settings = next;
+        settingsUnreadable = false;
         loadWarning = null;
+        ParallelCount.SelectedIndex = next.TransferConcurrency - 1;
+        CurrentSession?.Active.SetConcurrency(next.TransferConcurrency);
         ApplyPalette(next.Palette);
         ApplyTheme(next.Theme);
         foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())

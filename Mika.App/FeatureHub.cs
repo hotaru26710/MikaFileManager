@@ -11,7 +11,7 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
     readonly StackPanel rows = new() { Spacing = 6 };
     readonly TextBlock status = new() { IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap,
         Visibility = Visibility.Collapsed };
-    readonly Button stop = new() { Content = T("取消当前任务"), Visibility = Visibility.Collapsed };
+    readonly Button stop = new() { Content = T("取消"), Visibility = Visibility.Collapsed };
     CancellationTokenSource? running;
     LayoutState[]? restoreTabs;
     string Root => pane.Model.Current;
@@ -108,7 +108,7 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
             {
                 if (host == null && remote == null) return;
                 running?.Cancel();
-                try { await Disconnect(); status.Text = T("页面已离开，连接已停止"); }
+                try { await Disconnect(); status.Text = T("连接已停止"); }
                 catch (Exception error) { status.Text = error.Message; }
             };
         return body;
@@ -128,12 +128,12 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
     {
         if (host?.Pending.Length > 0)
         {
-            status.Text = T("还有待接收文件，请先接收或明确停止共享后再离开");
+            status.Text = T("仍有待接收文件");
             return false;
         }
         if (running != null)
         {
-            status.Text = T("请等待当前任务结束，或先取消任务");
+            status.Text = T("请先结束当前任务");
             return false;
         }
         await Disconnect();
@@ -142,11 +142,19 @@ internal sealed partial class FeatureHub(BrowserPane pane, Entry[] selection)
 
     async Task ApplyNavigation()
     {
+        // Each action consumes its own navigation request. Leaving it set would
+        // replay the old restore/results/navigation after every later button.
+        var tabs = restoreTabs;
+        var entries = results;
+        var path = navigate;
+        restoreTabs = null;
+        results = null;
+        navigate = null;
         try
         {
-            if (restoreTabs != null) MikaApplication.Shell.OpenLayouts(restoreTabs);
-            else if (results != null) pane.Model.ShowResults(results);
-            else if (navigate != null) await pane.Model.Navigate(navigate);
+            if (tabs != null) MikaApplication.Shell.OpenLayouts(tabs);
+            else if (entries != null) pane.Model.ShowResults(entries);
+            else if (path != null) await pane.Model.Navigate(path);
         }
         catch (Exception ex) { pane.Model.Status = ex.Message; }
     }

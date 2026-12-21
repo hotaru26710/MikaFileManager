@@ -12,7 +12,9 @@ public sealed partial class BrowserPane : UserControl
     public Browser Model { get; } = new(new VolumeIndex());
 
     readonly nint ownerHandle;
-    internal bool InUse => interacting || Model.Busy;
+    readonly VisibleEntries listingRows = new();
+    internal bool InUse => interacting || Model.Busy || inlineMode != InlineMode.None;
+    bool CanNavigate => !interacting && (Model.Idle || Model.Reading) && inlineMode == InlineMode.None;
     internal void FocusList() => (Model.InComputer ? (Control)ComputerView : Files).Focus(FocusState.Programmatic);
 
     public BrowserPane(nint handle)
@@ -20,30 +22,30 @@ public sealed partial class BrowserPane : UserControl
         ownerHandle = handle;
         Model.FileLocated += item => SelectPath(item.Path);
         InitializeComponent();
+        Motion.Fades(DestinationBar, PropertyHost);
+        Unloaded += (_, _) => { CancelSystemMenu(); CloseProperties(); };
         Root.AddHandler(PointerPressedEvent, new PointerEventHandler(MouseNavigation), true);
         ListSurface.AddHandler(PointerPressedEvent, new PointerEventHandler(BeginBox), true);
         boxScroll.Tick += (_, _) => UpdateBox(scroll: true);
-        ListSurface.Unloaded += (_, _) => StopBox();
+        ListSurface.Loaded += (_, _) => { CutChanged -= RefreshCutIcons; CutChanged += RefreshCutIcons; RefreshCutIcons(); };
+        ListSurface.Unloaded += (_, _) => { CutChanged -= RefreshCutIcons; StopBox(); };
         Root.SizeChanged += (_, e) =>
         {
             if (e.NewSize.Width != e.PreviousSize.Width) Adapt(e.PreviousSize.Width);
         };
-        Motion.Fades(PreviewPane, Sheet, ComputerView, SearchArea, Empty, Results, PathBox, Editor, ActiveEdge,
-            DragChip, DropHint, TogglePane, Forward, Refresh, QuickActions);
         Root.Loaded += InitializeChrome;
         void InitializeChrome(object sender, RoutedEventArgs args)
         {
             Root.Loaded -= InitializeChrome;
             Adapt();
-            Motion.SmoothChrome(BrowserBar);
-            Motion.SmoothChrome(FileToolbar);
         }
         Root.ActualThemeChanged += (_, _) => { if (Model.Current.Length > 0) UpdatePath(); };
-        var entries = new VisibleEntries();
         detailPanel = Files.ItemsPanel;
         detailTemplate = Files.ItemTemplate;
         ListSurface.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(ZoomFiles), true);
-        Files.ItemsSource = entries;
+        Files.ItemsSource = listingRows;
+        Model.CapturePosition = CaptureListing;
+        Model.RestorePosition += RestoreListing;
         Root.DataContext = Model;
         BuildQuickActions();
         Add(Places, Browser.Computer, Browser.Computer);
@@ -59,11 +61,15 @@ public sealed partial class BrowserPane : UserControl
             Add(Drives, drive.DriveType == DriveType.Fixed ? $"{T("本地磁盘")} ({drive.Name[..2]})" : drive.Name, drive.Name);
         Model.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName == nameof(Model.Busy) && Model.Busy) CancelSystemMenu();
             if (args.PropertyName == nameof(Model.Entries))
             {
                 StopBox();
-                if (Files.SelectedItems.Count > 0) Files.SelectedItems.Clear();
-                entries.Reset(Model.Entries);
+                ClearSelection();
+                listingRows.Reset(Model.Entries);
+                // Type-ahead prefixes belong to the previous folder's entries.
+                prefix = "";
+                lastCharacter = 0;
             }
             // Navigation publishes several intermediate states. Commit toolbar and column
             // changes together when Busy clears, keeping the status text live meanwhile.
@@ -73,17 +79,22 @@ public sealed partial class BrowserPane : UserControl
                 UpdateState();
             if (args.PropertyName == nameof(Model.Heading))
             {
+                if (propertyLocation != Model.Current) CloseProperties();
                 UpdatePath();
                 ShowLocation();
             }
         };
     }
 
-    Entry[] SelectedRows() => Files.SelectedItems.Cast<Entry>().DistinctBy(row => row.Path, StringComparer.Ordinal).ToArray();
+    Entry[] SelectedRows()
+    {
+        var rows = listingRows.SelectedRows();
+        return Model.Searching ? rows.DistinctBy(row => row.Path, StringComparer.Ordinal).ToArray() : rows;
+    }
 
     internal Entry[] References()
     {
-        if (Files.SelectedItems.Count > 0) return SelectedRows();
+        if (listingRows.SelectionCount > 0) return SelectedRows();
         return !Model.InComputer && Model.Current.Length > 0 ? [new Entry(Model.Current, true, "")] : [];
     }
 
@@ -99,22 +110,7 @@ public sealed partial class BrowserPane : UserControl
         FocusList();
     }
 
-    internal async void NewFolder(object sender, RoutedEventArgs args)
-    {
-        if (Model.InBin || Model.InComputer || InUse || Model.Current.Length == 0) return;
-        interacting = true;
-        try
-        {
-            var input = new TextBox { PlaceholderText = T("文件夹名称"), Header = Model.Current };
-            input.Loaded += (_, _) => input.Focus(FocusState.Keyboard);
-            if (!await Confirm(T("新建文件夹"), input, T("创建"))) return;
-            var directory = Model.Current;
-            var name = input.Text;
-            if (await Model.ModifyAsync(() => Task.Run(() => LocalFiles.CreateFolder(directory, name))))
-                SelectPath(Path.Combine(directory, name));
-        }
-        finally { interacting = false; }
-    }
+    internal void NewFolder(object sender, RoutedEventArgs args) => BeginNewFolder();
 
     void Add(Panel parent, string label, string path)
     {
@@ -135,6 +131,7 @@ public sealed partial class BrowserPane : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
         button.Click += async (_, _) =>
         {
+            if (!CanNavigate) return;
             if (Layout.DisplayMode == SplitViewDisplayMode.Overlay) Layout.IsPaneOpen = false;
             await Model.Navigate(path);
         };
@@ -158,12 +155,7 @@ public sealed partial class BrowserPane : UserControl
 
     async void OpenItem(object sender, DoubleTappedRoutedEventArgs e)
     {
-        for (var el = e.OriginalSource as DependencyObject; el != null; el = VisualTreeHelper.GetParent(el))
-            if (el is ListViewItem { Content: Entry item })
-            {
-                await Model.Open(item);
-                return;
-            }
+        if (!InUse && Row(e.OriginalSource) is { } item) await Model.Open(item);
     }
 
     async void ListKey(object sender, KeyRoutedEventArgs e)
@@ -173,8 +165,17 @@ public sealed partial class BrowserPane : UserControl
             if (e.Key is not (VirtualKey.Tab or VirtualKey.Escape)) e.Handled = true;
             return;
         }
-        if (e.Key != VirtualKey.Enter || interacting || Files.SelectedItems.Count != 1 ||
-            Files.SelectedItem is not Entry item) return;
+        if (inlineMode != InlineMode.None) return;
+        if (!interacting && e.Key is VirtualKey.F10 or VirtualKey.Application &&
+            !Down(VirtualKey.Control) && !Down(VirtualKey.Menu) && Down(VirtualKey.Shift) == (e.Key == VirtualKey.F10))
+        {
+            e.Handled = true;
+            if (!e.KeyStatus.WasKeyDown && !fileMenuOpen)
+                OpenKeyboardMenu(FocusManager.GetFocusedElement(Files.XamlRoot) as DependencyObject);
+            return;
+        }
+        if (e.Key != VirtualKey.Enter || interacting || listingRows.SelectionCount != 1 ||
+            listingRows.FirstSelected is not Entry item) return;
         e.Handled = true;
         if (!e.KeyStatus.WasKeyDown) await Model.Open(item);
     }

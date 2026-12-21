@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Input;
 using Mika.Core;
 using System.Diagnostics;
 using Windows.Foundation;
@@ -10,64 +11,66 @@ namespace Mika;
 
 public sealed partial class MainWindow
 {
-    sealed class TaskRow
-    {
-        internal readonly Grid View = new() { Height = 62, VerticalAlignment = VerticalAlignment.Top, RenderTransform = new TranslateTransform() };
-        internal readonly TextBlock Label = new() { TextTrimming = TextTrimming.CharacterEllipsis };
-        internal readonly ProgressBar Bar = new() { Maximum = 1 };
-        internal readonly Button Action = new() { HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 42, 4) };
-        internal readonly Button Cancel = new() { Content = "×", HorizontalAlignment = HorizontalAlignment.Right };
-        internal long Bytes;
-        internal int Index = -1;
-        internal TaskRow()
-        {
-            Action.Content = new StackPanel { Spacing = 5, Children = { Label, Bar } };
-            View.Children.Add(Action);
-            View.Children.Add(Cancel);
-            ToolTipService.SetToolTip(Cancel, T("取消或移除任务"));
-        }
-    }
+    sealed record TaskRow(Button Action, TextBlock Label, ProgressBar Bar);
 
-    readonly Dictionary<TransferJob, TaskRow> taskRows = [];
+    readonly Dictionary<Grid, TaskRow> taskRows = [];
+    readonly Dictionary<TransferJob, long> sampledBytes = [];
     readonly DispatcherTimer sample = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    readonly DispatcherTimer leave = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    TransferJob? noticeJob;
     readonly double[] rates = new double[48];
     long lastSample;
-    bool expanded, recovering;
-    int closingRows;
+    bool expanded;
 
     void InitializeQueue()
     {
+        Motion.Fades(TransferNotice);
         BrowserPane.Jobs.CollectionChanged += QueueChanged;
+        BrowserPane.TransferAttention += NotifyActiveWindow;
+        BrowserPane.QueueResumed += ResumeSampling;
         Closed += (_, _) =>
         {
             BrowserPane.Jobs.CollectionChanged -= QueueChanged;
             sample.Stop();
-            leave.Stop();
+            BrowserPane.TransferAttention -= NotifyActiveWindow;
+            BrowserPane.QueueResumed -= ResumeSampling;
         };
         sample.Tick += (_, _) => RefreshQueue();
-        ParallelCount.SelectionChanged += (_, _) => CurrentSession?.Active.SetConcurrency(ParallelCount.SelectedIndex + 1);
-        Bubble.PointerEntered += (_, _) => leave.Stop();
-        Bubble.PointerExited += (_, _) => { if (expanded && !recovering) leave.Start(); };
-        leave.Tick += (_, _) => CollapseQueue();
+        ParallelCount.SelectedIndex = settings.TransferConcurrency - 1;
+        ParallelCount.SelectionChanged += SetQueueConcurrency;
         Root.SizeChanged += (_, _) => { if (expanded) ResizeQueue(); };
+    }
+
+    void ResumeSampling()
+    {
+        if (noticeJob?.State is "运行" or "排队") HideNotice();
+        RefreshPendingCount();
+        if (BrowserPane.Jobs.Count == 0 || sample.IsEnabled) return;
+        Array.Clear(rates);
+        lastSample = Stopwatch.GetTimestamp();
+        if (Bubble.Visibility != Visibility.Visible)
+        {
+            Bubble.Visibility = Visibility.Visible;
+            Animate(Bubble, "Width", 52, 1);
+            Animate(Bubble, "Height", 52, 1);
+            UpdateSearchOrb();
+        }
+        sample.Start();
     }
 
     void QueueChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (BrowserPane.Jobs.Count > 0 && !sample.IsEnabled)
-        {
-            Array.Clear(rates);
-            lastSample = Stopwatch.GetTimestamp();
-            Bubble.Visibility = Visibility.Visible;
-            Animate(Bubble, "Width", 52, 1);
-            Animate(Bubble, "Height", 52, 1);
-            sample.Start();
-        }
         if (e.OldItems != null)
             foreach (TransferJob job in e.OldItems)
-                if (taskRows.Remove(job, out var row)) ExitRow(row);
+            {
+                sampledBytes.Remove(job);
+                if (job == noticeJob) HideNotice();
+            }
+        if (BrowserPane.Jobs.Count == 0)
+        {
+            RefreshPendingCount();
+            DispatcherQueue.TryEnqueue(() => RefreshQueue());
+        }
+        else ResumeSampling();
     }
 
     static readonly Windows.UI.ViewManagement.UISettings queueMotion = new();
@@ -91,7 +94,7 @@ public sealed partial class MainWindow
         }
         var animation = new DoubleAnimation
         {
-            From = start, To = end, Duration = TimeSpan.FromMilliseconds(160),
+            From = start, To = end, Duration = TimeSpan.FromMilliseconds(110),
             EnableDependentAnimation = true, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         Storyboard.SetTarget(animation, target);
@@ -105,28 +108,64 @@ public sealed partial class MainWindow
         if (y != 0) Animate(element.RenderTransform, "Y", 0, y);
     }
 
-    async void ExitRow(TaskRow row)
+    void TaskRowLoaded(object sender, RoutedEventArgs e)
     {
-        closingRows++;
-        row.View.IsHitTestVisible = false;
-        if (expanded)
-        {
-            Animate(row.View.RenderTransform, "X", Bubble.ActualWidth);
-            if (queueMotion.AnimationsEnabled) await Task.Delay(160);
-        }
-        JobRows.Children.Remove(row.View);
-        closingRows--;
+        var grid = (Grid)sender;
+        var row = taskRows[grid] = new((Button)grid.FindName("TaskAction"),
+            (TextBlock)grid.FindName("TaskLabel"), (ProgressBar)grid.FindName("TaskBar"));
+        grid.DataContextChanged -= RowChanged;
+        grid.DataContextChanged += RowChanged;
+        if (grid.DataContext is TransferJob job) UpdateRow(row, job);
     }
 
-    void OpenQueue(object sender, RoutedEventArgs e) => ExpandQueue();
+    void RowChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (args.NewValue is TransferJob job && taskRows.TryGetValue((Grid)sender, out var row)) UpdateRow(row, job);
+    }
+
+    void TaskRowUnloaded(object sender, RoutedEventArgs e)
+    {
+        var grid = (Grid)sender;
+        grid.DataContextChanged -= RowChanged;
+        taskRows.Remove(grid);
+    }
+
+    void TaskClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: TransferJob job }) return;
+        if (job.State == "运行")
+        {
+            if (job.Running.IsSet) job.Running.Reset();
+            else job.Running.Set();
+            RefreshQueue();
+        }
+        else if (job.State != "排队")
+        {
+            CollapseQueue();
+            ShowAttention(job);
+        }
+    }
+
+    void CancelTask(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: TransferJob job }) CurrentSession?.Active.RemoveJob(job);
+    }
+
+    void CloseQueue(object sender, RoutedEventArgs e) => CollapseQueue();
+    void OpenQueueTap(object sender, TappedRoutedEventArgs e) => ExpandQueue();
 
     void ExpandQueue()
     {
         if (BrowserPane.Jobs.Count == 0 || expanded) return;
         expanded = true;
         TransferButton.Visibility = Visibility.Collapsed;
+        Bubble.CornerRadius = new CornerRadius(12);
+        BubbleGlyph.Visibility = Visibility.Collapsed;
         Details.Visibility = Visibility.Visible;
-        Animate(Shade, "Opacity", 1);
+        HideNotice();
+        JobRows.ItemsSource = BrowserPane.Jobs;
+        RefreshQueue();
+        UpdateSearchOrb();
 
         ResizeQueue();
     }
@@ -139,14 +178,16 @@ public sealed partial class MainWindow
 
     void CollapseQueue()
     {
-        leave.Stop();
         if (!expanded) return;
         expanded = false;
         Details.Visibility = Visibility.Collapsed;
+        BubbleGlyph.Visibility = Visibility.Visible;
+        Bubble.CornerRadius = new CornerRadius(26);
         TransferButton.Visibility = Visibility.Visible;
-        Animate(Shade, "Opacity", 0);
+        JobRows.ItemsSource = null;
         Animate(Bubble, "Width", 52);
         Animate(Bubble, "Height", 52);
+        UpdateSearchOrb();
     }
 
     static double Fraction(TransferJob job) => job.Total > 0 ? Math.Clamp((double)job.Bytes / job.Total, 0, 1) : 0;
@@ -156,55 +197,34 @@ public sealed partial class MainWindow
         var jobs = BrowserPane.Jobs;
         if (jobs.Count == 0)
         {
-            if (closingRows != 0) return;
             CollapseQueue();
             sample.Stop();
             Bubble.Visibility = Visibility.Collapsed;
+            UpdateSearchOrb();
             return;
         }
 
-        double bytes = 0;
-        var sorted = jobs.OrderByDescending(Fraction).Where(taskRows.ContainsKey)
-            .Concat(jobs.Where(j => !taskRows.ContainsKey(j))).ToArray();
-        JobRows.Height = sorted.Length * 62;
-        for (int i = 0; i < sorted.Length; i++)
+        double bytes = 0, total = 0, transferred = 0;
+        bool active = false;
+        foreach (var job in jobs)
         {
-            var job = sorted[i];
-            if (!taskRows.TryGetValue(job, out var row))
-            {
-                row = new TaskRow { Bytes = job.Bytes };
-                taskRows.Add(job, row);
-                JobRows.Children.Add(row.View);
-                row.Action.Click += async (_, _) => await RetryOrPause(job);
-                row.Cancel.Click += (_, _) => CurrentSession?.Active.RemoveJob(job);
-                if (expanded) Slide(row.View, -Bubble.ActualWidth, 0);
-            }
-            if (row.Index != i)
-            {
-                row.View.Margin = new Thickness(0, i * 62, 0, 0);
-                if (expanded && row.Index >= 0) Slide(row.View, 0, (row.Index - i) * 62);
-                row.Index = i;
-            }
-            long current = job.Bytes;
-            if (job.State == "运行") bytes += Math.Max(0, current - row.Bytes);
-            row.Bytes = current;
-            var name = Path.GetFileName(string.IsNullOrEmpty(job.Current) ? job.Spec.Source : job.Current);
-            var state = job.State == "运行" ? job.Spec.Move ? T("移动中") : job.Running.IsSet ? T("传输中") : T("已暂停") :
-                job.State == "排队" ? T("排队") : job.State == "失败" ? T("失败 · 重试") : T("恢复");
-            row.Bar.Value = Fraction(job);
-            row.Bar.Foreground = Ring.Stroke;
-            row.Bar.IsIndeterminate = job.State == "运行" && job.Total == 0 && job.Running.IsSet;
-            row.Label.Text = $"{state}  {(job.Total > 0 ? $"{Fraction(job):P0}  " : "")}{name}";
-            row.Action.IsEnabled = job.State != "排队" && !(job.State == "运行" && job.Spec.Move);
-            row.Cancel.IsEnabled = !(job.State == "运行" && job.Spec.Move);
-            ToolTipService.SetToolTip(row.Action, job.State == "失败" ? string.Join("\n", job.Errors) :
-                job.State == "运行" && !job.Spec.Move ? (job.Running.IsSet ? T("点击暂停") : T("点击继续")) : job.Spec.Source);
+            long current = Interlocked.Read(ref job.Bytes);
+            total += Interlocked.Read(ref job.Total);
+            transferred += current;
+            if (job.State != "运行") continue;
+            active = true;
+            bytes += Math.Max(0, current - sampledBytes.GetValueOrDefault(job));
+            sampledBytes[job] = current;
         }
-        double total = jobs.Sum(j => (double)j.Total);
-        double progress = total == 0 ? 0 : Math.Clamp(jobs.Sum(j => (double)j.Bytes) / total, 0, 1);
+        if (!active) sample.Stop();
+        if (expanded)
+            foreach (var (grid, row) in taskRows)
+                if (grid.DataContext is TransferJob job) UpdateRow(row, job);
+        double progress = total == 0 ? 0 : Math.Clamp(transferred / total, 0, 1);
         Ring.StrokeDashArray = new DoubleCollection { Math.PI * 43 / 3 * progress, 50 };
+        BubbleProgress.StrokeDashArray = new DoubleCollection { Math.PI * 37 / 3 * progress, 50 };
         var now = Stopwatch.GetTimestamp();
-        double rate = bytes / Stopwatch.GetElapsedTime(lastSample, now).TotalSeconds;
+        double rate = bytes / Math.Max(.001, Stopwatch.GetElapsedTime(lastSample, now).TotalSeconds);
         lastSample = now;
         Array.Copy(rates, 1, rates, 0, rates.Length - 1);
         rates[^1] = rate;
@@ -219,55 +239,95 @@ public sealed partial class MainWindow
         Chart.Points = points;
     }
 
-    async Task RetryOrPause(TransferJob job, string? failure = null)
+    static void UpdateRow(TaskRow row, TransferJob job)
     {
-        if (recovering || CurrentSession?.Active is not { } pane || !BrowserPane.Jobs.Contains(job)) return;
-        if (job.State == "运行")
+        var name = Path.GetFileName(string.IsNullOrEmpty(job.Current) ? job.Spec.Source : job.Current);
+        var state = job.State switch
         {
-            if (!job.Spec.Move)
-            {
-                if (job.Running.IsSet) job.Running.Reset();
-                else job.Running.Set();
-            }
+            "运行" when !job.Running.IsSet => T("已暂停"),
+            "运行" => T(job.Spec.Move ? "移动中" : "传输中"),
+            "等待选择" => T("同名项目"),
+            "排队" => T("排队"),
+            "失败" or "待确认恢复" when !job.CanRetry => T("检查传输"),
+            "失败" => T("失败 · 重试"),
+            _ => T("恢复")
+        };
+        row.Bar.Value = Fraction(job);
+        row.Bar.IsIndeterminate = job.State == "运行" && job.Total == 0 && job.Running.IsSet;
+        row.Label.Text = $"{state}  {(job.Total > 0 ? $"{Fraction(job):P0}  " : "")}{name}";
+        row.Action.IsEnabled = job.State != "排队";
+        ToolTipService.SetToolTip(row.Action, job.State == "失败" ? job.Errors.FirstOrDefault() :
+            job.State == "运行" ? (job.Running.IsSet ? T("点击暂停") : T("点击继续")) : job.Spec.Source);
+    }
+
+    void NotifyActiveWindow(TransferJob job)
+    {
+        if (MikaApplication.WindowsOpen.LastOrDefault() == this) ShowAttention(job);
+    }
+
+    void ShowAttention(TransferJob job)
+    {
+        if ((noticeJob != null && noticeJob != job) || expanded || !BrowserPane.Jobs.Contains(job)) return;
+        noticeJob = job;
+        var spec = job.Spec;
+        bool conflict = job.State == "等待选择";
+        var title = conflict ? T("同名项目") : job.State == "失败" ? T("传输失败") : T("恢复传输");
+        NoticeTitle.Text = $"{title} · {Path.GetFileName(spec.Source)}";
+        var detail = $"{spec.Source}\n→ {spec.Destination}";
+        if (job.Errors.FirstOrDefault() is { } error) detail = $"{error}\n{detail}";
+        else if (!conflict && spec.Move) detail = T("移动可能已部分完成，请检查源目录和目标目录。") + "\n" + detail;
+        if (!conflict && !job.CanRetry) detail = T("请核对源和目标后重新发起传输。") + "\n" + detail;
+        NoticeDetail.Text = detail;
+        ToolTipService.SetToolTip(NoticeDetail, detail);
+        NoticeAction.Visibility = conflict || job.CanRetry ? Visibility.Visible : Visibility.Collapsed;
+        NoticeAction.Content = T(conflict ? "保留两份" : spec.Move ? "重试移动" : "重试复制");
+        NoticeBatch.IsChecked = false;
+        NoticeBatch.Visibility = conflict && BrowserPane.CanApplyToBatch(job) ? Visibility.Visible : Visibility.Collapsed;
+        NoticeSkip.Visibility = conflict ? Visibility.Visible : Visibility.Collapsed;
+        if (FeedbackToast.Visibility == Visibility.Visible) return;
+        TransferNotice.Visibility = Visibility.Visible;
+        Motion.Reflow(TransferNotice, -12, 0);
+    }
+
+    void HideNotice()
+    {
+        noticeJob = null;
+        TransferNotice.Visibility = Visibility.Collapsed;
+    }
+
+    void DismissNotice(object sender, RoutedEventArgs e)
+    {
+        if (noticeJob != null) BrowserPane.DismissBatch(noticeJob);
+        HideNotice();
+    }
+
+    void SkipNotice(object sender, RoutedEventArgs e)
+    {
+        if (noticeJob is not { } job || CurrentSession?.Active is not { } pane) return;
+        HideNotice();
+        pane.DecideConflict(job, Conflict.Skip, NoticeBatch.IsChecked == true);
+        ShowNextConflict();
+    }
+
+    void HandleNotice(object sender, RoutedEventArgs e)
+    {
+        if (noticeJob is not { } job || CurrentSession?.Active is not { } pane) return;
+        HideNotice();
+        if (!BrowserPane.Jobs.Contains(job)) return;
+        if (job.State == "等待选择")
+        {
+            pane.DecideConflict(job, Conflict.KeepBoth, NoticeBatch.IsChecked == true);
+            ShowNextConflict();
             return;
         }
-        if (job.State == "排队") return;
-        var spec = job.Spec;
-        string? reason = !Path.Exists(spec.Source) ? T("找不到原文件或没有访问权限") :
-            !Directory.Exists(spec.Destination) ? T("目标目录不存在或无法访问") :
-            spec.Move ? T("移动可能已部分完成，请检查源目录和目标目录。") :
-            spec.Resume == null ? T("没有可用的续传检查点，只能重新复制并保留同名文件。") : null;
-        reason = failure ?? reason;
-        if (reason != null)
-        {
-            recovering = true;
-            leave.Stop();
-            try
-            {
-                var dialog = new ContentDialog
-                {
-                    XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                    Title = T("无法直接续传"),
-                    Content = $"{reason}\n{spec.Source}\n→ {spec.Destination}\n{(failure == null ? job.Errors.FirstOrDefault() : "")}",
-                    PrimaryButtonText = spec.Move ? T("重试移动") : failure != null ? T("重新复制") : T("重试复制"),
-                    SecondaryButtonText = T("移除任务"), CloseButtonText = T("稍后处理")
-                };
-                var result = await dialog.ShowAsync();
-                if (result == ContentDialogResult.None) return;
-                if (result == ContentDialogResult.Secondary) { pane.RemoveJob(job); return; }
-            }
-            catch (Exception ex) { pane.Model.Error = ex.Message; return; }
-            finally { recovering = false; leave.Start(); }
-        }
-        var retry = job.FailedFiles.Count > 0 ? job.FailedFiles.ToArray() : [spec];
-        var replacements = retry.Select(file => new TransferJob(file with
-        {
-            Conflict = Conflict.KeepBoth, Resume = failure == null ? file.Resume : null
-        })).ToArray();
-        var completion = Task.WhenAll(replacements.Select(pane.QueueJob));
+        var replacements = job.RetryJobs();
+        if (replacements.Length == 0) return;
+        _ = pane.QueueJobs(replacements);
         pane.RemoveJob(job);
-        await completion;
-        if (failure == null && replacements.FirstOrDefault(j => j.State == "失败") is { } failed)
-            await RetryOrPause(failed, failed.Errors.FirstOrDefault() ?? T("无法继续传输"));
+    }
+
+    void ShowNextConflict()
+    {
+        if (BrowserPane.Jobs.FirstOrDefault(j => j.State == "等待选择" && BrowserPane.PromptAllowed(j)) is { } next) ShowAttention(next);
     }
 }

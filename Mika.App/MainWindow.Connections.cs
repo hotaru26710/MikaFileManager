@@ -30,6 +30,7 @@ public sealed partial class MainWindow
             ConnectionCard.VerticalAlignment = share ? VerticalAlignment.Stretch : VerticalAlignment.Top;
             ConnectionCard.RenderTransform = new TranslateTransform();
             showingTool = true;
+            UpdateSearchOrb();
             Gear.IsEnabled = Tabs.IsEnabled = false;
             ConnectionLayer.Visibility = Visibility.Visible;
             ConnectionScroll.ChangeView(null, 0, null, true);
@@ -53,6 +54,7 @@ public sealed partial class MainWindow
             ConnectionScroll.Content = null;
             connection = null;
             showingTool = false;
+            UpdateSearchOrb();
             Gear.IsEnabled = Tabs.IsEnabled = true;
             CurrentSession?.Active.FocusList();
         }

@@ -26,6 +26,40 @@ public readonly record struct SearchProgress(string Directory, long Scanned, int
 
 public static class LocalFiles
 {
+    static readonly char[] Invalid = Path.GetInvalidFileNameChars();
+    static readonly string[] Devices = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
+
+    internal static bool ExactName(string path) => Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path)!,
+        Path.GetFileName(path), new EnumerationOptions
+        {
+            MatchCasing = MatchCasing.CaseSensitive, AttributesToSkip = 0, IgnoreInaccessible = false
+        }).Any();
+
+    public static bool ValidName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 255 || name.EndsWith('.') || name.EndsWith(' ') ||
+            name.IndexOfAny(Invalid) >= 0 || Reserved(name)) return false;
+        // FileRename encodes UTF-16. Do not silently change an unmatched surrogate to U+FFFD.
+        for (int i = 0; i < name.Length; i++)
+            if (char.IsSurrogate(name[i]))
+            {
+                if (!char.IsSurrogatePair(name, i)) return false;
+                i++;
+            }
+        return true;
+    }
+
+    static bool Reserved(ReadOnlySpan<char> name)
+    {
+        int dot = name.IndexOf('.');
+        var stem = (dot < 0 ? name : name[..dot]).TrimEnd();
+        foreach (var device in Devices)
+            if (stem.Equals(device.AsSpan(), StringComparison.OrdinalIgnoreCase)) return true;
+        return stem.Length == 4 && "123456789¹²³".Contains(stem[3]) &&
+            (stem[..3].Equals("COM".AsSpan(), StringComparison.OrdinalIgnoreCase) ||
+             stem[..3].Equals("LPT".AsSpan(), StringComparison.OrdinalIgnoreCase));
+    }
+
     public static string Scope(string path, bool allowRoot = false)
     {
         if (!Path.IsPathFullyQualified(path) || !char.IsAsciiLetter(path[0]) || path[1] != ':')
@@ -61,8 +95,7 @@ public static class LocalFiles
     internal static void CreateDirectoryExclusive(string directory, string name)
     {
         var parent = Scope(directory, allowRoot: true);
-        if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ') ||
-            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (!ValidName(name))
             throw new IOException(T("请输入单个有效文件夹名。"));
         if (!CreateDirectoryW(Path.Combine(parent, name), 0))
             throw new Win32Exception(Marshal.GetLastWin32Error());

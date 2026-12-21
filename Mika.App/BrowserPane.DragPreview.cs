@@ -13,18 +13,27 @@ public sealed partial class BrowserPane
     static BrowserPane? previewOwner;
     readonly DispatcherTimer modifierTimer = new() { Interval = TimeSpan.FromMilliseconds(32) };
     DataPackageOperation allowed;
-    bool overFolder;
+    static string? sourceRoot;
+    static readonly string InternalDragFormat = "Mika.Drag." + Guid.NewGuid().ToString("N");
+    string previewDirectory = "";
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern short GetAsyncKeyState(int key);
 
-    static DataPackageOperation TransferOperation(DataPackageOperation supported, bool folder)
+    internal static DataPackageOperation TransferOperation(DataPackageOperation supported, string directory)
     {
-        if (activeDrag?.FirstOrDefault()?.OriginalPath != null) return DataPackageOperation.Move;
+        if (activeDrag?.FirstOrDefault()?.OriginalPath != null) return supported & DataPackageOperation.Move;
         bool ctrl = GetAsyncKeyState((int)VirtualKey.Control) < 0;
-        bool shift = !folder && GetAsyncKeyState((int)VirtualKey.Shift) < 0;
-        return supported & (DropTarget.ShouldCopy(folder, ctrl, shift)
-            ? DataPackageOperation.Copy : DataPackageOperation.Move);
+        bool shift = GetAsyncKeyState((int)VirtualKey.Shift) < 0;
+        bool alt = GetAsyncKeyState((int)VirtualKey.Menu) < 0;
+        var requested = DropTarget.Effect(sourceRoot, directory, ctrl, shift, alt) switch
+        {
+            DropEffect.Move => DataPackageOperation.Move,
+            DropEffect.Link => DataPackageOperation.Link,
+            _ => DataPackageOperation.Copy
+        };
+        if (!ctrl && !shift && !alt && !supported.HasFlag(requested)) return supported & DataPackageOperation.Copy;
+        return supported & requested;
     }
 
     void ShowPreview(DragEventArgs e, DropPlan plan)
@@ -44,7 +53,7 @@ public sealed partial class BrowserPane
         if (plan.Directory != null)
         {
             allowed = e.AllowedOperations;
-            overFolder = plan.FolderTarget;
+            previewDirectory = plan.Directory;
             if (!modifierTimer.IsEnabled)
             {
                 modifierTimer.Tick += RefreshVerb;
@@ -64,13 +73,14 @@ public sealed partial class BrowserPane
         Canvas.SetTop(DragChip, Math.Max(0, y));
     }
 
-    void RefreshVerb(object? sender, object args) => SetVerb(TransferOperation(allowed, overFolder));
+    void RefreshVerb(object? sender, object args) => SetVerb(TransferOperation(allowed, previewDirectory));
 
     void SetVerb(DataPackageOperation operation)
     {
         string label = operation switch
         {
             DataPackageOperation.Copy => T("复制"),
+            DataPackageOperation.Link => T("创建快捷方式"),
             DataPackageOperation.Move => activeDrag?.FirstOrDefault()?.OriginalPath != null ? T("恢复") : T("移动"),
             _ => ""
         };

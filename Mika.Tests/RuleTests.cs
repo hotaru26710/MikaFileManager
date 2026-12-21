@@ -27,6 +27,39 @@ public partial class PlatformTests
     }
 
     [Fact]
+    public async Task TransferRulesDebounceReloadAndRecheckAuthorization()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(root, "updates")).FullName;
+        var path = Sample("updates/report.txt");
+        var store = Store;
+        var rule = new Workflow("after-paste", dir, "ext:txt", "报告", "", true);
+        var transfer = new TransferSpec(path, dir, false, Conflict.KeepBoth, true, 0);
+        var scheduler = new RuleScheduler(store);
+        store.Put("rules", rule.Name, rule);
+        try
+        {
+            Assert.False(scheduler.HasTransferEvents);
+            scheduler.Watch(new(rule, "传输完成"));
+            Assert.True(scheduler.HasTransferEvents);
+            scheduler.Stop();
+            Assert.False(scheduler.HasTransferEvents);
+            scheduler.Start();
+            Assert.True(scheduler.HasTransferEvents);
+            for (int i = 0; i < 10; i++) scheduler.TransferComplete(transfer);
+            for (int i = 0; i < 60 && !store.List<Operation>("history").Any(); i++) await Task.Delay(100);
+            Assert.Equal("报告", Assert.Single(store.List<Operation>("history")).Action);
+            scheduler.TransferComplete(transfer);
+            store.Put<Workflow?>("rules", rule.Name, null);
+            for (int i = 0; i < 60 && !store.List<string>("jobs").Any(j => j.Contains("失败")); i++) await Task.Delay(100);
+            Assert.Contains(store.List<string>("jobs"), j => j.Contains("事件授权已变化"));
+            Assert.Single(store.List<Operation>("history"));
+            scheduler.Watch(new(rule, "修改"));
+            Assert.False(scheduler.HasTransferEvents);
+        }
+        finally { scheduler.Stop(true); }
+    }
+
+    [Fact]
     public void NestedConditions()
     {
         Sample();

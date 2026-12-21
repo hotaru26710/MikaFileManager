@@ -547,3 +547,214 @@ HTTPS 地址 · 使用可信证书	HTTPS address · Trusted certificate	HTTPS �
 所在文件夹已被替换。	Parent folder replaced.	親フォルダーが置き換えられました。	Se ha reemplazado la carpeta contenedora.	所在資料夾已被替換。	所在資料夾已被替換。
 原项目已被替换或链接：{0}	Original item replaced or linked: {0}	元の項目が置き換えられたかリンクされています: {0}	Original sustituido o vinculado: {0}	原項目已被替換或連結：{0}	原項目已被替換或連結：{0}
 已处理 {0} / {1} 项。{2}	Processed {0} of {1}. {2}	処理済み: {0} / {1} 件。{2}	Procesados {0} de {1}. {2}	已處理 {0} / {1} 項。{2}	已處理 {0} / {1} 項。{2}
+返回（后台继续）	Back (continues in background)	戻る（バックグラウンドで継続）	Volver (continúa en segundo plano)	返回（背景繼續）	返回（背景繼續）
+结束搜索	End search	検索を終了	Finalizar búsqueda	結束搜尋	結束搜尋
+清空关键词	Clear keywords	キーワードをクリア	Borrar palabras clave	清除關鍵字	清除關鍵字
+自然语言	Natural language	自然言語	Lenguaje natural	自然語言	自然語言
+返回搜索	Back to search	検索に戻る	Volver a la búsqueda	返回搜尋	返回搜尋
+所有驱动器	All drives	すべてのドライブ	Todas las unidades	所有磁碟機	所有磁碟機
+搜索中…	Searching…	検索中…	Buscando…	搜尋中…	搜尋中…
+解析中…	Parsing…	解析中…	Analizando…	解析中…	解析中…
+云端 {0} · 可能计费	Cloud {0} · may incur charges	クラウド {0} · 料金が発生する場合があります	Nube {0} · puede generar cargos	雲端 {0} · 可能計費	雲端 {0} · 可能計費
+本机处理	On-device	このデバイスで処理	En este dispositivo	本機處理	本機處理
+已扫描 {0:N0} · 找到 {1:N0}	Scanned {0:N0} · found {1:N0}	スキャン {0:N0} · 一致 {1:N0}	Escaneados {0:N0} · encontrados {1:N0}	已掃描 {0:N0} · 找到 {1:N0}	已掃描 {0:N0} · 找到 {1:N0}
+已达上限	limit reached	上限に達しました	límite alcanzado	已達上限	已達上限
+跳过 {0}	skipped {0}	スキップ {0}	omitidos {0}	略過 {0}	略過 {0}
+{0} / {1} 项	{0} / {1} items	{0} / {1} 件	{0} / {1} elementos	{0} / {1} 項	{0} / {1} 項
+正在搜索 · {0} 项 · 点击返回	Searching · {0} items · Click to return	検索中 · {0} 件 · クリックで戻る	Buscando · {0} elementos · Clic para volver	正在搜尋 · {0} 項 · 點擊返回	正在搜尋 · {0} 項 · 點擊返回
+搜索 · {0} 项 · 点击返回	Search · {0} items · Click to return	検索 · {0} 件 · クリックで戻る	Búsqueda · {0} elementos · Clic para volver	搜尋 · {0} 項 · 點擊返回	搜尋 · {0} 項 · 點擊返回
+加入（{0} 项）	Add ({0} items)	追加（{0} 件）	Añadir ({0} elementos)	加入（{0} 項）	加入（{0} 項）
+移除	Remove	削除	Quitar	移除	移除
+已选 {0} 项	{0} selected	{0} 件選択中	{0} seleccionados	已選 {0} 項	已選 {0} 項
+名称不能为空	Name is required	名前を入力してください	El nombre es obligatorio	名稱不能為空	名稱不能為空
+名称无效	Invalid name	無効な名前	Nombre no válido	名稱無效	名稱無效
+当前目录不可用	Current folder unavailable	現在のフォルダーを使用できません	La carpeta actual no está disponible	目前目錄不可用	目前目錄不可用
+名称已存在	Name already exists	同じ名前が既に存在します	El nombre ya existe	名稱已存在	名稱已存在
+无法创建文件夹	Could not create folder	フォルダーを作成できません	No se pudo crear la carpeta	無法建立資料夾	無法建立資料夾
+无法重命名	Could not rename	名前を変更できません	No se pudo cambiar el nombre	無法重新命名	無法重新命名
+永久删除 {0} 项？	Permanently delete {0} items?	{0} 件を完全に削除しますか？	¿Eliminar {0} elementos de forma permanente?	永久刪除 {0} 項？	永久刪除 {0} 項？
+删除后无法还原。	This cannot be undone.	この操作は元に戻せません。	Esta acción no se puede deshacer.	刪除後無法還原。	刪除後無法還原。
+已永久删除 {0} 项	Permanently deleted {0} items	{0} 件を完全に削除しました	Se eliminaron {0} elementos de forma permanente	已永久刪除 {0} 項	已永久刪除 {0} 項
+已移入回收站 · {0} 项 · Ctrl+Z 撤销	Moved to Recycle Bin · {0} items · Ctrl+Z to undo	ごみ箱に移動 · {0} 件 · Ctrl+Z で元に戻す	Movido a la papelera · {0} elementos · Ctrl+Z para deshacer	已移入資源回收筒 · {0} 項 · Ctrl+Z 復原	已移入資源回收桶 · {0} 項 · Ctrl+Z 復原
+右键菜单	Context menu	右クリック メニュー	Menú contextual	右鍵選單	右鍵選單
+在文件夹和驱动器上添加“用 Mika 打开”	Add "Open with Mika" to folders and drives	フォルダーとドライブに「Mika で開く」を追加	Añadir «Abrir con Mika» a carpetas y unidades	在資料夾和磁碟機上新增「使用 Mika 開啟」	在資料夾和磁碟機上新增「使用 Mika 開啟」
+添加	Add	追加	Añadir	新增	新增
+移除已保存的密钥	Remove saved key	保存済みのキーを削除	Quitar clave guardada	移除已儲存的金鑰	移除已儲存的金鑰
+API Key	API Key	API キー	Clave de API	API Key	API Key
+已启用	Enabled	有効	Activado	已啟用	已啟用
+未启用	Not enabled	無効	Desactivado	未啟用	未啟用
+已移除	Removed	削除済み	Quitado	已移除	已移除
+无需密钥，不可用时使用规则模式。	No key needed. Falls back to rules if unavailable.	キー不要。利用できない場合はルールモードを使用します。	Sin clave. Usa reglas si no está disponible.	無需金鑰，無法使用時改用規則模式。	無需金鑰，無法使用時改用規則模式。
+预览时发送查询文字，可能计费。密钥留空则沿用。	Sends query text on preview; charges may apply. Leave blank to keep the key.	プレビュー時にクエリ文字を送信します。料金が発生する場合があります。空欄なら既存のキーを使用します。	Envía el texto al previsualizar; puede generar cargos. Déjalo vacío para conservar la clave.	預覽時傳送查詢文字，可能計費。金鑰留空則沿用。	預覽時傳送查詢文字，可能計費。金鑰留空則沿用。
+OpenCode Go 面向编程代理。	OpenCode Go targets coding agents.	OpenCode Go はコーディング エージェント向けです。	OpenCode Go está orientado a agentes de programación.	OpenCode Go 面向程式設計代理。	OpenCode Go 面向程式設計代理。
+设置读取失败，已使用默认值。	Could not read settings. Defaults are in use.	設定を読み込めません。既定値を使用しています。	No se pudo leer la configuración. Se usan los valores predeterminados.	設定讀取失敗，已使用預設值。	設定讀取失敗，已使用預設值。
+搜索所有驱动器	Search all drives	すべてのドライブを検索	Buscar en todas las unidades	搜尋所有磁碟機	搜尋所有磁碟機
+搜索结果 · {0}	Search results · {0}	検索結果 · {0}	Resultados · {0}	搜尋結果 · {0}	搜尋結果 · {0}
+清除条件	Clear filters	条件をクリア	Borrar filtros	清除條件	清除條件
+分号分隔多个路径	Separate paths with semicolons	複数のパスはセミコロンで区切ります	Separa las rutas con punto y coma	以分號分隔多個路徑	以分號分隔多個路徑
+排除目录	Excluded folders	除外フォルダー	Carpetas excluidas	排除目錄	排除目錄
+索引会缓存文件名和路径到本机。	The index caches file names and paths locally.	インデックスはファイル名とパスをローカルにキャッシュします。	El índice guarda nombres y rutas localmente.	索引會將檔名和路徑快取到本機。	索引會將檔名和路徑快取到本機。
+清除历史	Clear history	履歴をクリア	Borrar historial	清除歷史記錄	清除歷史記錄
+搜索 {0} 个位置	Searching {0} locations	{0} 箇所を検索中	Buscando en {0} ubicaciones	搜尋 {0} 個位置	搜尋 {0} 個位置
+{0} 项 · 跳过 {1}	{0} items · skipped {1}	{0} 件 · スキップ {1}	{0} elementos · omitidos {1}	{0} 項 · 略過 {1}	{0} 項 · 略過 {1}
+{name} 原名　{n} 序号　保留扩展名	{name} name · {n} number · keeps extension	{name} 元の名前 · {n} 番号 · 拡張子を保持	{name} nombre · {n} número · conserva la extensión	{name} 原名　{n} 序號　保留副檔名	{name} 原名　{n} 序號　保留副檔名
+查找	Find	検索	Buscar	尋找	尋找
+区分大小写，可留空	Case-sensitive, optional	大文字と小文字を区別、省略可能	Distingue mayúsculas, opcional	區分大小寫，可留空	區分大小寫，可留空
+替换为	Replace with	置換後	Reemplazar por	取代為	取代為
+留空即删除	Leave blank to remove	空欄で削除	Vacío para quitar	留空即刪除	留空即刪除
+检查中…	Checking…	確認中…	Comprobando…	檢查中…	檢查中…
+无变化	No change	変更なし	Sin cambios	無變化	無變化
+将重命名 {0} 项	Will rename {0} items	{0} 件の名前を変更します	Se renombrarán {0} elementos	將重新命名 {0} 項	將重新命名 {0} 項
+组名	Group name	グループ名	Nombre del grupo	群組名稱	群組名稱
+搜索范围	Search scope	検索範囲	Ámbito de búsqueda	搜尋範圍	搜尋範圍
+HTTPS 地址	HTTPS address	HTTPS アドレス	Dirección HTTPS	HTTPS 位址	HTTPS 位址
+本机地址	Local address	ローカル アドレス	Dirección local	本機位址	本機位址
+发现局域网设备	Discover devices	LAN のデバイスを検出	Descubrir dispositivos	探索區域網路裝置	探索區域網路裝置
+发现 {0} 个设备	Found {0} devices	{0} 台のデバイスが見つかりました	Se encontraron {0} dispositivos	發現 {0} 部裝置	發現 {0} 部裝置
+配对码	Pairing code	ペアリング コード	Código de emparejamiento	配對碼	配對碼
+下载目录	Download folder	ダウンロード先	Carpeta de descarga	下載資料夾	下載資料夾
+限速 (MiB/s)	Limit (MiB/s)	制限 (MiB/s)	Límite (MiB/s)	限速 (MiB/s)	限速 (MiB/s)
+筛选	Filter	絞り込み	Filtrar	篩選	篩選
+远程路径	Remote path	リモート パス	Ruta remota	遠端路徑	遠端路徑
+{0} · 剩余 {1:N0} / {2:N0} B	{0} · {1:N0} / {2:N0} B free	{0} · 空き {1:N0} / {2:N0} B	{0} · {1:N0} / {2:N0} B libres	{0} · 剩餘 {1:N0} / {2:N0} B	{0} · 剩餘 {1:N0} / {2:N0} B
+下载所选	Download selected	選択項目をダウンロード	Descargar selección	下載所選	下載所選
+刷新	Refresh	更新	Actualizar	重新整理	重新整理
+续传 ·	Resume ·	再開 ·	Reanudar ·	續傳 ·	續傳 ·
+仅共享本机目录 · 默认只读	Local folders only · read-only	ローカル フォルダーのみ · 読み取り専用	Solo carpetas locales · solo lectura	僅分享本機資料夾 · 唯讀	僅分享本機資料夾 · 唯讀
+共享路径	Shared folder	共有フォルダー	Carpeta compartida	共用資料夾	共用資料夾
+IPv4 地址	IPv4 address	IPv4 アドレス	Dirección IPv4	IPv4 位址	IPv4 位址
+证书指纹	Certificate thumbprint	証明書の拇印	Huella del certificado	憑證指紋	憑證指紋
+允许上传	Allow uploads	アップロードを許可	Permitir cargas	允許上傳	允許上傳
+允许局域网发现	LAN discovery	LAN 検出	Descubrimiento en LAN	允許區域網路探索	允許區域網路探索
+开启共享	Start sharing	共有を開始	Iniciar uso compartido	開始分享	開始分享
+刷新待接收	Refresh pending	受信待ちを更新	Actualizar pendientes	重新整理待接收	重新整理待接收
+待接收 {0} 项	{0} pending items	受信待ち {0} 件	{0} pendientes	待接收 {0} 項	待接收 {0} 項
+接收	Accept	受信	Aceptar	接收	接收
+停止共享	Stop sharing	共有を停止	Detener uso compartido	停止分享	停止分享
+连接已停止	Connection stopped	接続を停止しました	Conexión detenida	連線已停止	連線已停止
+仍有待接收文件	Pending files remain	未受信のファイルがあります	Quedan archivos pendientes	仍有待接收檔案	仍有待接收檔案
+请先结束当前任务	Finish the current task first	先に現在のタスクを終了してください	Termina primero la tarea actual	請先結束目前工作	請先結束目前工作
+已{0} · {1}	{0} · {1}	{0} · {1}	{0} · {1}	已{0} · {1}	已{0} · {1}
+关闭共享时清除未接收项	Clears pending uploads when sharing stops	共有を停止すると未受信の項目を削除します	Elimina las cargas pendientes al detener el uso compartido	停止分享時清除未接收項目	停止分享時清除未接收項目
+已删除 {0} 项	Deleted {0} items	{0} 件を削除しました	Se eliminaron {0} elementos	已刪除 {0} 項	已刪除 {0} 項
+文件操作	File operations	ファイル操作	Operaciones de archivos	檔案操作	檔案操作
+复制或移动时遇到同名项目	Matching names when copying or moving	コピー・移動先に同名の項目がある場合	Nombres duplicados al copiar o mover	複製或移動時遇到同名項目	複製或移動時遇到同名項目
+保留两份	Keep both	両方保持	Conservar ambos	保留兩份	保留兩份
+跳过	Skip	スキップ	Omitir	略過	略過
+每次询问	Ask each time	毎回確認	Preguntar siempre	每次詢問	每次詢問
+移入回收站前确认	Confirm before recycling	ごみ箱に移動する前に確認	Confirmar antes de enviar a la papelera	移至資源回收筒前確認	移至資源回收箱前確認
+将 {0} 项移入回收站？	Move {0} items to the Recycle Bin?	{0} 件をごみ箱に移動しますか？	¿Enviar {0} elementos a la papelera?	將 {0} 個項目移到資源回收筒？	將 {0} 個項目移到資源回收箱？
+已复制 {0} 项	Copied {0} items	{0} 件をコピーしました	Se copiaron {0} elementos	已複製 {0} 個項目	已複製 {0} 個項目
+已移动 {0} 项	Moved {0} items	{0} 件を移動しました	Se movieron {0} elementos	已移動 {0} 個項目	已移動 {0} 個項目
+收起	Collapse	折りたたむ	Contraer	收合	收合
+同名项目	Name conflict	名前の競合	Conflicto de nombres	同名項目	同名項目
+传输失败	Transfer failed	転送に失敗しました	Transferencia fallida	傳輸失敗	傳輸失敗
+待处理 · {0} 项	Needs attention · {0}	要確認 · {0} 件	Pendientes · {0}	待處理 · {0} 項	待處理 · {0} 項
+恢复传输	Resume transfer	転送を再開	Reanudar transferencia	恢復傳輸	恢復傳輸
+重试	Retry	再試行	Reintentar	重試	重試
+永久删除	Delete permanently	完全に削除	Eliminar permanentemente	永久刪除	永久刪除
+正在删除 {0} / {1} 项	Deleting {0} of {1} items	削除中 {0} / {1} 件	Eliminando {0} de {1} elementos	正在刪除 {0} / {1} 個項目	正在刪除 {0} / {1} 個項目
+已移入回收站 {0} 项	Moved {0} items to the Recycle Bin	{0} 件をごみ箱に移動しました	Se enviaron {0} elementos a la papelera	已移動 {0} 個項目到資源回收筒	已移動 {0} 個項目到資源回收箱
+无法移入回收站，已停止删除。	Cannot recycle this item. Deletion stopped.	ごみ箱に移動できないため削除を停止しました。	No se puede enviar a la papelera. Se detuvo la eliminación.	無法移至資源回收筒，已停止刪除。	無法移至資源回收箱，已停止刪除。
+已删除 {0} / {1} 项，请检查剩余项目。	Deleted {0} of {1} items. Check the remaining items.	{0} / {1} 件を削除しました。残りを確認してください。	Se eliminaron {0} de {1} elementos. Comprueba los demás.	已刪除 {0} / {1} 個項目，請檢查剩餘項目。	已刪除 {0} / {1} 個項目，請檢查剩餘項目。
+复制到此处	Copy here	ここにコピー	Copiar aquí	複製到這裡	複製到此處
+移动到此处	Move here	ここに移動	Mover aquí	移動到這裡	移動到此處
+检查传输	Review transfer	転送を確認	Revisar transferencia	檢查傳輸	檢查傳輸
+请核对源和目标后重新发起传输。	Check the source and destination before starting a new transfer.	転送元と転送先を確認してから新しい転送を開始してください。	Comprueba el origen y el destino antes de iniciar una nueva transferencia.	請核對來源與目的地後重新傳輸。	請核對來源和目的地後重新傳輸。
+无法核对文件标识，请改用保留两份的复制方式。	Unable to verify file IDs. Copy using Keep both.	ファイル ID を確認できません。「両方を保持」でコピーしてください。	No se pueden verificar los identificadores. Copia con Conservar ambos.	無法核對檔案識別碼，請改用保留兩份的複製方式。	無法核對檔案識別碼，請改用保留兩份的複製方式。
+复制 {0} 个文件，覆盖其中 {1} 个？	Copy {0} files and replace {1} of them?	{0} 件をコピーし、うち {1} 件を上書きしますか？	¿Copiar {0} archivos y sustituir {1} de ellos?	複製 {0} 個檔案，覆寫其中 {1} 個？	複製 {0} 個檔案，覆寫其中 {1} 個？
+文件已变化，请重新对比。	Files changed. Compare again.	ファイルが変更されました。再度比較してください。	Los archivos cambiaron. Vuelve a comparar.	檔案已變更，請重新比對。	檔案已變更，請重新比較。
+无法覆盖只读文件。	Cannot replace a read-only file.	読み取り専用ファイルは上書きできません。	No se puede sustituir un archivo de solo lectura.	無法覆寫唯讀檔案。	無法覆寫唯讀檔案。
+原文件已保留在 {0}	The original file is at {0}	元のファイルを {0} に保存しました	El archivo original está en {0}	原始檔案已保留在 {0}	原始檔案已保留在 {0}
+应用到本批次的同名项目	Apply to this batch’s name conflicts	今回の同名項目すべてに適用	Aplicar a los conflictos de este lote	套用至這批同名項目	套用至這批同名項目
+无法读取设置。重新保存时会备份原文件。	Settings could not be read. Saving will back up the original file.	設定を読み込めません。保存時に元のファイルをバックアップします。	No se pueden leer los ajustes. Al guardar se hará una copia del archivo original.	無法讀取設定。重新儲存時將備份原始檔案。	無法讀取設定。重新儲存時會備份原檔案。
+文件操作完成后关闭窗口	Close when file operations finish	ファイル操作の完了後に閉じます	Se cerrará al terminar las operaciones	檔案操作完成後關閉視窗	檔案操作完成後關閉視窗
+保持打开	Keep open	開いたままにする	Mantener abierta	保持開啟	保持開啟
+未保存传输记录	Transfer queue not saved	転送記録を保存できませんでした	No se guardó la cola	傳輸記錄尚未儲存	傳輸記錄尚未儲存
+放弃记录并关闭	Discard history and close	記録を破棄して閉じる	Descartar y cerrar	捨棄記錄並關閉	捨棄記錄並關閉
+请先继续或取消已暂停的传输。	Resume or cancel paused transfers first.	一時停止中の転送を再開またはキャンセルしてください。	Antes, reanuda o cancela las transferencias en pausa.	請先繼續或取消已暫停的傳輸。	請先繼續或取消已暫停的傳輸。
+请先继续或取消已暂停的任务。	Resume or cancel paused tasks first.	一時停止中のタスクを再開またはキャンセルしてください。	Antes, reanuda o cancela las tareas en pausa.	請先繼續或取消已暫停的工作。	請先繼續或取消已暫停的工作。
+剪贴板已更新，未替换内容。	The clipboard changed. Its contents were kept.	クリップボードが更新されたため、内容を保持しました。	El portapapeles cambió. Se conservó su contenido.	剪貼簿已更新，未取代內容。	剪貼簿已更新，未取代內容。
+无法核对临时文件，已保留：{0}	Could not verify the temporary file. Kept {0}	一時ファイルを確認できないため、保持しました：{0}	No se pudo verificar el archivo temporal. Se conservó {0}	無法核對暫存檔，已保留：{0}	無法核對暫存檔，已保留：{0}
+副本已变化，已停止撤销：{0}	The copy has changed. Undo stopped for {0}	コピーが変更されたため、元に戻す操作を停止しました：{0}	La copia cambió. Se detuvo la operación de deshacer para {0}	副本已變更，已停止復原：{0}	副本已變更，已停止復原：{0}
+分组方式	Group by	グループ化	Agrupar por	分組方式	分組方式
+不分组	None	なし	Ninguno	不分組	不分組
+未来	Future	未来	En el futuro	未來	未來
+今天	Today	今日	Hoy	今天	今天
+昨天	Yesterday	昨日	Ayer	昨天	昨天
+本周	This week	今週	Esta semana	本週	本週
+上周	Last week	先週	La semana pasada	上週	上週
+本月	This month	今月	Este mes	本月	本月
+更早	Earlier	それ以前	Anteriores	更早	更早
+未知	Unknown	不明	Desconocido	未知	未知
+选择此组	Select group	このグループを選択	Seleccionar grupo	選取此群組	選取此群組
+统计内容和大小	Calculate size and contents	内容とサイズを集計	Calcular tamaño y contenido	統計內容和大小	統計內容和大小
+复制路径	Copy path	パスをコピー	Copiar ruta	複製路徑	複製路徑
+Windows 高级属性…	Advanced Windows properties…	Windows の詳細プロパティ…	Propiedades avanzadas de Windows…	Windows 進階內容…	Windows 進階內容…
+占用空间	Size on disk	ディスク上のサイズ	Tamaño en disco	磁碟大小	磁碟大小
+已选项目	Selection	選択項目	Selección	已選項目	已選項目
+{0:N0} 个文件 · {1:N0} 个文件夹	{0:N0} files · {1:N0} folders	ファイル {0:N0} 個 · フォルダー {1:N0} 個	{0:N0} archivos · {1:N0} carpetas	{0:N0} 個檔案 · {1:N0} 個資料夾	{0:N0} 個檔案 · {1:N0} 個資料夾
+硬链接	Hard links	ハードリンク	Enlaces físicos	硬式連結	硬連結
+创建日期	Created	作成日時	Creación	建立日期	建立日期
+访问日期	Accessed	アクセス日時	Último acceso	存取日期	存取日期
+只读	Read-only	読み取り専用	Solo lectura	唯讀	唯讀
+隐藏	Hidden	隠しファイル	Oculto	隱藏	隱藏
+系统	System	システム	Sistema	系統	系統
+链接或云占位符，未读取内容。	Link or cloud placeholder. Contents were not read.	リンクまたはクラウドのプレースホルダーのため、内容を読み取りませんでした。	Enlace o marcador de nube. No se leyó el contenido.	連結或雲端預留位置，未讀取內容。	連結或雲端預留位置，未讀取內容。
+正在统计…	Calculating…	集計中…	Calculando…	正在統計…	正在統計…
+内容	Contents	内容	Contenido	包含	包含
+{0:N0} 个文件 · {1:N0} 个子目录	{0:N0} files · {1:N0} subfolders	ファイル {0:N0} 個 · サブフォルダー {1:N0} 個	{0:N0} archivos · {1:N0} subcarpetas	{0:N0} 個檔案 · {1:N0} 個子資料夾	{0:N0} 個檔案 · {1:N0} 個子資料夾
+统计不完整，已跳过 {0:N0} 项。	Partial result. Skipped {0:N0} items.	一部の結果です。{0:N0} 項目をスキップしました。	Resultado parcial. Se omitieron {0:N0} elementos.	統計不完整，已略過 {0:N0} 項。	統計不完整，已略過 {0:N0} 項。
+重新统计	Recalculate	再集計	Volver a calcular	重新統計	重新統計
+停止读取	Stop loading	読み込みを停止	Detener carga	停止讀取	停止讀取
+停止读取 (Esc)	Stop loading (Esc)	読み込みを停止 (Esc)	Detener carga (Esc)	停止讀取 (Esc)	停止讀取 (Esc)
+无法在保留扩展名的同时添加编号。请先缩短文件名。	Shorten the file name to add a number without changing the extension.	拡張子を維持して番号を付けるには、ファイル名を短くしてください。	Acorta el nombre para añadir un número sin cambiar la extensión.	無法在保留副檔名的同時加入編號。請先縮短檔名。	無法在保留副檔名的同時加入編號。請先縮短檔名。
+正在核对副本 · {0}%	Verifying copies · {0}%	コピーを確認中 · {0}%	Verificando copias · {0}%	正在核對副本 · {0}%	正在核對副本 · {0}%
+停止核对	Stop verifying	確認を停止	Detener verificación	停止核對	停止核對
+停止核对 (Esc)	Stop verifying (Esc)	確認を停止 (Esc)	Detener verificación (Esc)	停止核對 (Esc)	停止核對 (Esc)
+正在重命名 {0} / {1} 项	Renaming {0} / {1}	名前を変更中 {0} / {1}	Cambiando nombres {0} / {1}	正在重新命名 {0} / {1} 項	正在重新命名 {0} / {1} 項
+已停止，已重命名 {0} 项	Stopped after renaming {0} items	停止しました。{0} 件の名前を変更済み	Detenido tras cambiar {0} nombres	已停止，已重新命名 {0} 項	已停止，已重新命名 {0} 項
+停止重命名	Stop renaming	名前の変更を停止	Detener cambio de nombres	停止重新命名	停止重新命名
+停止重命名 (Esc)	Stop renaming (Esc)	名前の変更を停止 (Esc)	Detener cambio de nombres (Esc)	停止重新命名 (Esc)	停止重新命名 (Esc)
+名称不能超过 255 个字符。	Use at most 255 characters for the name.	名前は 255 文字以内で入力してください。	El nombre no puede superar los 255 caracteres.	名稱不能超過 255 個字元。	名稱不能超過 255 個字元。
+已重命名，无法保存操作记录。{0}	Renamed, but the history could not be saved. {0}	名前は変更されましたが、履歴を保存できませんでした。{0}	Nombre cambiado. No se pudo guardar el historial. {0}	已重新命名，無法儲存操作記錄。{0}	已重新命名，無法儲存操作記錄。{0}
+项目已变化，已停止删除：{0}	Deletion stopped because the item changed: {0}	項目が変更されたため削除を停止しました：{0}	Se detuvo la eliminación porque el elemento cambió: {0}	項目已變更，已停止刪除：{0}	項目已變更，已停止刪除：{0}
+正在核对待删除项目 · {0:N0} 项	Checking items for deletion · {0:N0}	削除対象を確認中 · {0:N0} 件	Comprobando elementos para eliminar · {0:N0}	正在核對待刪除項目 · {0:N0} 項	正在核對待刪除項目 · {0:N0} 項
+含子项共 {0:N0} 项	{0:N0} items including contents	内容を含む合計 {0:N0} 項目	{0:N0} elementos incluido el contenido	含子項目共 {0:N0} 項	含子項目共 {0:N0} 項
+保护范围已变化，请重新操作。	Protected folders changed. Try again.	保護対象が変更されました。もう一度お試しください。	Las carpetas protegidas cambiaron. Vuelve a intentarlo.	保護範圍已變更，請重新操作。	保護範圍已變更，請重新操作。
+已删除，无法保存操作记录。{0}	Deleted, but the history could not be saved. {0}	削除されましたが、履歴を保存できませんでした。{0}	Eliminado. No se pudo guardar el historial. {0}	已刪除，無法儲存操作記錄。{0}	已刪除，無法儲存操作記錄。{0}
+{0} 按 Ctrl+Y 恢复已回收的副本。	{0} Press Ctrl+Y to restore the recycled copies.	{0} Ctrl+Y キーでごみ箱に移動したコピーを復元できます。	{0} Pulsa Ctrl+Y para recuperar las copias de la papelera.	{0} 按 Ctrl+Y 還原已回收的副本。	{0} 按 Ctrl+Y 還原已回收的副本。
+压缩包中的文件校验失败：{0}	Archive entry failed verification: {0}	圧縮ファイルの検証に失敗しました：{0}	Error al verificar el archivo comprimido: {0}	壓縮檔中的檔案驗證失敗：{0}	壓縮檔中的檔案驗證失敗：{0}
+未能清理全部临时项目，请检查：{0}	Some temporary items remain. Check {0}	一部の一時項目が残っています。確認してください：{0}	Quedan elementos temporales. Revisa {0}	部分暫存項目未清除，請檢查：{0}	部分暫存項目未清除，請檢查：{0}
+压缩包的目录层级或文件列表过大。	The archive has too many nested folders or entries.	書庫の階層が深すぎるか、項目数が多すぎます。	El archivo tiene demasiadas subcarpetas o entradas.	壓縮檔的目錄層級或檔案清單過大。	壓縮檔的目錄層級或檔案清單過大。
+无法将加密文件压缩为普通 ZIP：{0}	Cannot add an encrypted file to an unencrypted ZIP: {0}	暗号化されたファイルを通常の ZIP に追加できません：{0}	No se puede añadir un archivo cifrado a un ZIP sin cifrar: {0}	無法將加密檔案壓縮為一般 ZIP：{0}	無法將加密檔案壓縮為一般 ZIP：{0}
+正在校验	Verifying	検証中	Verificando	正在驗證	正在驗證
+{0} · {1:N0} 项 · {2}	{0} · {1:N0} items · {2}	{0} · {1:N0} 項目 · {2}	{0} · {1:N0} elementos · {2}	{0} · {1:N0} 項 · {2}	{0} · {1:N0} 項 · {2}
+无法安全备份链接、占位符或加密文件。	Links, placeholders and encrypted files cannot be backed up safely.	リンク、プレースホルダー、暗号化ファイルは安全に保存できません。	No se pueden respaldar vínculos, marcadores de posición ni archivos cifrados de forma segura.	無法安全備份連結、預留位置或加密檔案。	無法安全備份連結、預留位置或加密檔案。
+版本内容损坏	The saved version failed verification.	保存したバージョンの検証に失敗しました。	No se pudo verificar la versión guardada.	儲存的版本未通過驗證。	儲存的版本未通過驗證。
+备份损坏或源文件发生变化	The backup is damaged or the original changed.	バックアップが破損したか、元のファイルが変更されました。	La copia está dañada o el archivo original ha cambiado.	備份損壞或原檔案有變動。	備份損壞或原檔案有變動。
+文件副本校验失败。	The copy failed verification.	コピーの検証に失敗しました。	No se pudo verificar la copia.	檔案副本未通過驗證。	檔案副本未通過驗證。
+无内容备份	No valid snapshot is available.	有効なスナップショットがありません。	No hay una instantánea válida.	沒有有效的快照。	沒有有效的快照。
+版本库容量不足	The version storage limit would be exceeded.	バージョン保存領域の容量が不足しています。	Se superaría el límite de espacio para versiones.	版本儲存空間不足。	版本儲存空間不足。
+不可备份版本库本身	The version store cannot back itself up.	バージョン保存領域自体はバックアップできません。	No se puede crear una copia del propio almacén de versiones.	無法備份版本庫本身。	無法備份版本庫本身。
+文件已恢复，但未能记录操作：{0}	File restored, but history could not be saved: {0}	復元しましたが履歴を保存できませんでした：{0}	Archivo restaurado. No se pudo guardar el historial: {0}	檔案已還原，但無法記錄操作：{0}	檔案已還原，但無法記錄操作：{0}
+仅备用数据流不同	Only alternate data streams differ	代替データストリームのみ異なります	Solo difieren los flujos de datos alternativos	只有替代資料流不同	只有替代資料流不同
+旧快照仅恢复主数据流。	Only the main data stream is restored from older snapshots.	旧スナップショットからはメインデータストリームのみ復元します。	Las instantáneas antiguas solo restauran el flujo principal.	舊快照僅還原主資料流。	舊快照僅還原主資料流。
+恢复旧版主数据流 · 不覆盖	Restore legacy data only · No overwrite	旧版のメインデータのみ復元 · 上書きなし	Restaurar solo los datos principales · Sin sobrescribir	還原舊版主資料流 · 不覆寫	還原舊版主資料流 · 不覆寫
+删除或覆盖前保存文件及其备用数据流。受保护目录不能整目录删除。	Save files and their alternate data streams before deletion or replacement. Protected folders cannot be deleted as a whole.	削除や上書きの前にファイルと代替データストリームを保存します。保護フォルダーは一括削除できません。	Se guardan los archivos y sus flujos alternativos antes de eliminar o reemplazar. Las carpetas protegidas no se pueden eliminar enteras.	刪除或覆寫前儲存檔案及其替代資料流。無法整個刪除受保護的資料夾。	刪除或覆寫前儲存檔案及其替代資料流。無法整個刪除受保護的資料夾。
+正在保存版本 · {0:N0} / {1:N0}	Saving versions · {0:N0} / {1:N0}	バージョンを保存中 · {0:N0} / {1:N0}	Guardando versiones · {0:N0} / {1:N0}	正在儲存版本 · {0:N0} / {1:N0}	正在儲存版本 · {0:N0} / {1:N0}
+文件版本	File versions	ファイルのバージョン	Versiones de archivo	檔案版本	檔案版本
+文件版本…	File versions…	ファイルのバージョン…	Versiones de archivo…	檔案版本…	檔案版本…
+项目已变化，请重新打开文件版本。	Item changed. Reopen File versions.	項目が変更されました。ファイルのバージョンを開き直してください。	El elemento ha cambiado. Vuelve a abrir Versiones de archivo.	項目已變更，請重新開啟檔案版本。	項目已變更，請重新開啟檔案版本。
+副本不可用	Copy unavailable	コピーを利用できません	Copia no disponible	副本無法使用	副本無法使用
+保存当前版本	Save current version	現在のバージョンを保存	Guardar versión actual	儲存目前版本	儲存目前版本
+删除或覆盖前保存版本	Save versions before deletion or replacement	削除や上書きの前にバージョンを保存	Guardar versiones antes de eliminar o reemplazar	刪除或覆寫前儲存版本	刪除或覆寫前儲存版本
+同名时保留两份	Keep both if the name is taken	同名の場合は両方を保持	Conservar ambos si el nombre ya existe	同名時保留兩份	同名時保留兩份
+上级文件夹已开启保护。	Protected by a parent folder.	親フォルダーで保護が有効です。	Protección heredada de la carpeta principal.	上層資料夾已開啟保護。	上層資料夾已開啟保護。
+受保护的文件夹不能整体删除。	Protected folders cannot be deleted as a whole.	保護されているフォルダーは一括削除できません。	No se puede eliminar una carpeta protegida entera.	無法整個刪除受保護的資料夾。	無法整個刪除受保護的資料夾。
+已保存	Saved	保存しました	Guardado	已儲存	已儲存
+暂无版本	No versions yet	バージョンはありません	Aún no hay versiones	尚無版本	尚無版本
+正在保存版本…	Saving version…	バージョンを保存中…	Guardando versión…	正在儲存版本…	正在儲存版本…
+正在恢复版本…	Restoring version…	バージョンを復元中…	Restaurando versión…	正在還原版本…	正在還原版本…
+已恢复：{0}	Restored: {0}	復元しました：{0}	Restaurado: {0}	已還原：{0}	已還原：{0}
+无法验证快捷方式目标。	Could not verify the shortcut target.	ショートカットのリンク先を確認できません。	No se pudo verificar el destino del acceso directo.	無法驗證捷徑目標。	無法驗證捷徑目標。

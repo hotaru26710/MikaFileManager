@@ -31,13 +31,13 @@ internal sealed partial class FeatureHub
             {
                 await store.Run("快照",ct =>
                 {
-                    foreach (var file in selection.Where(e => !e.Folder)) { ct.ThrowIfCancellationRequested(); vault.Save(file.Path); }
+                    foreach (var file in selection.Where(e => !e.Folder)) { ct.ThrowIfCancellationRequested(); vault.Save(file.Path, token: ct); }
                     return true;
                 },token);
                 Refresh();
             });
         var active = store.List<string>("protected").Contains(Root);
-        fields.Children.Add(Label("仅保护单个文件的主数据流，适用于本软件删除和传输覆盖。受保护目录不允许整目录删除。"));
+        fields.Children.Add(Label(UiText.T("删除或覆盖前保存文件及其备用数据流。受保护目录不能整目录删除。")));
         ButtonFor((active ? "解除保护 · " : "启用保护 · ") + Root,_ =>
         {
             active = !active;
@@ -64,8 +64,10 @@ internal sealed partial class FeatureHub
                         {
                             string diff = await store.Run("版本比较",ct =>
                             {
-                                string a = vault.Verify(op), b = vault.Verify(newer);
-                                if (op.Hash == newer.Hash) return "主数据流哈希相同";
+                                string a = vault.Verify(op, ct), b = vault.Verify(newer, ct);
+                                if (op.Hash == newer.Hash)
+                                    return op.Snapshot == null || newer.Snapshot == null ? "主数据流相同" :
+                                        op.Snapshot.Key == newer.Snapshot.Key ? "内容相同" : UiText.T("仅备用数据流不同");
                                 var left = PreviewReader.Read(a,ct,op.Path).Split('\n');
                                 var right = PreviewReader.Read(b,ct,newer.Path).Split('\n');
                                 var changes = Enumerable.Range(0,Math.Max(left.Length,right.Length))
@@ -78,13 +80,13 @@ internal sealed partial class FeatureHub
                     }
                     ButtonFor("校验并预览主数据流",async token =>
                     {
-                        var text = await store.Run("预览版本",ct => PreviewReader.Read(vault.Verify(op),ct,op.Path),token);
+                        var text = await store.Run("预览版本",ct => PreviewReader.Read(vault.Verify(op, ct),ct,op.Path),token);
                         rows.Children.Insert(0,Label(text[..Math.Min(4096,text.Length)]));
                     },rows);
-                    ButtonFor("恢复 · 不覆盖",async token =>
+                    ButtonFor(op.Snapshot == null ? UiText.T("恢复旧版主数据流 · 不覆盖") : "恢复 · 不覆盖",async token =>
                     {
                         var to = dest.Text.Length == 0 ? op.Path : dest.Text;
-                        await store.Run("恢复",_ => { vault.Restore(op,to); return true; },token);
+                        await store.Run("恢复",ct => { vault.Restore(op,to,ct); return true; },token);
                         Refresh();
                     },rows);
                 }
@@ -93,7 +95,8 @@ internal sealed partial class FeatureHub
                     {
                         var plan = await store.Run("检查删除批次",ct => vault.PlanDeleted(op.Batch,ct),token);
                         rows.Children.Clear();
-                        Line($"恢复 {plan.Length} 项主数据流 · 不覆盖，若中断已恢复项保留");
+                        Line($"恢复 {plan.Length} 项 · 不覆盖，若中断已恢复项保留");
+                        if (plan.Any(item => item.Snapshot == null)) Line(UiText.T("旧快照仅恢复主数据流。"));
                         foreach (var item in plan) Line(item.Path);
                         ButtonFor("确认整批恢复至原路径",async ct =>
                         {
@@ -186,7 +189,7 @@ internal sealed partial class FeatureHub
                             foreach (var file in DiskReport.VerifyPlan(group,keep,cancel))
                             {
                                 cancel.ThrowIfCancellationRequested();
-                                vault.Save(file.Path,"查重");
+                                vault.Save(file.Path,"查重", token: cancel);
                             }
                             return true;
                         },t);

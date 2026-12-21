@@ -9,7 +9,7 @@ namespace Mika;
 static class Motion
 {
     static readonly UISettings Settings = new();
-    static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(160);
+    static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(110);
 
     // Only animate a breakpoint change. Continuous resizing stays tied to the pointer.
     public static void Reflow(UIElement element, float x, float y, int delayMs = 0)
@@ -42,45 +42,11 @@ static class Motion
         enter.Duration = Duration;
         enter.InsertKeyFrame(0, 0);
         enter.InsertKeyFrame(1, 1, ease);
-        var exit = compositor.CreateScalarKeyFrameAnimation();
-        exit.Target = "Opacity";
-        exit.Duration = Duration;
-        exit.InsertExpressionKeyFrame(0, "this.StartingValue");
-        exit.InsertKeyFrame(1, 0, ease);
+        // A pending implicit hide can retain a collapsed subtree during Window.Close
+        // and crash Microsoft.UI.Xaml on teardown. Only animate entry.
         foreach (var element in elements)
-        {
             ElementCompositionPreview.SetImplicitShowAnimation(element, enter);
-            ElementCompositionPreview.SetImplicitHideAnimation(element, exit);
-        }
     }
 
-    // Keep WinUI's control templates, keyboard handling, focus rings and theme resources.
-    public static void SmoothChrome(FrameworkElement root)
-    {
-        if (!Settings.AnimationsEnabled) return;
-        if (root is Panel panel) panel.BackgroundTransition = new BrushTransition { Duration = Duration };
-        if (root is Border border) border.BackgroundTransition = new BrushTransition { Duration = Duration };
-        if (root is ContentPresenter presenter) presenter.BackgroundTransition = new BrushTransition { Duration = Duration };
-        if (root is ListViewBase or ScrollViewer or TextBox) return;
-        int count = VisualTreeHelper.GetChildrenCount(root);
-        for (int i = 0; i < count; i++)
-            if (VisualTreeHelper.GetChild(root, i) is FrameworkElement child) SmoothChrome(child);
-    }
-
-    public static MenuFlyout Menu()
-    {
-        var menu = new MenuFlyout();
-        void Prepare(IEnumerable<MenuFlyoutItemBase> items)
-        {
-            foreach (var item in items)
-            {
-                item.Loaded -= OnLoaded;
-                item.Loaded += OnLoaded;
-                if (item is MenuFlyoutSubItem sub) Prepare(sub.Items);
-            }
-        }
-        static void OnLoaded(object sender, RoutedEventArgs args) => SmoothChrome((FrameworkElement)sender);
-        menu.Opening += (_, _) => Prepare(menu.Items);
-        return menu;
-    }
+    public static MenuFlyout Menu() => new();
 }

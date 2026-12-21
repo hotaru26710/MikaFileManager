@@ -84,12 +84,67 @@ public class ExplorerTests : IDisposable
         Assert.True(Directory.Exists(nested));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CaseOnlyRenameCanUndoAndRedo(bool folder)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var original = Path.Combine(root, "Notes");
+        var renamed = Path.Combine(root, "NOTES");
+        if (folder) Directory.CreateDirectory(original);
+        else File.WriteAllText(original, "text");
+        var edit = PathEdit.Capture([(original, renamed)])!;
+        Assert.False(edit.WasApplied());
+        await ShellFiles.ExecuteAsync(FileAction.Rename, [original], "NOTES", 0);
+        Assert.True(edit.WasApplied());
+        edit.Replay(false);
+        Assert.Equal(original, Assert.Single(Directory.GetFileSystemEntries(root)));
+        edit.Replay(true);
+        Assert.Equal(renamed, Assert.Single(Directory.GetFileSystemEntries(root)));
+    }
+
+    [Fact]
+    public void MoveHistoryUsesNumberedDestinationAndExcludesSkippedItems()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var destination = Directory.CreateDirectory(Path.Combine(root, "out")).FullName;
+        var a = ExplorerFiles.CreateText(root, "a");
+        var b = ExplorerFiles.CreateText(root, "b");
+        var originalA = ExplorerFiles.CreateText(destination, "a");
+        var originalB = ExplorerFiles.CreateText(destination, "b");
+        var capture = PathEdit.CaptureMoves([a, b], destination)!;
+        var moved = new TransferJob(new(a, destination, true, Conflict.KeepBoth, true, 0));
+        var skipped = new TransferJob(new(b, destination, true, Conflict.Skip, true, 0));
+        moved.Run();
+        skipped.Run();
+        moved.State = "完成";
+        skipped.State = "含跳过";
+        var edit = capture.CompletedMoves([moved, skipped])!;
+        Assert.Equal(1, edit.Count);
+        Assert.NotEqual(originalA, edit.Source(false));
+        edit.Replay(false);
+        Assert.True(File.Exists(a));
+        Assert.True(File.Exists(b));
+        Assert.True(File.Exists(originalA));
+        Assert.True(File.Exists(originalB));
+        edit.Replay(true);
+        File.Move(moved.ResultPath!, moved.ResultPath! + ".old");
+        File.WriteAllText(moved.ResultPath!, "replacement");
+        Assert.Null(capture.CompletedMoves([moved, skipped]));
+        Assert.Throws<IOException>(() => { if (OperatingSystem.IsWindows()) edit.Replay(false); });
+        Assert.Equal("replacement", File.ReadAllText(moved.ResultPath!));
+    }
+
     [Fact]
     public async Task WindowsBuildsSystemMenuForMultipleSelections()
     {
         if (!OperatingSystem.IsWindows()) return;
         var first = ExplorerFiles.CreateText(root, "一");
         var second = ExplorerFiles.CreateText(root, "二");
+        var folder = Directory.CreateDirectory(Path.Combine(root, "资料 & records")).FullName;
+        var third = Path.Combine(root, "résumé #1.txt");
+        File.WriteAllText(third, "same");
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
@@ -98,6 +153,15 @@ public class ExplorerTests : IDisposable
                 if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
                 Assert.True(SystemMenu.Build(0, [first], false, false) > 0);
                 Assert.True(SystemMenu.Build(0, [first, second], true, false) > 0);
+                Assert.True(SystemMenu.Build(0, [first, folder, third], false, false) > 0);
+                Assert.True(SystemMenu.Build(0, [folder, second, first], true, false) > 0);
+                foreach (var invalid in new[] { ".", "..", "other\0.txt" })
+                {
+                    Assert.Throws<IOException>(() =>
+                    {
+                        if (OperatingSystem.IsWindows()) SystemMenu.Build(0, [first, Path.Combine(root, invalid)], false, false);
+                    });
+                }
                 Assert.Throws<IOException>(() =>
                 {
                     if (OperatingSystem.IsWindows()) SystemMenu.Build(0, [first, Path.Combine(root, "other", "二.txt")], false, false);
@@ -109,6 +173,8 @@ public class ExplorerTests : IDisposable
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         await result.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var canceled = SystemMenu.ShowAsync(0, [first], false, _ => throw new Exception("unexpected verb"), new(true));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => canceled);
     }
 
     [Fact]

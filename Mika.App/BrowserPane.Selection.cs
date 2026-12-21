@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Mika.Core;
 using Windows.Foundation;
 using Windows.System;
 
@@ -12,17 +13,72 @@ namespace Mika;
 
 public sealed partial class BrowserPane
 {
+    void ClearSelection()
+    {
+        if (listingRows.SelectionCount > 0) Files.DeselectRange(new(0, (uint)listingRows.Count));
+    }
+
+    void ApplyRanges(IEnumerable<ItemIndexRange> ranges)
+    {
+        // Accumulate intervals on the selection source, publishing the final one
+        // through ListView so it refreshes its public state and realized rows once.
+        ItemIndexRange? pending = null;
+        foreach (var range in ranges)
+        {
+            if (pending != null) listingRows.SelectRange(pending);
+            pending = range;
+        }
+        if (pending != null) Files.SelectRange(pending);
+    }
+
+    void InvertSelection()
+    {
+        var previous = listingRows.GetSelectedRanges();
+        ClearSelection();
+        ApplyRanges(Complement());
+
+        IEnumerable<ItemIndexRange> Complement()
+        {
+            int start = 0;
+            foreach (var range in previous)
+            {
+                if (start < range.FirstIndex) yield return new(start, (uint)(range.FirstIndex - start));
+                start = range.LastIndex + 1;
+            }
+            if (start < listingRows.Count) yield return new(start, (uint)(listingRows.Count - start));
+        }
+    }
+
+    void SelectMatching(Func<Entry, bool> include)
+    {
+        ClearSelection();
+        ApplyRanges(Matches());
+
+        IEnumerable<ItemIndexRange> Matches()
+        {
+            var rows = Model.Entries;
+            int start = 0;
+            for (int i = 0; i <= rows.Length; i++)
+            {
+                if (i < rows.Length && include(rows[i])) continue;
+                if (i > start) yield return new(start, (uint)(i - start));
+                start = i + 1;
+            }
+        }
+    }
+
     bool selectionSummaryPending;
     void UpdateSelectionSummary()
     {
         selectionSummaryPending = false;
-        int count = Files.SelectedItems.Count;
+        int count = listingRows.SelectionCount;
         if (count == 0) { SelectedCount.Text = ""; return; }
         long total = 0;
         int known = 0;
-        foreach (var range in Files.SelectedRanges)
+        foreach (var range in listingRows.GetSelectedRanges())
         {
-            for (int i = range.FirstIndex; i <= range.LastIndex && i < Model.Entries.Length; i++)
+            int end = Math.Min(range.LastIndex, Model.Entries.Length - 1);
+            for (int i = range.FirstIndex; i <= end; i++)
             {
                 var row = Model.Entries[i];
                 if (row.Folder || row.Bytes is not long size || size < 0) continue;
@@ -72,7 +128,7 @@ public sealed partial class BrowserPane
             point.PointerDeviceType != PointerDeviceType.Mouse || !point.Properties.IsLeftButtonPressed) return;
         // Let ListView own the entire row, including unused space after the name.
         for (var el = args.OriginalSource as DependencyObject; el != null && el != ListSurface; el = VisualTreeHelper.GetParent(el))
-            if (el is ListViewItem or ScrollBar or Thumb or ButtonBase) return;
+            if (el is ListViewItem or ScrollBar or Thumb or ButtonBase || el == InlineRow) return;
 
         var parent = Files.ItemsPanelRoot as DependencyObject;
         while (parent != null && parent is not ScrollViewer) parent = VisualTreeHelper.GetParent(parent);
@@ -84,7 +140,7 @@ public sealed partial class BrowserPane
         boxAnchor = RowAt(boxPoint.Y);
         boxFirst = boxLast = -1;
         retained = Down(VirtualKey.Control) ? Files.SelectedRanges.ToArray() : [];
-        if (retained.Length == 0) Files.SelectedItems.Clear();
+        if (retained.Length == 0) ClearSelection();
         args.Handled = true;
     }
 
@@ -146,16 +202,20 @@ public sealed partial class BrowserPane
             if (boxFirst == top * columns + left && boxLast == bottom * columns + right) return;
             boxFirst = top * columns + left;
             boxLast = bottom * columns + right;
-            Files.SelectedItems.Clear();
-            foreach (var range in retained) Files.SelectRange(range);
-            if (left <= right)
+            ClearSelection();
+            ApplyRanges(retained.Concat(TileRanges()));
+            return;
+
+            IEnumerable<ItemIndexRange> TileRanges()
+            {
+                if (left > right) yield break;
                 for (int i = top; i <= bottom; i++)
                 {
                     int index = i * columns + left;
                     int count = Math.Min(right - left + 1, Files.Items.Count - index);
-                    if (count > 0) Files.SelectRange(new(index, (uint)count));
+                    if (count > 0) yield return new(index, (uint)count);
                 }
-            return;
+            }
         }
         int end = RowAt(y);
         int first = Math.Min(boxAnchor, end), last = Math.Min(Files.Items.Count - 1, Math.Max(boxAnchor, end));
@@ -165,7 +225,7 @@ public sealed partial class BrowserPane
             if (boxFirst < first) Files.DeselectRange(new(boxFirst, (uint)(first - boxFirst)));
             if (boxLast > last) Files.DeselectRange(new(last + 1, (uint)(boxLast - last)));
             if (boxFirst < first || boxLast > last)
-                foreach (var range in retained) Files.SelectRange(range);
+                ApplyRanges(retained);
             if (first < boxFirst) Files.SelectRange(new(first, (uint)(boxFirst - first)));
             if (last > boxLast) Files.SelectRange(new(boxLast + 1, (uint)(last - boxLast)));
         }

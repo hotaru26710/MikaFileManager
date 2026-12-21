@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
@@ -6,10 +7,14 @@ namespace Mika.Core;
 
 public sealed record ResumePoint(Guid Id, long Length, long Modified)
 {
+    public string? SourceId { get; init; }
+    public string? PartialId { get; init; }
+
     public static ResumePoint Capture(string path)
     {
-        var file = new FileInfo(path);
-        return new(Guid.NewGuid(), file.Length, file.LastWriteTimeUtc.Ticks);
+        using var source = TransferJob.OpenItem(Path.GetFullPath(path));
+        var file = TransferJob.Revision(source);
+        return new(Guid.NewGuid(), file.Length, DateTime.FromFileTimeUtc(file.Modified).Ticks) { SourceId = file.Id };
     }
 
     internal string Partial(string directory) => Path.Combine(directory, $".mika-{Id:N}.partial");
@@ -30,11 +35,6 @@ public sealed partial class TransferJob
     static extern bool FindNextStreamW(nint handle, out StreamData data);
     [DllImport("kernel32.dll")]
     static extern bool FindClose(nint handle);
-    [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int kind, out StreamInfo info, int size);
-
-    [StructLayout(LayoutKind.Sequential)]
-    struct StreamInfo { public long Allocation, Length; public uint Links; public byte Deleted, Directory; }
 
     internal static void RequirePlainStream(string path)
     {
@@ -48,52 +48,94 @@ public sealed partial class TransferJob
         finally { FindClose(handle); }
     }
 
-    void CopyResumable(FileInfo file, string path, ResumePoint point, CancellationToken token)
+    static string CheckPartial(SafeFileHandle handle, string path, ResumePoint point)
     {
+        var attributes = ReadBasic(handle).Attributes;
+        var file = FolderUsage.Inspect(handle);
+        if (TreeScan.Unsafe(attributes) ||
+            (attributes & (FileAttributes.Directory | FileAttributes.Encrypted | FileAttributes.SparseFile)) != 0 ||
+            file.Links != 1 || file.Bytes > point.Length || point.PartialId != null && point.PartialId != file.Id)
+            throw new IOException("临时文件不满足续传条件");
+        RequirePlainStream(path);
+        return file.Id;
+    }
+
+    void VerifyPrefix(FileStream source, FileStream partial, byte[] buffer, CancellationToken token)
+    {
+        if (partial.Length == 0) return;
+        var check = new byte[buffer.Length];
+        while (partial.Position < partial.Length)
+        {
+            Checkpoint(token);
+            int n = (int)Math.Min(buffer.Length, partial.Length - partial.Position);
+            partial.ReadExactly(check.AsSpan(0, n));
+            source.ReadExactly(buffer.AsSpan(0, n));
+            if (!check.AsSpan(0, n).SequenceEqual(buffer.AsSpan(0, n))) throw new IOException("已有数据校验不一致");
+        }
+    }
+
+    void CopyResumable(FileInfo file, string original, string path, ResumePoint point, CancellationToken token,
+        PlatformStore.TransferHistory? history)
+    {
+        const uint read = 0x80000000, write = 0x40000000, delete = 0x10000, openReparsePoint = 0x00200000;
+        using var input = OpenItem(file.FullName, read, FileShare.Read);
+        VerifySource(input);
+        var attributes = ReadBasic(input).Attributes;
         if (point.Id == Guid.Empty || !file.FullName.Equals(Path.GetFullPath(Spec.Source), StringComparison.OrdinalIgnoreCase) ||
-            Spec.Conflict != Conflict.KeepBoth || (file.Attributes & (FileAttributes.Encrypted | FileAttributes.SparseFile)) != 0)
+            Spec.Conflict != Conflict.KeepBoth || TreeScan.Unsafe(attributes) ||
+            (attributes & (FileAttributes.Directory | FileAttributes.Encrypted | FileAttributes.SparseFile)) != 0)
             throw new IOException("续传仅支持单个普通文件并保留两份");
-        using var source = File.Open(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (source.Length != point.Length || File.GetLastWriteTimeUtc(file.FullName).Ticks != point.Modified)
+        var revision = Revision(input);
+        if (revision.Length != point.Length || DateTime.FromFileTimeUtc(revision.Modified).Ticks != point.Modified ||
+            point.SourceId != null && revision.Id != point.SourceId)
             throw new IOException("源文件已变化，未恢复任务");
         RequirePlainStream(file.FullName);
-        var partial = point.Partial(Path.GetDirectoryName(path)!);
-        bool exists = File.Exists(partial);
-        if (exists && TreeScan.Unsafe(new FileInfo(partial))) throw new IOException("临时文件不可用");
-        using (var dest = File.Open(partial, exists ? FileMode.Open : FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+        using var source = new FileStream(input, FileAccess.Read, 1);
+        var directory = Path.GetDirectoryName(path)!;
+        var partial = point.Partial(directory);
+        var buffer = new byte[(int)Math.Clamp(source.Length, 4096, 256 * 1024)];
+        if (point.PartialId == null && File.Exists(partial))
         {
-            if (!GetFileInformationByHandleEx(dest.SafeFileHandle, 1, out var info, Marshal.SizeOf<StreamInfo>()) ||
-                info.Links != 1 || dest.Length > point.Length) throw new IOException("临时文件不满足续传条件");
-            RequirePlainStream(partial);
-            var buffer = new byte[256 * 1024];
-            var check = new byte[buffer.Length];
-            while (dest.Position < dest.Length)
-            {
-                Running.Wait(token);
-                int n = (int)Math.Min(buffer.Length, dest.Length - dest.Position);
-                dest.ReadExactly(check.AsSpan(0, n));
-                source.ReadExactly(buffer.AsSpan(0, n));
-                if (!check.AsSpan(0, n).SequenceEqual(buffer.AsSpan(0, n))) throw new IOException("已有数据校验不一致");
-            }
-            long start = Bytes = dest.Length;
-            var timer = Stopwatch.StartNew();
-            for (int read; (read = source.Read(buffer)) > 0;)
-            {
-                token.ThrowIfCancellationRequested();
-                Running.Wait(token);
-                dest.Write(buffer, 0, read);
-                Bytes += read;
-                while (Spec.LimitMiB > 0 && timer.Elapsed.TotalSeconds < (Bytes - start) / (1048576d * Spec.LimitMiB))
-                    if (token.WaitHandle.WaitOne(25)) token.ThrowIfCancellationRequested();
-            }
-            dest.Flush(true);
-            dest.Position = source.Position = 0;
-            if (!Digest(source, token).SequenceEqual(Digest(dest, token))) throw new IOException("续传完整性校验失败");
+            // A matching prefix alone is not proof of ownership. Validate legacy
+            // data read-only, then restart with a fresh, exclusively created file.
+            using var old = OpenItem(partial, read, FileShare.Read);
+            CheckPartial(old, partial, point);
+            using var previous = new FileStream(old, FileAccess.Read, 1);
+            VerifyPrefix(source, previous, buffer, token);
+            source.Position = 0;
+            point = point with { Id = Guid.NewGuid() };
+            partial = point.Partial(directory);
         }
-        token.ThrowIfCancellationRequested();
-        File.SetLastWriteTimeUtc(partial, new(point.Modified, DateTimeKind.Utc));
-        File.Move(partial, path, false);
-        PlatformStore.Current?.Log("续传", Spec.Source, path, "传输", "成功");
+        Checkpoint(token);
+        if (partial.Equals(path, StringComparison.OrdinalIgnoreCase)) throw new IOException("临时文件不可用");
+        using var output = CreateFileW(partial, read | write | delete, FileShare.None, 0,
+            point.PartialId == null ? FileMode.CreateNew : FileMode.Open, openReparsePoint, 0);
+        if (output.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        string identity = CheckPartial(output, partial, point);
+        point = point with { SourceId = revision.Id, PartialId = identity };
+        Spec = Spec with { Resume = point };
+        using var dest = new FileStream(output, FileAccess.ReadWrite, 1);
+        VerifyPrefix(source, dest, buffer, token);
+        long start = Bytes = dest.Length;
+        var timer = Stopwatch.StartNew();
+        for (int n; (n = source.Read(buffer)) > 0;)
+        {
+            Checkpoint(token);
+            dest.Write(buffer, 0, n);
+            Bytes += n;
+            while (Spec.LimitMiB > 0 && timer.Elapsed.TotalSeconds < (Bytes - start) / (1048576d * Spec.LimitMiB))
+                if (token.WaitHandle.WaitOne(25)) token.ThrowIfCancellationRequested();
+        }
+        dest.Flush(true);
+        dest.Position = source.Position = 0;
+        var digest = VerifiedDigest(source, dest, token) ?? throw new IOException("续传完整性校验失败");
+        if (Revision(input) != revision) throw new IOException("源文件已变化，未恢复任务");
+        RequirePlainStream(file.FullName);
+        CheckPartial(output, partial, point);
+        File.SetLastWriteTimeUtc(output, new(point.Modified, DateTimeKind.Utc));
+        ResultPath = PublishNew(output, original, path, token) ?? throw new IOException("临时文件不可用");
+        Receipt = CaptureCopy(output, digest);
+        LogPublication(history, "续传", Spec.Source, ResultPath);
         Done++;
     }
 }

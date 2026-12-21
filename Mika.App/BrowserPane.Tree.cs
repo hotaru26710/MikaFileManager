@@ -110,7 +110,7 @@ public sealed partial class BrowserPane
             parent.Children.Remove(node);
             AddPage(parent, page.Paths, page.Start);
         }
-        else if (label.Tag is string path && !InUse)
+        else if (label.Tag is string path && CanNavigate)
         {
             if (Layout.DisplayMode == SplitViewDisplayMode.Overlay) Layout.IsPaneOpen = false;
             await Model.Navigate(path);

@@ -37,12 +37,11 @@ public sealed partial class BrowserPane
         extensions.Click += (_, _) =>
         {
             showExtensions = extensions.IsChecked;
-            if (Files.ItemsPanelRoot == null) return;
-            foreach (var item in Files.ItemsPanelRoot.Children)
-                if (item is ListViewItem { ContentTemplateRoot: Grid row }) UpdateDisplayName(row);
+            UpdateVisibleNames();
         };
         menu.Items.Add(extensions);
         if (!Model.InBin && !Model.Searching) menu.Items.Add(HiddenChoice());
+        AddGrouping(menu);
         menu.Items.Add(new MenuFlyoutSeparator());
         foreach (var (column, label) in new[] { ("Name", T("名称")), ("Date", T("修改日期")), ("Kind", T("类型")) })
         {
@@ -52,15 +51,50 @@ public sealed partial class BrowserPane
         }
     }
 
+    void AddGrouping(MenuFlyout menu)
+    {
+        if (viewMode != 0 || Model.InComputer || Model.InBin || Model.Searching) return;
+        var group = new MenuFlyoutSubItem { Text = T("分组方式") };
+        var folder = Model.Current;
+        foreach (var (column, label) in new (string?, string)[]
+            { (null, T("不分组")), ("Date", T("修改日期")), ("Kind", T("类型")), ("Size", T("大小")) })
+        {
+            var option = new ToggleMenuFlyoutItem { Text = label, IsChecked = Model.GroupColumn == column };
+            option.Click += async (_, _) =>
+            {
+                if (InUse || dragRows != null || Model.Current != folder) return;
+                await Model.GroupAsync(column);
+            };
+            group.Items.Add(option);
+        }
+        menu.Items.Add(group);
+    }
+
+    void SelectGroup(object sender, RoutedEventArgs args)
+    {
+        if (InUse || sender is not Button { DataContext: Entry { HasGroupLabel: true } first }) return;
+        var rows = Model.Entries;
+        int start = Array.FindIndex(rows, row => ReferenceEquals(row, first));
+        if (start < 0) return;
+        int end = start + 1;
+        while (end < rows.Length && !rows[end].HasGroupLabel &&
+            (!Model.InBin || rows[end].Deleted?.Date == first.Deleted?.Date)) end++;
+        var range = new Microsoft.UI.Xaml.Data.ItemIndexRange(start, (uint)(end - start));
+        bool extend = Down(VirtualKey.Control);
+        if (!extend) ClearSelection();
+        if (extend && Files.SelectedRanges.Any(r => r.FirstIndex <= start && r.LastIndex >= end - 1))
+            Files.DeselectRange(range);
+        else Files.SelectRange(range);
+        FocusList();
+    }
+
     ToggleMenuFlyoutItem HiddenChoice()
     {
         var hidden = new ToggleMenuFlyoutItem { Text = T("显示隐藏项目"), IsChecked = Model.ShowHidden };
-        hidden.Click += (_, _) =>
+        hidden.Click += async (_, _) =>
         {
             if (InUse || Model.InBin || Model.Searching) return;
-            Model.ShowHidden = hidden.IsChecked;
-            if (TreeToggle.IsChecked == true) PopulateTree();
-            Model.RefreshCommand.Execute(null);
+            if (await Model.SetHiddenAsync(hidden.IsChecked) && TreeToggle.IsChecked == true) PopulateTree();
         };
         return hidden;
     }
@@ -76,28 +110,48 @@ public sealed partial class BrowserPane
 
     internal NavigationState PaneState() => Model.Snapshot() with { ViewMode = viewMode, ShowExtensions = showExtensions };
 
-    internal async Task RestorePane(NavigationState state)
+    void UpdateVisibleNames()
     {
-        bool previous = showExtensions;
-        showExtensions = state.ShowExtensions;
-        await Model.Restore(state);
-        if (Model.Error.Length != 0) showExtensions = previous;
-        if (Model.Error.Length == 0) SetView(Math.Clamp(state.ViewMode, 0, 2), false);
+        if (Files.ItemsPanelRoot == null) return;
+        foreach (var item in Files.ItemsPanelRoot.Children)
+            if (item is ListViewItem { ContentTemplateRoot: Grid row }) UpdateDisplayName(row);
+    }
+
+    internal async Task<bool> RestorePane(NavigationState state)
+    {
+        if (!await Model.Restore(state)) return false;
+        if (showExtensions != state.ShowExtensions)
+        {
+            showExtensions = state.ShowExtensions;
+            UpdateVisibleNames();
+        }
+        SetView(Math.Clamp(state.ViewMode, 0, 2), false);
+        return true;
     }
 
     void SetView(int mode, bool focusList = true)
     {
         if (mode == viewMode || InUse || dragRows != null) return;
         StopBox();
-        var selected = Files.SelectedRanges.ToArray();
+        bool regroup = Model.GroupColumn != null && !Model.Searching && !Model.InBin && !Model.InComputer;
+        var position = regroup ? CaptureListing(false) : null;
+        var selected = listingRows.GetSelectedRanges();
         var focus = Files.SelectedItem;
         viewMode = mode;
         Header.Visibility = Show(mode == 0);
         Files.ItemTemplate = mode == 0 ? detailTemplate : (DataTemplate)Root.Resources["IconTile"];
         Files.ItemsPanel = mode == 0 ? detailPanel :
             (ItemsPanelTemplate)Root.Resources[mode == 1 ? "MediumIcons" : "LargeIcons"];
-        foreach (var range in selected) Files.SelectRange(range);
-        if (focus != null) Files.ScrollIntoView(focus);
+        Model.SetDetailsView(mode == 0);
+        if (regroup)
+        {
+            if (position != null) RestoreListing(position);
+        }
+        else
+        {
+            if (listingRows.SelectionCount == 0) ApplyRanges(selected);
+            if (focus != null) Files.ScrollIntoView(focus);
+        }
         if (focusList) FocusList();
     }
 
@@ -118,6 +172,7 @@ public sealed partial class BrowserPane
     {
         PaintSelection(row);
         UpdateDisplayName(row);
+        PaintCutIcon(row);
         var fallback = row.Children[2];
         var image = (Image)row.Children[3];
         image.Source = null;

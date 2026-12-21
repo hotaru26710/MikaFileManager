@@ -50,7 +50,7 @@ public sealed partial class BrowserPane
                     menu.Items.Add(unpin);
                 }
                 var properties = new MenuFlyoutItem { Text = T("属性") };
-                properties.Click += (_, _) => Properties(path);
+                properties.Click += (_, _) => ShowProperties([new(path, true, "")]);
                 menu.Items.Add(properties);
             }
             menu.ShowAt(button, e.GetPosition(button));
@@ -84,11 +84,11 @@ public sealed partial class BrowserPane
 
     void MouseNavigation(object sender, PointerRoutedEventArgs e)
     {
-        if (InUse) return;
+        if (!CanNavigate) return;
         var buttons = e.GetCurrentPoint(Root).Properties;
         if (buttons.IsXButton1Pressed && Model.CanBack) Model.BackCommand.Execute(null);
         else if (buttons.IsXButton2Pressed && Model.CanForward) Model.ForwardCommand.Execute(null);
-        else if (buttons.IsMiddleButtonPressed && !Model.InBin && Row(e.OriginalSource) is { Folder: true } folder)
+        else if (buttons.IsMiddleButtonPressed && Model.Idle && !Model.InBin && Row(e.OriginalSource) is { Folder: true } folder)
             FolderTabRequested?.Invoke(folder.Path);
         else return;
         e.Handled = true;
@@ -103,36 +103,85 @@ public sealed partial class BrowserPane
         FocusList();
     }
 
-    void Properties(string path)
+    string? propertyLocation;
+
+    void CloseProperties()
     {
-        if (!SHObjectProperties(ownerHandle, 2, path, null))
-            Model.Error = T("无法显示此项目的系统属性。");
+        if (PropertyHost.Child is PropertyPanel panel) panel.Stop();
+        else if (PropertyHost.Child is VersionPanel versions) versions.Stop();
+        else return;
+        propertyLocation = null;
+        PropertyHost.Visibility = Visibility.Collapsed;
+        PropertyHost.Child = null;
     }
 
-    void CopyPaths()
+    internal async Task ShowVersions(Entry entry)
+    {
+        if (!IsLoaded || PlatformStore.Current is not { } store) return;
+        CloseProperties();
+        var location = Model.Current;
+        try
+        {
+            var panel = new VersionPanel(store, entry);
+            propertyLocation = location;
+            panel.Dismissed += () => { CloseProperties(); FocusList(); };
+            panel.Restored += async path =>
+            {
+                if (PropertyHost.Child != panel || Model.Current != location) return;
+                CloseProperties();
+                try
+                {
+                    if (Model.Searching || !string.Equals(location, Path.GetDirectoryName(path), StringComparison.OrdinalIgnoreCase))
+                    {
+                        Model.Status = F("已恢复：{0}", path);
+                        return;
+                    }
+                    await RefreshListing();
+                    if (IsLoaded && Model.Current == location && !InUse && tabActive) SelectPath(path);
+                }
+                catch (Exception error) { Model.Error = error.Message; }
+            };
+            PropertyHost.Child = panel;
+            PropertyHost.Visibility = Visibility.Visible;
+            await panel.LoadAsync();
+        }
+        catch (Exception error) { CloseProperties(); Model.Error = error.Message; }
+    }
+
+    async void ShowProperties(Entry[] rows)
+    {
+        if (rows.Length == 0 || !IsLoaded) return;
+        CloseProperties();
+        try
+        {
+            var panel = new PropertyPanel(rows);
+            propertyLocation = Model.Current;
+            panel.Dismissed += () => { CloseProperties(); FocusList(); };
+            panel.CopyRequested += () =>
+            {
+                try { CopyPaths(rows); }
+                catch (Exception ex) { Model.Error = ex.Message; }
+            };
+            panel.AdvancedRequested += () =>
+            {
+                if (rows.Length == 1 && !SHObjectProperties(ownerHandle, 2, rows[0].Path, null))
+                    Model.Error = T("无法显示此项目的系统属性。");
+            };
+            PropertyHost.Child = panel;
+            PropertyHost.Visibility = Visibility.Visible;
+            await panel.LoadAsync();
+        }
+        catch (Exception ex) { CloseProperties(); Model.Error = ex.Message; }
+    }
+
+    void CopyPaths() => CopyPaths(SelectedRows());
+
+    void CopyPaths(Entry[] rows)
     {
         var package = new DataPackage();
-        package.SetText(string.Join(Environment.NewLine, Files.SelectedItems.Cast<Entry>().Select(e => $"\"{e.Path}\"")));
+        package.SetText(string.Join(Environment.NewLine, rows.Select(e => $"\"{e.Path}\"")));
         Clipboard.SetContent(package);
-        Model.Status = F("已复制 {0} 个路径", Files.SelectedItems.Count);
-    }
-
-    void InvertSelection()
-    {
-        var selected = Files.SelectedItems.Cast<Entry>().ToHashSet();
-        SelectMatching(row => !selected.Contains(row));
-    }
-
-    void SelectMatching(Func<Entry, bool> include)
-    {
-        Files.SelectedItems.Clear();
-        int start = 0;
-        for (int i = 0; i <= Model.Entries.Length; i++)
-        {
-            if (i < Model.Entries.Length && include(Model.Entries[i])) continue;
-            if (i > start) Files.SelectRange(new Microsoft.UI.Xaml.Data.ItemIndexRange(start, (uint)(i - start)));
-            start = i + 1;
-        }
+        Model.Status = F("已复制 {0} 个路径", rows.Length);
     }
 
     bool ExplorerShortcut(KeyRoutedEventArgs e)
@@ -140,18 +189,15 @@ public sealed partial class BrowserPane
         bool ctrl = Down(VirtualKey.Control), shift = Down(VirtualKey.Shift), alt = Down(VirtualKey.Menu);
         Action? action = (ctrl, shift, alt, e.Key) switch
         {
-            (false, false, true, VirtualKey.Enter) when Files.SelectedItems.Count <= 1 =>
-                () => Properties((Files.SelectedItem as Entry)?.Path ?? Model.Current),
+            (false, false, true, VirtualKey.Enter) => () => ShowProperties(References()),
             (true, true, false, VirtualKey.Number2) => () => SetView(2),
             (true, true, false, VirtualKey.Number3) => () => SetView(1),
             (true, true, false, VirtualKey.Number6) => () => SetView(0),
-            (true, true, false, VirtualKey.C) when Files.SelectedItems.Count > 0 => CopyPaths,
+            (true, true, false, VirtualKey.C) when listingRows.SelectionCount > 0 => CopyPaths,
             (true, false, false, VirtualKey.I) => InvertSelection,
             (true, false, false, VirtualKey.Z) => () => _ = ReplayEdit(false),
             (true, false, false, VirtualKey.Y) => () => _ = ReplayEdit(true),
             (false, false, false, VirtualKey.F4) => BeginEdit,
-            (false, false, false, VirtualKey.F3) => () => { FilterBox.Focus(FocusState.Keyboard); FilterBox.SelectAll(); },
-            (false, true, false, VirtualKey.F10) => () => CreateMenu().ShowAt(More),
             (false, false, false, VirtualKey.Back) => () => Model.BackCommand.Execute(null),
             _ => null
         };
@@ -175,17 +221,51 @@ public sealed partial class BrowserPane
         finally { interacting = false; }
     }
 
-    bool systemMenuPending;
+    CancellationTokenSource? systemMenuRequest;
+
+    bool CancelSystemMenu()
+    {
+        if (systemMenuRequest is not { IsCancellationRequested: false } request) return false;
+        request.Cancel();
+        return true;
+    }
+
     async void ShowSystemMenu(Entry[] rows, bool extended)
     {
-        if (InUse || systemMenuPending || rows.Length == 0) return;
-        systemMenuPending = true;
+        if (InUse || !tabActive || systemMenuRequest != null || rows.Length == 0 || XamlRoot?.Content is not UIElement host) return;
+        using var request = systemMenuRequest = new CancellationTokenSource();
+        PointerEventHandler dismiss = (_, _) => request.Cancel();
         try
         {
-            await SystemMenu.ShowAsync(ownerHandle, rows.Select(row => row.Path).ToArray(), extended);
+            host.AddHandler(PointerPressedEvent, dismiss, true);
+            var origin = Model.Current;
+            string? command = null;
+            await SystemMenu.ShowAsync(ownerHandle, rows.Select(row => row.Path).ToArray(), extended, verb => command = verb, request.Token);
+            if (command == null || request.IsCancellationRequested || !IsLoaded || !tabActive || InUse || Model.Current != origin ||
+                !SelectedRows().SequenceEqual(rows)) return;
+            switch (command)
+            {
+                case "properties": ShowProperties(rows); break;
+                case "delete": await InvokeAsync(ActionId.Delete); break;
+                case "cut": await InvokeAsync(ActionId.Cut); break;
+                case "copy": await InvokeAsync(ActionId.Copy); break;
+                case "rename": await InvokeAsync(ActionId.Rename); break;
+                case "paste": await PasteFiles(rows is [{ Folder: true } folder] ? folder.Path : origin); break;
+                case "copyto": case "moveto": TransferToFolder(rows, command == "moveto"); break;
+                case "undo": case "redo": await ReplayEdit(command == "redo"); break;
+            }
         }
-        catch (Exception ex) { Model.Error = ex.Message; }
-        finally { systemMenuPending = false; }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (request.IsCancellationRequested) System.Diagnostics.Trace.TraceWarning("系统菜单已取消：{0}", ex.Message);
+            else Model.Error = ex.Message;
+        }
+        finally
+        {
+            systemMenuRequest = null;
+            host.RemoveHandler(PointerPressedEvent, dismiss);
+        }
     }
 
     void AddExplorerActions(MenuFlyout menu)
@@ -222,12 +302,12 @@ public sealed partial class BrowserPane
             if (row.Path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
                 Item(T("打开目标所在位置"), () => _ = LocateTarget(row.Path));
             else
-                Item(T("创建快捷方式…"), () => _ = CreateOutput(T("创建快捷方式"), row.Name + " - " + T("快捷方式") + ".lnk",
-                    (name, _) => Task.FromResult(ShellLink.Create(row, name)), row.Location));
+                Item(T("创建快捷方式…"), () => _ = CreateOutput(T("创建快捷方式"), ShellLink.Suggestion(row),
+                    (name, _, _) => Task.FromResult(ShellLink.Create(row, name)), row.Location));
             if (Model.Searching) Item(T("打开所在文件夹"), () => _ = Locate(row with { Folder = false }));
             if (!row.Folder && row.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 Item(T("解压到新文件夹…"), () => _ = CreateOutput(T("解压到新文件夹"), Path.GetFileNameWithoutExtension(row.Name),
-                    (name, token) => ExplorerFiles.ExtractAsync(row.Path, name, token), row.Location, true));
+                    (name, token, progress) => ExplorerFiles.ExtractAsync(row.Path, name, token, progress), row.Location, true));
         }
         string? pin = rows.Length == 0 && !Model.Searching ? folder :
             rows.Length == 1 && rows[0].Folder ? rows[0].Path : null;
@@ -236,9 +316,10 @@ public sealed partial class BrowserPane
             Item(IsPinned(pin) ? T("从快速访问取消固定") : T("固定到快速访问"), () => TogglePinRequested?.Invoke(pin));
         if (rows.Length == 0 && !Model.Searching)
         {
+            AddGrouping(menu);
             Item(T("新建文件夹"), () => NewFolder(this, new RoutedEventArgs()), "Ctrl+Shift+N");
             Item(T("新建文本文档…"), () => _ = CreateOutput(T("新建文本文档"), T("新建文本文档") + ".txt",
-                (name, _) => Task.FromResult(ExplorerFiles.CreateText(folder, name)), folder));
+                (name, _, _) => Task.FromResult(ExplorerFiles.CreateText(folder, name)), folder));
             Item(T("在此处打开 PowerShell"), () => Process.Start(new ProcessStartInfo(
                 Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
                 { WorkingDirectory = folder, UseShellExecute = true }));
@@ -247,14 +328,14 @@ public sealed partial class BrowserPane
         if (rows.Length > 0)
         {
             var transfer = new MenuFlyoutSubItem { Text = T("复制或移动到") };
-            Item(T("复制到文件夹…"), () => _ = TransferToFolder(rows, false), group: transfer);
-            Item(T("移动到文件夹…"), () => _ = TransferToFolder(rows, true), group: transfer);
+            Item(T("复制到文件夹…"), () => TransferToFolder(rows, false), group: transfer);
+            Item(T("移动到文件夹…"), () => TransferToFolder(rows, true), group: transfer);
             menu.Items.Add(transfer);
         }
         if (rows.Length > 0 && !Model.Searching)
             Item(T("压缩为 ZIP…"), () => _ = CreateOutput(T("压缩为 ZIP"),
                 (rows.Length == 1 ? rows[0].Name : T("压缩包")) + ".zip",
-                (name, token) => ExplorerFiles.CompressAsync(folder, name, rows, token), folder, true));
+                (name, token, progress) => ExplorerFiles.CompressAsync(folder, name, rows, token, progress), folder, true));
         if (rows.Length > 0 && rows.All(row => row.Location == rows[0].Location))
             Item(T("显示系统菜单"), () =>
             {
@@ -271,9 +352,15 @@ public sealed partial class BrowserPane
         var selection = new MenuFlyoutSubItem { Text = T("选择") };
         Item(T("全选"), Files.SelectAll, "Ctrl+A", selection);
         Item(T("反向选择"), InvertSelection, "Ctrl+I", selection);
-        Item(T("取消选择"), () => Files.SelectedItems.Clear(), group: selection);
+        Item(T("取消选择"), () => ClearSelection(), group: selection);
         menu.Items.Add(selection);
-        if (rows.Length <= 1) Item(T("属性"), () => Properties(rows.FirstOrDefault()?.Path ?? folder), "Alt+Enter");
+        if (PlatformStore.Current != null && !Model.InBin && !Model.InComputer &&
+            (rows.Length == 1 || rows.Length == 0 && !Model.Searching))
+        {
+            var target = rows.Length == 1 ? rows[0] : new Entry(folder, true, "");
+            Item(T("文件版本…"), () => _ = ShowVersions(target));
+        }
+        Item(T("属性"), () => ShowProperties(rows.Length > 0 ? rows : [new(folder, true, "")]), "Alt+Enter");
         menu.Items.Add(new MenuFlyoutSeparator());
     }
 
@@ -287,45 +374,48 @@ public sealed partial class BrowserPane
         archiveRequest.Cancel();
     }
 
-    async Task CreateOutput(string title, string suggestion, Func<string, CancellationToken, Task<string>> create,
+    async Task CreateOutput(string title, string suggestion,
+        Func<string, CancellationToken, IProgress<ArchiveProgress>?, Task<string>> create,
         string folder, bool archive = false)
     {
+        var glyph = suggestion.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? "\uE8A7" :
+            archive ? (suggestion.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? "\uE7B8" : "\uE8B7") :
+            suggestion.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? "\uE8BC" : "\uE710";
+        var prompt = await PromptCreate(glyph, suggestion);
+        if (prompt == null) return;
+        var name = prompt;
         interacting = true;
         try
         {
-            var input = new TextBox { Header = folder, Text = suggestion };
-            input.Loaded += (_, _) =>
-            {
-                input.Focus(FocusState.Keyboard);
-                input.Select(0, Path.GetFileNameWithoutExtension(suggestion).Length);
-            };
-            if (!await Confirm(title, input, T("确定"))) return;
-            var name = input.Text;
-            if (string.IsNullOrWhiteSpace(name)) throw new IOException(T("请输入名称。"));
             string path = "";
             using var request = new CancellationTokenSource();
-            bool cancelled = false;
-            if (archive)
+            if (!await Model.ModifyAsync(async () =>
             {
-                archiveRequest = request;
-                CancelZip.Visibility = Visibility.Visible;
-                CancelZip.IsEnabled = true;
-            }
-            try
-            {
-                if (!await Model.ModifyAsync(async () =>
+                IProgress<ArchiveProgress>? progress = null;
+                if (archive)
                 {
-                    if (archive) Model.Status = title + " · " + name;
-                    try { path = await Task.Run(() => create(name, request.Token)); }
-                    catch (OperationCanceledException) when (request.IsCancellationRequested) { cancelled = true; }
-                })) return;
-            }
-            finally
-            {
-                archiveRequest = null;
-                CancelZip.Visibility = Visibility.Collapsed;
-            }
-            if (cancelled) { Model.Status = T("操作已取消"); return; }
+                    archiveRequest = request;
+                    CancelZip.Visibility = Visibility.Visible;
+                    CancelZip.IsEnabled = true;
+                    Model.Status = title + " · " + name;
+                    progress = new Progress<ArchiveProgress>(value =>
+                    {
+                        if (archiveRequest != request || request.IsCancellationRequested) return;
+                        Model.Status = F("{0} · {1:N0} 项 · {2}", value.Verifying ? T("正在校验") : title,
+                            value.Items, VolumeInfo.Format(value.Bytes));
+                    });
+                }
+                try
+                {
+                    path = archive ? await create(name, request.Token, progress) :
+                        await Task.Run(() => create(name, request.Token, null));
+                }
+                finally
+                {
+                    archiveRequest = null;
+                    CancelZip.Visibility = Visibility.Collapsed;
+                }
+            }, request.Token)) return;
             if (Model.Current != folder) await Model.Navigate(folder);
             SelectPath(path);
         }

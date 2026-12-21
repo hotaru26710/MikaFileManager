@@ -31,14 +31,11 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Title = T("Mika 文件管理器");
-        Motion.Fades(WarningToast, SettingsPage, Gear, BrowserHost, SearchLayer, ConnectionLayer,
-            Bubble, Details, TransferButton, TransferStrip);
-        Root.Loaded += (_, _) =>
-        {
-            Motion.SmoothChrome(Tools);
-            Motion.SmoothChrome(Gear);
-        };
-        warningTimer.Tick += (_, _) => { warningTimer.Stop(); WarningToast.Visibility = Visibility.Collapsed; };
+        Motion.Fades(FeedbackToast, SettingsPage, SearchLayer, ConnectionLayer);
+        feedbackTimer.Tick += (_, _) => HideFeedback();
+        FeedbackToast.PointerEntered += (_, _) => feedbackTimer.Stop();
+        FeedbackToast.PointerExited += (_, _) => { if (FeedbackToast.Visibility == Visibility.Visible) feedbackTimer.Start(); };
+        Closed += (_, _) => feedbackTimer.Stop();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Mika.ico"));
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(WindowHeader);
@@ -49,12 +46,17 @@ public sealed partial class MainWindow : Window
             Root.Loaded += (_, _) => UpdateCaptionInsets();
         }
         LoadSettings();
-        BrowserPane.Jobs.CollectionChanged += UpdateQueueCount;
-        BrowserPane.FilesChanged += TransferFinished;
+        AppWindow.Closing += (_, e) => { if (DeferClose()) e.Cancel = true; };
+        BrowserHost.AddHandler(UIElement.PointerPressedEvent,
+            new PointerEventHandler((_, _) => CancelDeferredClose()), true);
         Closed += (_, _) =>
         {
-            BrowserPane.Jobs.CollectionChanged -= UpdateQueueCount;
-            BrowserPane.FilesChanged -= TransferFinished;
+            Root.ActualThemeChanged -= ThemeChanged;
+            if (MikaApplication.WindowsOpen.Count == 1) BrowserPane.ReleaseClipboard();
+            closeRequest++;
+            var closingSearch = activeSearch;
+            activeSearch = null;
+            closingSearch?.Stop();
         };
         InitializeQueue();
         UpdateCaptionColors();
@@ -73,7 +75,7 @@ public sealed partial class MainWindow : Window
             AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - width) / 2,
                 area.Y + (area.Height - height) / 2, width, height));
         };
-        Root.ActualThemeChanged += (_, _) => UpdateCaptionColors();
+        Root.ActualThemeChanged += ThemeChanged;
         var args = Environment.GetCommandLineArgs().Skip(1).Where(arg => arg != "--dark").ToArray();
         if (initialPath != null) AddTab(initialPath);
         else if (args.Length == 2 && args[0] == "--open-folder" && Path.IsPathFullyQualified(args[1]))
@@ -92,24 +94,32 @@ public sealed partial class MainWindow : Window
             catch (Exception ex) { AddTab(settings.StartPath()); Warn(ex.Message); }
         }
         else if (!RestoreWorkspace()) AddTab(settings.StartPath());
+        CurrentSession?.Active.SetConcurrency(settings.TransferConcurrency);
         CurrentSession?.Active.RestoreJobs();
+        if (BrowserPane.Jobs.Count > 0 && !sample.IsEnabled)
+        {
+            QueueChanged(null, new(System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
+            RefreshPendingCount();
+        }
         if (initialPath == null && args.Length == 0) Closed += (_, _) => SaveWorkspace();
     }
 
     void UpdateCaptionInsets()
     {
         // Keep the settings button outside both the drag region and system buttons.
-        if (Root.XamlRoot == null) return;
-        var bar = AppWindow.TitleBar;
+        if (Root.XamlRoot == null || AppWindow?.TitleBar is not { } bar) return;
         double scale = Root.XamlRoot.RasterizationScale;
         var padding = new Thickness(bar.LeftInset / scale, 0, bar.RightInset / scale, 0);
         if (!Caption.Padding.Equals(padding)) Caption.Padding = padding;
     }
 
+    void ThemeChanged(FrameworkElement sender, object args) => UpdateCaptionColors();
+
     void UpdateCaptionColors()
     {
-        var bar = AppWindow.TitleBar;
-        if (!Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported()) return;
+        // XAML can deliver a final theme change after the native window has gone away.
+        if (!Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported() ||
+            AppWindow?.TitleBar is not { } bar) return;
 
         bool dark = Root.ActualTheme == ElementTheme.Dark;
         var ink = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
@@ -157,15 +167,12 @@ public sealed partial class MainWindow : Window
         var session = new Session(grid, left);
         var tab = new TabViewItem { Tag = session, Header = T("新标签"),
             IconSource = new FontIconSource { Glyph = "\uE8B7" } };
-        tab.Loaded += (_, _) => Motion.SmoothChrome(tab);
         tab.AllowDrop = true;
         tab.DragOver += (_, e) =>
         {
             if (session.Active.Model.InBin || session.Active.Model.InComputer || !e.DataView.Contains(BrowserPane.RestoreFormat) &&
                 !e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems)) return;
-            e.AcceptedOperation = e.DataView.Contains(BrowserPane.RestoreFormat)
-                ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
-                : Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+            e.AcceptedOperation = BrowserPane.TransferOperation(e.AllowedOperations, session.Active.Model.Current);
             e.Handled = true;
         };
         tab.Drop += async (_, e) =>
@@ -176,12 +183,12 @@ public sealed partial class MainWindow : Window
             var deferral = e.GetDeferral();
             try
             {
+                var pane = session.Active;
+                string target = pane.Model.Current;
+                var operation = BrowserPane.TransferOperation(e.AllowedOperations, target);
                 Tabs.SelectedItem = tab;
-                e.AcceptedOperation = await session.Active.CopyFromTab(e.DataView)
-                    ? e.DataView.Contains(BrowserPane.RestoreFormat)
-                        ? Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move
-                        : Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy
-                    : Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+                e.AcceptedOperation = await pane.DropFiles(e.DataView, target, operation)
+                    ? operation : Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
             }
             catch (Exception ex) { session.Active.Model.Error = ex.Message; }
             finally { deferral.Complete(); }
@@ -205,14 +212,44 @@ public sealed partial class MainWindow : Window
         ArrangeSession();
     }
 
-    readonly DispatcherTimer warningTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+    readonly DispatcherTimer feedbackTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+    Func<Task>? feedbackUndo;
 
     void Warn(string message)
     {
-        warningTimer.Stop();
-        WarningText.Text = message.Split('\n')[0].Trim();
-        WarningToast.Visibility = Visibility.Visible;
-        warningTimer.Start();
+        CancelDeferredClose();
+        Feedback(message, null);
+    }
+
+    void Feedback(string message, Func<Task>? undo)
+    {
+        feedbackTimer.Stop();
+        feedbackUndo = undo;
+        FeedbackText.Text = message.Trim();
+        ToolTipService.SetToolTip(FeedbackText, message);
+        UndoButton.Visibility = undo == null ? Visibility.Collapsed : Visibility.Visible;
+        WarningIcon.Visibility = undo == null ? Visibility.Visible : Visibility.Collapsed;
+        TransferNotice.Visibility = Visibility.Collapsed;
+        FeedbackToast.Visibility = Visibility.Visible;
+        Motion.Reflow(FeedbackToast, -12, 0);
+        feedbackTimer.Start();
+    }
+
+    void HideFeedback()
+    {
+        feedbackTimer.Stop();
+        feedbackUndo = null;
+        FeedbackToast.Visibility = Visibility.Collapsed;
+        if (noticeJob != null) TransferNotice.Visibility = Visibility.Visible;
+    }
+
+    void DismissFeedback(object sender, RoutedEventArgs args) => HideFeedback();
+
+    async void UndoFeedback(object sender, RoutedEventArgs args)
+    {
+        var undo = feedbackUndo;
+        HideFeedback();
+        if (undo != null) await undo();
     }
 
     void Watch(TabViewItem tab, Session session, BrowserPane pane)
@@ -220,6 +257,10 @@ public sealed partial class MainWindow : Window
         pane.Model.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(pane.Model.Error) && pane.Model.Error.Length > 0) Warn(pane.Model.Error);
+        };
+        pane.UndoOffered += (message, undo) =>
+        {
+            if (CurrentSession?.Active == pane) Feedback(message, undo);
         };
         pane.Configure(settings);
         pane.LocalRequested += natural => ShowSearch(natural, pane);
@@ -235,10 +276,11 @@ public sealed partial class MainWindow : Window
         pane.ShareRequested += folder => OpenConnection(pane, folder);
         void Update()
         {
-            tab.Header = (session.Pinned ? "📌 " : "") + (session.Group.Length == 0 ? "" : session.Group + " · ") + session.Active.Model.Heading;
+            UpdateTabHeader(tab, session);
             Highlight(session);
             ToolTipService.SetToolTip(tab, session.Active.Model.Current);
-            if (ReferenceEquals(Tabs.SelectedItem, tab)) Title = $"{tab.Header} — {T("Mika 文件管理器")}";
+            if (ReferenceEquals(Tabs.SelectedItem, tab) && tab.Header is string header)
+                Title = $"{header} — {T("Mika 文件管理器")}";
         }
         pane.GotFocus += (_, _) =>
         {
@@ -266,7 +308,8 @@ public sealed partial class MainWindow : Window
     void RemoveTab(TabViewItem tab)
     {
         if (tab.Tag is not Session s || s.Busy || s.Pinned) return;
-        if (Tabs.TabItems.Count == 1) { Close(); return; }
+        if (ReferenceEquals(tab, activeSearchTab)) activeSearch?.Stop();
+        if (Tabs.TabItems.Count == 1) { if (!DeferClose()) Close(); return; }
         recentlyClosed.Push(Snapshot(s));
         Tabs.TabItems.Remove(tab);
         tabPages.Children.Remove(s.Grid);
@@ -334,11 +377,6 @@ public sealed partial class MainWindow : Window
 
     void ShowQueue(object sender, RoutedEventArgs args) => ExpandQueue();
 
-    void TransferFinished(Mika.Core.TransferSpec _) => RefreshPendingCount();
-
-    void UpdateQueueCount(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
-        => RefreshPendingCount();
-
     bool updatingCount;
 
     void RefreshPendingCount()
@@ -347,15 +385,37 @@ public sealed partial class MainWindow : Window
         updatingCount = DispatcherQueue.TryEnqueue(() =>
         {
             updatingCount = false;
-            int count = BrowserPane.Jobs.Count(job => job.State is not ("完成" or "含跳过" or "已取消"));
+            int count = BrowserPane.Jobs.Count;
+            int pending = BrowserPane.PendingJobCount;
             TransferStrip.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            PendingCount.Text = F("传输队列 · {0} 项", count);
+            PendingCount.Text = pending > 0 ? F("待处理 · {0} 项", pending) : F("传输队列 · {0} 项", count);
         });
     }
 
     void WindowKeys(object sender, KeyRoutedEventArgs e)
     {
+        if (CloseStrip.Visibility == Visibility.Visible)
+        {
+            CancelDeferredClose();
+            if (e.Key == VirtualKey.Escape) { e.Handled = true; return; }
+        }
+        if (expanded && e.Key == VirtualKey.Escape) { CollapseQueue(); e.Handled = true; return; }
         if (connection != null && e.Key == VirtualKey.Escape) { CloseConnection(); e.Handled = true; return; }
+        if (searchOpen && activeSearch != null)
+        {
+            if (e.Key == VirtualKey.Escape)
+            {
+                e.Handled = true;
+                if (!e.KeyStatus.WasKeyDown) activeSearch.Minimize();
+            }
+            else if (e.Key is VirtualKey.E or VirtualKey.F &&
+                InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down))
+            {
+                e.Handled = true;
+                activeSearch.Resume();
+            }
+            return;
+        }
         if (showingTool || CurrentSession is not { } s) return;
         s.Active.NavigationShortcut(e);
         if (e.Handled) return;

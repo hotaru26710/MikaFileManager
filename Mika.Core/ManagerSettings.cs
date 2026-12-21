@@ -17,6 +17,12 @@ public sealed record ManagerSettings(ManagerTheme Theme = ManagerTheme.System,
     AccentPalette Palette = AccentPalette.Ocean, QueryEngine Engine = QueryEngine.Windows,
     bool ShowSizeBars = true, bool AutoSize = false, bool Allocated = false)
 {
+    [JsonConverter(typeof(JsonStringEnumConverter<Conflict>))]
+    public Conflict NameConflict { get; init; } = Conflict.KeepBoth;
+    public bool ConfirmRecycle { get; init; }
+    public int TransferConcurrency { get; init; } = 2;
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Additional { get; init; }
     public string[]? PinnedFolders { get; init; }
 
     public ManagerSettings ToggleFolder(string path)
@@ -50,7 +56,8 @@ public sealed record ManagerSettings(ManagerTheme Theme = ManagerTheme.System,
         try
         {
             var value = JsonSerializer.Deserialize<ManagerSettings>(File.ReadAllText(path));
-            if (value == null || value.PinnedFolders?.Any(p => string.IsNullOrWhiteSpace(p) ||
+            if (value == null || value.TransferConcurrency is < 1 or > 4 || value.NameConflict is not (Conflict.KeepBoth or Conflict.Skip or Conflict.Ask) ||
+                value.PinnedFolders?.Any(p => string.IsNullOrWhiteSpace(p) ||
                     !Path.IsPathFullyQualified(p) || p.Contains('\0')) == true || !Enum.IsDefined(value.Theme) || !Enum.IsDefined(value.Startup) ||
                 !Enum.IsDefined(value.Palette) || !Enum.IsDefined(value.Engine))
                 throw new JsonException("设置值无效");
@@ -60,8 +67,10 @@ public sealed record ManagerSettings(ManagerTheme Theme = ManagerTheme.System,
         catch (DirectoryNotFoundException) { return new(); }
     }
 
-    public void Save(string path)
+    public void Save(string path, bool preserveOriginal = false)
     {
+        if (TransferConcurrency is < 1 or > 4 || NameConflict is not (Conflict.KeepBoth or Conflict.Skip or Conflict.Ask))
+            throw new JsonException("设置值无效");
         string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
         Directory.CreateDirectory(folder);
         string temp = Path.Combine(folder, Path.GetRandomFileName());
@@ -69,7 +78,9 @@ public sealed record ManagerSettings(ManagerTheme Theme = ManagerTheme.System,
         try
         {
             using (stream) JsonSerializer.Serialize(stream, this);
-            File.Move(temp, path, true);
+            if (preserveOriginal && File.Exists(path))
+                File.Replace(temp, path, path + $".{Guid.NewGuid():N}.bak");
+            else File.Move(temp, path, !preserveOriginal);
         }
         catch
         {

@@ -39,7 +39,7 @@ public record Workflow(string Name, string Root, string Query, string Action, st
             PlatformJob.Checkpoint(token);
             try
             {
-                if (Action == "快照") new Versions(store).Save(step.Path,"自动化");
+                if (Action == "快照") new Versions(store).Save(step.Path,"自动化",token: token);
                 if (Action == "复制")
                 {
                     var job = new TransferJob(new(step.Path,Destination,false,Conflict.Skip,true,0));

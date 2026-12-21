@@ -31,7 +31,13 @@ public sealed partial class MainWindow
             Difference[] differences = [];
             void Filter() => rows.ItemsSource = differences.Where(d => filter.SelectedIndex == 0 || T(d.Reason) == (string)filter.SelectedItem).ToArray();
             filter.SelectionChanged += (_, _) => Filter();
-            rows.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = rows.SelectedItems.Count > 0;
+            void UpdateAction()
+            {
+                dialog.IsPrimaryButtonEnabled = rows.SelectedItems.Count > 0;
+                dialog.PrimaryButtonText = T(rows.SelectedItems.Cast<Difference>().Any(d =>
+                    d.Left != null && d.Right != null) ? "查看复制计划" : "复制");
+            }
+            rows.SelectionChanged += (_, _) => UpdateAction();
             start.Click += async (_, _) =>
             {
                 start.IsEnabled = hash.IsEnabled = false;
@@ -56,25 +62,31 @@ public sealed partial class MainWindow
             if (answer != ContentDialogResult.Primary) return;
             bool reverse = direction.SelectedIndex == 1;
             var destination = reverse ? left : right;
-            var plan = rows.SelectedItems.Cast<Difference>().Select(d =>
+            var selection = rows.SelectedItems.Cast<Difference>().ToArray();
+            var policy = settings.NameConflict;
+            var plan = await Task.Run(() => DirectoryComparison.Plan(selection, destination, reverse, policy));
+            var replacements = plan.Where(item => item.Conflict == Conflict.Replace).ToArray();
+            if (replacements.Length > 0)
             {
-                var source = (reverse ? d.Right : d.Left) ?? throw new IOException(T("所选方向缺少源文件，请调整选择"));
-                if (d.Reason == "类型冲突" || Directory.Exists(source)) throw new IOException(T("请选择文件行，类型冲突请手动处理"));
-                return new TransferSpec(source, Path.GetDirectoryName(Path.Combine(destination, d.Relative))!, false, Conflict.Replace, true, 0);
-            }).ToArray();
-            var confirm = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Title = F("复制 {0} 个文件并覆盖同名文件？", plan.Length), PrimaryButtonText = T("确认复制"), CloseButtonText = T("取消"),
-                DefaultButton = ContentDialogButton.Close, Content = new ListView { Height = 280,
-                    ItemsSource = plan.Select(p => $"{p.Source} → {p.Destination}").ToArray() } };
-            if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
-            foreach (var job in plan)
-            {
-                var folder = new DirectoryInfo(job.Destination);
-                while (!folder.Exists) folder = folder.Parent ?? throw new DirectoryNotFoundException();
-                TreeScan.CheckDirectory(folder.FullName);
-                Directory.CreateDirectory(job.Destination);
-                _ = pane.Enqueue(job);
+                var confirm = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
+                    Title = F("复制 {0} 个文件，覆盖其中 {1} 个？", plan.Length, replacements.Length),
+                    PrimaryButtonText = T("确认复制"), CloseButtonText = T("取消"),
+                    DefaultButton = ContentDialogButton.Close, Content = new ListView { MaxHeight = 280,
+                        ItemsSource = replacements.Select(p => Path.Combine(p.Destination, Path.GetFileName(p.Source))).ToArray() } };
+                if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
             }
+            await Task.Run(() =>
+            {
+                foreach (var path in plan.Where(p => p.Conflict != Conflict.Replace)
+                    .Select(p => p.Destination).Distinct(StringComparer.Ordinal))
+                {
+                    var folder = new DirectoryInfo(path);
+                    while (!folder.Exists) folder = folder.Parent ?? throw new DirectoryNotFoundException();
+                    TreeScan.CheckDirectory(folder.FullName);
+                    Directory.CreateDirectory(path);
+                }
+            });
+            _ = pane.QueueJobs(plan.Select(spec => new TransferJob(spec)).ToArray());
         }
         catch (Exception ex) { pane.Model.Error = ex.Message; }
     }

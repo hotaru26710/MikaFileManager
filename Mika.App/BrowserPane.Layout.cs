@@ -55,7 +55,7 @@ public sealed partial class BrowserPane
     void NavigationHistory(object sender, RightTappedRoutedEventArgs args)
     {
         args.Handled = true;
-        if (InUse) return;
+        if (!CanNavigate) return;
         var state = Model.Snapshot();
         bool previous = ReferenceEquals(sender, Back);
         var paths = previous ? state.Back : state.Forward;
@@ -73,7 +73,7 @@ public sealed partial class BrowserPane
 
     async void CrumbClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
     {
-        if (args.Index >= 0 && args.Index < segments.Count) await Model.Navigate(segments[args.Index]);
+        if (CanNavigate && args.Index >= 0 && args.Index < segments.Count) await Model.Navigate(segments[args.Index]);
     }
 
     void EditPath(object sender, TappedRoutedEventArgs args)
@@ -85,7 +85,8 @@ public sealed partial class BrowserPane
 
     void BeginEdit()
     {
-        if (Model.Busy) return;
+        if (!CanNavigate) return;
+        Model.CancelNavigation();
         Model.Address = Model.Current;
         PathBox.Visibility = Visibility.Collapsed;
         Editor.Visibility = Visibility.Visible;
@@ -165,6 +166,7 @@ public sealed partial class BrowserPane
 
     void ViewOptions(object sender, RoutedEventArgs args)
     {
+        if (InUse) return;
         var menu = Motion.Menu();
         AddViewChoices(menu);
         var sort = new MenuFlyoutItem { Text = T("按大小排序") };
@@ -185,28 +187,53 @@ public sealed partial class BrowserPane
     void UpdateStatus() =>
         StatusLabel.Text = Model.Status == Model.Error ? F("{0:N0} 个项目", Model.Entries.Length) : Model.Status;
 
+    async void RefreshOrCancel(object sender, RoutedEventArgs args)
+    {
+        if (StopEdit() || Model.CancelNavigation()) return;
+        if (!InUse) await RefreshListing();
+    }
+
+    string? refreshLabel;
+
+    void UpdateNavigation()
+    {
+        bool available = Model.Idle || Model.Reading;
+        Back.IsEnabled = available && Model.CanBack;
+        Forward.IsEnabled = available && Model.CanForward;
+        Up.IsEnabled = available && Path.IsPathFullyQualified(Model.Current);
+        bool checking = (copyCheck ?? preparingDeletion) is { IsCancellationRequested: false };
+        bool changingNames = renaming is { IsCancellationRequested: false };
+        bool canStop = checking || changingNames || Model.Reading;
+        Refresh.IsEnabled = canStop || Model.Idle && Model.Current.Length > 0;
+        string label = changingNames ? T("停止重命名") : checking ? T("停止核对") : Model.Reading ? T("停止读取") : T("刷新");
+        if (refreshLabel == label) return;
+        refreshLabel = label;
+        RefreshSymbol.Glyph = canStop ? "\uE711" : "\uE72C";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Refresh, label);
+        ToolTipService.SetToolTip(Refresh, changingNames ? T("停止重命名 (Esc)") :
+            checking ? T("停止核对 (Esc)") : Model.Reading ? T("停止读取 (Esc)") : T("刷新 (F5)"));
+    }
+
     void UpdateState()
     {
         UpdateStatus();
+        UpdateDestination();
         var disk = Path.GetPathRoot(Model.Current)?.TrimEnd('\\') ?? "";
         DiskSearch.Content = (Model.Searching ? Model.ResultScope : T("当前目录")) + " ▾";
         ToolTipService.SetToolTip(DiskSearch, Model.Searching ? Model.ResultLocations : T("搜索范围与筛选条件"));
         ShowConditions();
         DiskSearch.IsEnabled = Model.Idle && disk.Length > 0;
-        Back.IsEnabled = Model.Idle && Model.CanBack;
-        Forward.IsEnabled = Model.Idle && Model.CanForward;
-        Up.IsEnabled = Model.Idle && Path.IsPathFullyQualified(Model.Current);
-        Refresh.IsEnabled = Model.Idle && Model.Current.Length > 0;
+        UpdateNavigation();
         CreateFolder.Visibility = Show(!Model.InBin);
         UpdateQuickActions();
         // Disabling the entire ListView propagates state to every row and transfers
         // keyboard focus to another pane. Block input without detaching focus.
         Files.IsHitTestVisible = More.IsEnabled = Model.Idle;
-        Empty.Visibility = Show(Model.Idle && Model.Entries.Length == 0);
+        Empty.Visibility = Show(Model.Idle && Model.Entries.Length == 0 && inlineMode == InlineMode.None);
         EmptyLabel.Text = Model.Filter.Length == 0 && !Model.HasConditions ? (Model.InBin ? T("回收站为空") : T("此文件夹为空")) : T("没有匹配项");
         Clear.Visibility = Show(Model.Filter.Length > 0 || Model.HasConditions);
         Results.Visibility = Show(Model.Searching);
-        ResultsTitle.Text = F("操作将作用于原文件 · {0}", Model.ResultLocations);
+        ResultsTitle.Text = F("搜索结果 · {0}", Model.ResultLocations);
         string Arrow(string column) => Model.SortColumn != column ? "" : Model.Descending ? "  ↓" : "  ↑";
         NameTitle.Text = T("名称") + Arrow("Name");
         DateTitle.Text = Model.Searching ? T("所在路径") + Arrow("Location") : T("修改时间") + Arrow("Date");
@@ -269,7 +296,7 @@ public sealed partial class BrowserPane
         var point = args.GetCurrentPoint(row);
         bool touch = point.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch;
         var position = point.Position;
-        bool inside = position.X >= 0 && position.X < row.ActualWidth && position.Y >= 0 && position.Y < row.ActualHeight;
+        bool inside = position.X >= 0 && position.X < row.ActualWidth && position.Y >= (viewMode == 0 ? row.RowDefinitions[0].ActualHeight : 0) && position.Y < row.ActualHeight;
         ((Border)row.FindName("RowHover")).Opacity = !inside ? 0 : point.IsInContact ? 1 : touch ? 0 : .62;
     }
 
@@ -279,9 +306,16 @@ public sealed partial class BrowserPane
     void PaintSelection(Grid grid, bool? isSelected = null)
     {
         grid.Opacity = grid.DataContext is Entry { IsHidden: true } ? .62 : 1;
-        bool selected = isSelected ?? (grid.DataContext is Entry entry && Files.SelectedItems.Contains(entry));
+        bool selected = isSelected ?? false;
+        if (!isSelected.HasValue && listingRows.SelectionCount > 0)
+        {
+            for (DependencyObject? node = grid; node != null && node != Files; node = VisualTreeHelper.GetParent(node))
+                if (node is ListViewItem item) { selected = listingRows.IsSelected(Files.IndexFromContainer(item)); break; }
+        }
         grid.Children[0].Opacity = selected ? 1 : 0;
     }
+
+    const int GroupHeight = 24;
 
     void SetColumns(Grid grid)
     {
@@ -291,9 +325,10 @@ public sealed partial class BrowserPane
             return;
         }
         UpdateDisplayName(grid);
-        bool day = grid.DataContext is Entry { StartsDay: true };
-        grid.RowDefinitions[0].Height = new GridLength(day ? 19 : 0);
-        grid.Height = day ? 59 : 40;
+        PaintCutIcon(grid);
+        bool header = grid.DataContext is Entry { HasGroupLabel: true };
+        grid.RowDefinitions[0].Height = new GridLength(header ? GroupHeight : 0);
+        grid.Height = header ? 40 + GroupHeight : 40;
         ApplyWidths(grid);
         UpdateSizeBar(grid);
     }

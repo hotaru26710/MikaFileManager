@@ -7,6 +7,8 @@ public sealed partial class RuleScheduler
     readonly Dictionary<string,FileSystemWatcher> watchers = [];
     readonly Dictionary<(string Rule,string Path),CancellationTokenSource> pending = [];
     readonly Queue<DateTime> executions = new();
+    volatile WatchRule[] transferRules = [];
+    public bool HasTransferEvents => transferRules.Length > 0;
     public static readonly string[] Events = ["创建或移入","修改","删除","重命名","传输完成","软件启动"];
 
     public void Watch(WatchRule watch)
@@ -15,6 +17,7 @@ public sealed partial class RuleScheduler
         {
             Attach(watch,false);
             store.Put("events",watch.Rule.Name,watch);
+            RememberTransferRule(watch);
         }
     }
 
@@ -50,10 +53,17 @@ public sealed partial class RuleScheduler
         watcher.EnableRaisingEvents = true;
     }
 
+    // Cache only event routing. Enqueue checks both persisted grants again before executing.
+    void RememberTransferRule(WatchRule watch)
+    {
+        var remaining = transferRules.Where(item => item.Rule.Name != watch.Rule.Name);
+        transferRules = watch.Trigger == "传输完成" ? remaining.Append(watch).ToArray() : remaining.ToArray();
+    }
+
     public void TransferComplete(TransferSpec transfer)
     {
         lock (gate)
-            foreach (var watch in store.List<WatchRule>("events").Where(w => w.Trigger == "传输完成").ToArray())
+            foreach (var watch in transferRules)
                 if (Versions.Inside(watch.Rule.Root,transfer.Destination)) Enqueue(watch,transfer.Destination);
     }
 
@@ -91,7 +101,7 @@ public sealed partial class RuleScheduler
                     var entry = deleted ? new Entry(path,false,"") : new Entry(path,false,"",info.LastWriteTime,info.Length);
                     if (!new RuleCondition(rule.Query).Matches(entry,deleted ? DateTime.MinValue : info.CreationTime)) return 0;
                     ct.ThrowIfCancellationRequested();
-                    if (rule.Action == "快照") new Versions(store).Save(path,"自动化");
+                    if (rule.Action == "快照") new Versions(store).Save(path,"自动化",token: ct);
                     store.Log(watch.Trigger,path,rule.Name,"自动化","匹配");
                     return 1;
                 },token);

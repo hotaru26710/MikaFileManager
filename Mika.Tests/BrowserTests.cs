@@ -6,6 +6,121 @@ namespace Mika.Tests;
 public class BrowserTests
 {
     [Fact]
+    public async Task RefreshReappliesLiveFilterAndSortWithoutAddingHistory()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            string Item(string file) => Path.Combine(root.FullName, file);
+            File.WriteAllText(Item("report1"), "ab");
+            File.WriteAllText(Item("report2"), "a");
+            File.WriteAllText(Item("other"), "abc");
+            var browser = new Browser(new());
+            await browser.Navigate(root.FullName);
+            browser.Filter = "report";
+            browser.SetConditions(false, 2, DateTime.Today.AddDays(-1));
+            await browser.SortAsync("Size");
+            Assert.Single(browser.Entries);
+            File.WriteAllText(Item("report3"), "abcd");
+            await browser.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal("report", browser.Filter);
+            Assert.False(browser.FoldersOnly);
+            Assert.Equal(2, browser.MinimumBytes);
+            Assert.NotNull(browser.ModifiedSince);
+            Assert.False(browser.CanBack || browser.CanForward);
+            Assert.Equal(new[] { "report3", "report1" }, browser.Entries.Select(row => row.Name));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RepeatedVisitsRetainIndependentFiltersAndPositions()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var first = root.CreateSubdirectory("first").FullName;
+            var second = root.CreateSubdirectory("second").FullName;
+            var browser = new Browser(new());
+            var restored = new List<string?>();
+            int captured = 0;
+            browser.CapturePosition = remember => new((++captured).ToString(), []);
+            browser.RestorePosition += position => restored.Add(position.Top);
+            await browser.Navigate(first);
+            browser.Filter = "earlier";
+            browser.SetConditions(true, null, null);
+            await browser.Navigate(second);
+            Assert.Empty(browser.Filter);
+            browser.Filter = "second";
+            await browser.Navigate(first);
+            browser.Filter = "later";
+            await browser.Navigate(Path.Combine(first, "absent"));
+            Assert.NotEmpty(browser.Error);
+            Assert.Equal(2, captured);
+            await browser.JumpHistory(true, 1, first);
+            Assert.Equal("earlier", browser.Filter);
+            Assert.True(browser.FoldersOnly);
+            await browser.ForwardCommand.ExecuteAsync(null);
+            Assert.Equal("second", browser.Filter);
+            Assert.False(browser.HasConditions);
+            await browser.ForwardCommand.ExecuteAsync(null);
+            Assert.Equal("later", browser.Filter);
+            Assert.Equal(new[] { "1", "2", "3" }, restored);
+            Assert.Equal(new[] { second, first }, browser.Snapshot().Back);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RefreshLeavesSearchAndDoesNotReselectResultsInTheFolder()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var browser = new Browser(new());
+            await browser.Navigate(root.FullName);
+            browser.Filter = "term";
+            browser.ShowResults([new Entry("term", false, "")]);
+            browser.CapturePosition = _ => throw new Exception("search is not a folder view");
+            await browser.RefreshCommand.ExecuteAsync(null);
+            Assert.False(browser.Searching);
+            Assert.Empty(browser.Filter);
+            Assert.Empty(browser.Entries);
+            Assert.Empty(browser.Error);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task NumericNameOrderIsSharedByNavigationSortFilterAndRefresh()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            foreach (string n in new[] { "1", "10", "2", "100", "11" })
+            {
+                root.CreateSubdirectory($"Folder {n}");
+                File.WriteAllText(Path.Combine(root.FullName, $"image{n}.txt"), "");
+            }
+            var browser = new Browser(new());
+            await browser.Navigate(root.FullName);
+            string[] folders = ["Folder 1", "Folder 2", "Folder 10", "Folder 11", "Folder 100"];
+            string[] files = ["image1.txt", "image2.txt", "image10.txt", "image11.txt", "image100.txt"];
+            Assert.Equal(folders.Concat(files), browser.Entries.Select(e => e.Name));
+            browser.Filter = "image";
+            Assert.Equal(files, browser.Entries.Select(e => e.Name));
+            await browser.SortAsync("Name");
+            Assert.Equal(files.Reverse(), browser.Entries.Select(e => e.Name));
+            browser.Filter = "";
+            await browser.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal(folders.Reverse().Concat(files.Reverse()), browser.Entries.Select(e => e.Name));
+            await browser.SortAsync("Size");
+            Assert.Equal(folders.Concat(files), browser.Entries.Select(e => e.Name));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
     public async Task DirectoryReadMatchesStableNameSortForMixedScriptsAndTypes()
     {
         var root = Directory.CreateTempSubdirectory();

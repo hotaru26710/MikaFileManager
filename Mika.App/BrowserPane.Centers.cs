@@ -16,11 +16,11 @@ public sealed partial class BrowserPane
         var slide = compositor.CreateVector3KeyFrameAnimation();
         slide.InsertKeyFrame(0, new Vector3(0,distance,0));
         slide.InsertKeyFrame(1, Vector3.Zero, ease);
-        slide.Duration = TimeSpan.FromMilliseconds(160);
+        slide.Duration = TimeSpan.FromMilliseconds(110);
         var fade = compositor.CreateScalarKeyFrameAnimation();
-        fade.InsertKeyFrame(0, .2f);
+        fade.InsertKeyFrame(0, .5f);
         fade.InsertKeyFrame(1, 1, ease);
-        fade.Duration = TimeSpan.FromMilliseconds(160);
+        fade.Duration = TimeSpan.FromMilliseconds(110);
         visual.StartAnimation("Translation", slide);
         visual.StartAnimation("Opacity", fade);
     }

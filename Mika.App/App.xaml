@@ -4,31 +4,45 @@
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
           <x:Double x:Key="MikaSizeOpacity">0.13</x:Double>
-          <SolidColorBrush x:Key="MikaCanvas" Color="#F3F5F8"/>
-          <SolidColorBrush x:Key="MikaHover" Color="#1A224E77"/>
+          <SolidColorBrush x:Key="MikaCanvas" Color="#F4F5F8"/>
+          <SolidColorBrush x:Key="MikaHover" Color="#12283C52"/>
           <SolidColorBrush x:Key="MikaField" Color="#ECEFF4"/>
-          <SolidColorBrush x:Key="MikaMuted" Color="#505D6B"/>
-          <SolidColorBrush x:Key="MikaBar" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="MikaMuted" Color="#5A6374"/>
+          <SolidColorBrush x:Key="MikaBar" Color="#FBFBFC"/>
           <SolidColorBrush x:Key="MikaSurface" Color="#FFFFFF"/>
-          <SolidColorBrush x:Key="MikaBrand" Color="#0067B8"/>
-          <SolidColorBrush x:Key="MikaActive" Color="#E1F0FF"/>
-          <SolidColorBrush x:Key="MikaCheck" Color="#0067B8"/>
-          <SolidColorBrush x:Key="MikaFolder" Color="#E9AD44"/>
+          <SolidColorBrush x:Key="MikaBrand" Color="#0B6585"/>
+          <SolidColorBrush x:Key="MikaOnBrand" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="MikaActive" Color="#DFF2F7"/>
+          <SolidColorBrush x:Key="MikaCheck" Color="#0B6585"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="#E2A13E"/>
           <SolidColorBrush x:Key="MikaPhoto" Color="#7452AE"/>
+          <SolidColorBrush x:Key="MikaLine" Color="#DFE3EC"/>
+          <SolidColorBrush x:Key="MikaDanger" Color="#B4232A"/>
+          <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="ContentDialogBorderBrush" Color="#DFE3EC"/>
+          <SolidColorBrush x:Key="ContentDialogForeground" Color="#1A1E27"/>
+          <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="#6612141A"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
           <x:Double x:Key="MikaSizeOpacity">0.16</x:Double>
-          <SolidColorBrush x:Key="MikaCanvas" Color="#17191D"/>
-          <SolidColorBrush x:Key="MikaHover" Color="#29D4E9FF"/>
-          <SolidColorBrush x:Key="MikaField" Color="#292D34"/>
-          <SolidColorBrush x:Key="MikaMuted" Color="#AAB4C2"/>
-          <SolidColorBrush x:Key="MikaBar" Color="#202328"/>
-          <SolidColorBrush x:Key="MikaSurface" Color="#202328"/>
-          <SolidColorBrush x:Key="MikaBrand" Color="#8BCBFF"/>
-          <SolidColorBrush x:Key="MikaActive" Color="#243F56"/>
-          <SolidColorBrush x:Key="MikaCheck" Color="#8BCBFF"/>
-          <SolidColorBrush x:Key="MikaFolder" Color="#F6CB79"/>
+          <SolidColorBrush x:Key="MikaCanvas" Color="#12141A"/>
+          <SolidColorBrush x:Key="MikaHover" Color="#16FFFFFF"/>
+          <SolidColorBrush x:Key="MikaField" Color="#252936"/>
+          <SolidColorBrush x:Key="MikaMuted" Color="#A5ACBD"/>
+          <SolidColorBrush x:Key="MikaBar" Color="#181B23"/>
+          <SolidColorBrush x:Key="MikaSurface" Color="#1D202A"/>
+          <SolidColorBrush x:Key="MikaBrand" Color="#7AD3E8"/>
+          <SolidColorBrush x:Key="MikaOnBrand" Color="#10161C"/>
+          <SolidColorBrush x:Key="MikaActive" Color="#173A46"/>
+          <SolidColorBrush x:Key="MikaCheck" Color="#7AD3E8"/>
+          <SolidColorBrush x:Key="MikaFolder" Color="#F3C775"/>
           <SolidColorBrush x:Key="MikaPhoto" Color="#C4A5FF"/>
+          <SolidColorBrush x:Key="MikaLine" Color="#2B3040"/>
+          <SolidColorBrush x:Key="MikaDanger" Color="#FF8E95"/>
+          <SolidColorBrush x:Key="ContentDialogBackground" Color="#1D202A"/>
+          <SolidColorBrush x:Key="ContentDialogBorderBrush" Color="#303548"/>
+          <SolidColorBrush x:Key="ContentDialogForeground" Color="#F2F3F7"/>
+          <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="#990B0C11"/>
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
           <x:Double x:Key="MikaSizeOpacity">0</x:Double>
@@ -39,12 +53,18 @@
           <SolidColorBrush x:Key="MikaBar" Color="{ThemeResource SystemColorWindowColor}"/>
           <SolidColorBrush x:Key="MikaSurface" Color="{ThemeResource SystemColorWindowColor}"/>
           <SolidColorBrush x:Key="MikaBrand" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="MikaOnBrand" Color="{ThemeResource SystemColorWindowColor}"/>
           <SolidColorBrush x:Key="MikaActive" Color="{ThemeResource SystemColorWindowColor}"/>
           <SolidColorBrush x:Key="MikaCheck" Color="{ThemeResource SystemColorHighlightColor}"/>
           <SolidColorBrush x:Key="MikaFolder" Color="{ThemeResource SystemColorWindowTextColor}"/>
           <SolidColorBrush x:Key="MikaPhoto" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="MikaLine" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="MikaDanger" Color="{ThemeResource SystemColorHotlightColor}"/>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
+      <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+      <CornerRadius x:Key="ContentDialogCornerRadius">16</CornerRadius>
       <ResourceDictionary.MergedDictionaries>
         <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls"/>
       </ResourceDictionary.MergedDictionaries>

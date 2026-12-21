@@ -13,6 +13,7 @@ public sealed partial class RuleScheduler(PlatformStore store)
             lifetime = null;
             foreach (var watcher in watchers.Values) watcher.Dispose();
             watchers.Clear();
+            transferRules = [];
             foreach (var source in pending.Values) source.Cancel();
             if (clear)
                 foreach (var item in store.List<WatchRule>("events").ToArray())
@@ -42,9 +43,17 @@ public sealed partial class RuleScheduler(PlatformStore store)
         lock (gate)
         {
             if (startup)
+            {
+                var transfers = new List<WatchRule>();
                 foreach (var watch in store.List<WatchRule>("events").ToArray())
-                    try { Attach(watch,true); }
+                    try
+                    {
+                        Attach(watch,true);
+                        if (watch.Trigger == "传输完成") transfers.Add(watch);
+                    }
                     catch (Exception e) { store.Log("监听失败",watch.Rule.Root,"","自动化",e.Message); }
+                transferRules = transfers.ToArray();
+            }
             if (lifetime != null || !store.List<Schedule>("schedules").Any()) return;
             lifetime = new();
             var token = lifetime.Token;

@@ -16,16 +16,55 @@ public sealed partial class MainWindow
         Array.IndexOf(s.Panes, s.Active), s.Layout, s.Pinned, s.Group, s.Width, s.Height)
         { BackgroundTabs = s.Panes.Select(p => p.BackgroundTabs.ToArray()).ToArray() };
 
+    static void UpdateTabHeader(TabViewItem tab, Session session, bool force = false)
+    {
+        if (!force && tab.Header is TextBox) return;
+        tab.Header = (session.Group.Length == 0 ? "" : session.Group + " · ") + session.Active.Model.Heading;
+        tab.IconSource = new FontIconSource { Glyph = session.Pinned ? "\uE718" : "\uE8B7" };
+    }
+
+    void BeginTabGroupEdit(TabViewItem tab, Session session)
+    {
+        if (session.Busy || tab.Header is TextBox) return;
+        var input = new TextBox
+        {
+            Text = session.Group, PlaceholderText = T("组名"), Width = 120, FontSize = 12,
+            Padding = new Thickness(6, 2, 6, 2), BorderThickness = new Thickness(0),
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent)
+        };
+        var finished = false;
+        void Finish(bool commit)
+        {
+            if (finished) return;
+            finished = true;
+            if (commit) session.Group = input.Text.Trim();
+            UpdateTabHeader(tab, session, true);
+            if (ReferenceEquals(Tabs.SelectedItem, tab)) Title = $"{tab.Header} — {T("Mika 文件管理器")}";
+            CurrentSession?.Active.FocusList();
+        }
+        input.KeyDown += (_, e) =>
+        {
+            if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; Finish(true); }
+            else if (e.Key == Windows.System.VirtualKey.Escape) { e.Handled = true; Finish(false); }
+        };
+        input.LostFocus += (_, _) => Finish(true);
+        input.Loaded += (_, _) => { input.Focus(FocusState.Programmatic); input.SelectAll(); };
+        tab.Header = input;
+    }
+
     void SaveWorkspace()
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SessionPath)!);
-            var tabs = Tabs.TabItems.OfType<TabViewItem>().Select(t => Snapshot((Session)t.Tag))
-                .Where(t => t.Panes.All(p => Browser.IsLocation(p.Path))).ToArray();
-            if (tabs.Length == 0) return;
+            var open = Tabs.TabItems.OfType<TabViewItem>()
+                .Select(tab => (Tab: tab, State: Snapshot((Session)tab.Tag)))
+                .Where(item => item.State.Panes.All(p => Browser.IsLocation(p.Path))).ToArray();
+            if (open.Length == 0) return;
+            // The saved index must refer to the filtered list, not the live tab strip.
+            int selected = Math.Max(0, Array.FindIndex(open, item => ReferenceEquals(item.Tab, Tabs.SelectedItem)));
             var temp = SessionPath + "." + Guid.NewGuid().ToString("N");
-            File.WriteAllText(temp, JsonSerializer.Serialize(new SavedWorkspace(Tabs.SelectedIndex, tabs)));
+            File.WriteAllText(temp, JsonSerializer.Serialize(new SavedWorkspace(selected, open.Select(item => item.State).ToArray())));
             File.Move(temp, SessionPath, true);
         }
         catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); }
@@ -81,6 +120,7 @@ public sealed partial class MainWindow
         s.Layout = state.Layout;
         var panes = s.Panes;
         s.Active = panes[Math.Clamp(state.Active, 0, panes.Length - 1)];
+        UpdateTabHeader(tab, s);
         for (int i = 0; i < panes.Length; i++)
         {
             if (state.BackgroundTabs?.ElementAtOrDefault(i) is { } tabs)
@@ -199,16 +239,8 @@ public sealed partial class MainWindow
         Item(T("工作区") + "  Ctrl+Shift+P", () => OpenWorkspace(sender, args));
         Item(T("远程设备"), () => OpenRemote(sender, args));
         Item(T("复制标签"), () => AddTab(s.Active.Model.Current, Snapshot(s) with { Pinned = false }));
-        Item(s.Pinned ? T("取消固定") : T("固定标签"), () => { s.Pinned = !s.Pinned; tab.IsClosable = !s.Pinned; });
-        Item(T("标签分组"), async () =>
-        {
-            var input = new TextBox { Text = s.Group, PlaceholderText = T("组名，留空取消分组") };
-            var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme,
-                Title = T("标签分组"), Content = input, PrimaryButtonText = T("确定"), CloseButtonText = T("取消") };
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-            s.Group = input.Text.Trim();
-            tab.Header = (s.Group.Length > 0 ? s.Group + " · " : "") + s.Active.Model.Heading;
-        });
+        Item(s.Pinned ? T("取消固定") : T("固定标签"), () => { s.Pinned = !s.Pinned; tab.IsClosable = !s.Pinned; UpdateTabHeader(tab, s); });
+        Item(T("标签分组"), () => BeginTabGroupEdit(tab, s));
         if (recentlyClosed.Count > 0) Item(T("恢复关闭的标签  Ctrl+Shift+T"), Reopen);
         if (s.Right != null) Item(T("对比前两栏"), () => Compare(s));
         if (s.Right != null) Item(s.Linked ? T("关闭同步导航") : T("同步到活动目录"), () => s.Linked = !s.Linked);

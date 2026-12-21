@@ -38,6 +38,34 @@ public partial class FeatureTests : IDisposable
     }
 
     [Fact]
+    public void SourceLanguageIconsAreDistinctAndStable()
+    {
+        var python = new Entry("main.py", false, "");
+        var cplusplus = new Entry("engine.cpp", false, "");
+        var cheader = new Entry("engine.hpp", false, "");
+        var csharp = new Entry("Program.cs", false, "");
+        var javascript = new Entry("app.mjs", false, "");
+        var typescript = new Entry("ui.tsx", false, "");
+        var json = new Entry("data.json", false, "");
+        var html = new Entry("index.html", false, "");
+        Assert.Equal(("Python", "Py"), (python.Kind, python.Glyph));
+        Assert.Equal(("C++", "C++"), (cplusplus.Kind, cplusplus.Glyph));
+        Assert.Equal(cplusplus.Glyph, cheader.Glyph);
+        Assert.Equal(("C#", "C#"), (csharp.Kind, csharp.Glyph));
+        Assert.Equal(("JavaScript", "JS"), (javascript.Kind, javascript.Glyph));
+        Assert.Equal(("TypeScript", "TS"), (typescript.Kind, typescript.Glyph));
+        Assert.Equal(("JSON", "{}"), (json.Kind, json.Glyph));
+        Assert.Equal(("HTML", "H"), (html.Kind, html.Glyph));
+        Assert.Equal(5, new[] { python.IconColor, cplusplus.IconColor, csharp.IconColor, javascript.IconColor, typescript.IconColor }
+            .Distinct().Count());
+        Assert.NotEqual(python.Glyph, cplusplus.Glyph);
+        Assert.NotEqual(json.IconColor, html.IconColor);
+        Assert.Equal("CMake", new Entry("CMakeLists.txt", false, "").Kind);
+        Assert.Equal("Makefile", new Entry("Makefile", false, "").Kind);
+        Assert.False(python.Photo);
+    }
+
+    [Fact]
     public void PreviewReadsSubtitlesAndOpenDocumentText()
     {
         var path = Path.Combine(root, "sample.srt");
@@ -148,6 +176,22 @@ public partial class FeatureTests
         Assert.Throws<OperationCanceledException>(cancelled.Copy);
         Assert.Equal("123", File.ReadAllText(source));
         Assert.Equal("old", File.ReadAllText(dest));
+    }
+
+    [Fact]
+    public void KeepBothDirectoryUsesWholeFolderName()
+    {
+        var input = Directory.CreateDirectory(Path.Combine(root, "in")).FullName;
+        var source = Directory.CreateDirectory(Path.Combine(input, "Photos.2024")).FullName;
+        File.WriteAllText(Path.Combine(source, "a.txt"), "new");
+        var output = Directory.CreateDirectory(Path.Combine(root, "out")).FullName;
+        var existing = Directory.CreateDirectory(Path.Combine(output, "Photos.2024")).FullName;
+        File.WriteAllText(Path.Combine(existing, "a.txt"), "old");
+        var job = new TransferJob(new(source, output, false, Conflict.KeepBoth, true, 0));
+        job.Copy();
+        Assert.Empty(job.Errors);
+        Assert.Equal("old", File.ReadAllText(Path.Combine(existing, "a.txt")));
+        Assert.Equal("new", File.ReadAllText(Path.Combine(output, "Photos.2024 (2)", "a.txt")));
     }
 }
 public partial class FeatureTests

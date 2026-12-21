@@ -11,16 +11,14 @@ public sealed partial class BrowserPane
     {
         if (InUse || Model.Current.Length == 0) return;
         var old = PaneState();
-        await RestorePane(new(path, [], [], null));
-        if (Model.Error.Length == 0) BackgroundTabs.Add(old);
+        if (await RestorePane(new(path, [], [], null))) BackgroundTabs.Add(old);
     }
 
     internal async void SwitchPaneTab(NavigationState state, bool close = false)
     {
         if (InUse) return;
         var old = PaneState();
-        await RestorePane(state);
-        if (Model.Error.Length != 0) return;
+        if (!await RestorePane(state)) return;
         BackgroundTabs.Remove(state);
         if (!close) BackgroundTabs.Add(old);
     }
@@ -40,8 +38,10 @@ public sealed partial class BrowserPane
         tabActive = active;
         if (!active)
         {
+            CancelSystemMenu();
             StopUsage();
             ClosePreview();
+            CancelInline();
             if (!interacting) ClearCatalogs();
         }
         else if (IsLoaded) ResetUsage();
@@ -74,39 +74,65 @@ public sealed partial class BrowserPane
         ResetUsage();
     }
 
-    CancellationTokenSource? refreshPending;
+    string? refreshFolder;
+    long refreshAfter;
+
     async void OnTransfer(TransferSpec job)
     {
         if (!tabActive) return;
         if (!job.Destination.Equals(Model.Current, StringComparison.OrdinalIgnoreCase) &&
             !(job.Move && Path.GetDirectoryName(job.Source)?.Equals(Model.Current, StringComparison.OrdinalIgnoreCase) == true)) return;
-        refreshPending?.Cancel();
-        using var request = refreshPending = new();
-        try
-        {
-            await Task.Delay(300, request.Token);
-            if (tabActive && IsLoaded && !Model.Searching && !InUse && !fileMenuOpen && !Model.TemporaryOrder &&
-                !Model.HasConditions && Model.Filter.Length == 0) await RefreshListing();
-        }
-        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        finally { if (request == refreshPending) refreshPending = null; }
+        // One trailing refresh per pane. A run of small files should not create and
+        // cancel thousands of delays on the dispatcher.
+        refreshAfter = Environment.TickCount64 + 300;
+        bool waiting = refreshFolder != null;
+        refreshFolder = Model.Current;
+        if (waiting) return;
+        long remaining;
+        while ((remaining = refreshAfter - Environment.TickCount64) > 0)
+            await Task.Delay((int)remaining);
+
+        var folder = refreshFolder;
+        refreshFolder = null;
+        if (folder == Model.Current && tabActive && IsLoaded && !Model.Searching && !InUse &&
+            !fileMenuOpen && !Model.TemporaryOrder && dragRows == null && boxPointer == null)
+            await RefreshListing();
     }
 
-    async Task RefreshListing()
+    Task RefreshListing() => Model.RefreshCommand.ExecuteAsync(null);
+
+    ListingPosition? CaptureListing(bool history)
     {
-        var selected = SelectedRows().Select(e => e.Path).ToHashSet(StringComparer.Ordinal);
         int first = Files.ItemsPanelRoot switch
         {
             Microsoft.UI.Xaml.Controls.ItemsStackPanel panel => panel.FirstVisibleIndex,
             Microsoft.UI.Xaml.Controls.ItemsWrapGrid tiles => tiles.FirstVisibleIndex,
             _ => -1
         };
-        var anchor = first > 0 && first < Model.Entries.Length ? Model.Entries[first].Path : null;
-        await Model.RefreshCommand.ExecuteAsync(null);
-        if (Model.Error.Length > 0 || !IsLoaded) return;
-        if (selected.Count > 0) SelectMatching(row => selected.Contains(row.Path));
-        if (anchor != null && Model.Entries.FirstOrDefault(row => row.Path == anchor) is { } top)
+        var rows = Model.Entries;
+        string? top = first > 0 && first < rows.Length ? rows[first].Path : null;
+        int count = listingRows.SelectionCount;
+        // Do not retain tens of thousands of paths for each history step or
+        // silently turn a large selection into a partial one.
+        if (history && count > 4096) count = 0;
+        if (count == 0 && top == null) return null;
+        HashSet<string> selected = new(count, StringComparer.Ordinal);
+        if (count != 0)
+            foreach (var range in listingRows.GetSelectedRanges())
+            {
+                int end = Math.Min(range.LastIndex, rows.Length - 1);
+                for (int i = range.FirstIndex; i <= end; i++) selected.Add(rows[i].Path);
+            }
+        return new(top, selected);
+    }
+
+    void RestoreListing(ListingPosition position)
+    {
+        if (!IsLoaded) return;
+        if (position.Selected.Count != 0) SelectMatching(row => position.Selected.Contains(row.Path));
+        if (position.Top != null && Model.Entries.FirstOrDefault(row => row.Path == position.Top) is { } top)
             Files.ScrollIntoView(top, Microsoft.UI.Xaml.Controls.ScrollIntoViewAlignment.Leading);
+        else if (Files.SelectedItem != null) Files.ScrollIntoView(Files.SelectedItem);
     }
 
     FileSystemWatcher? listing;
@@ -135,7 +161,7 @@ public sealed partial class BrowserPane
                     while (fileMenuOpen || InUse || dragRows != null || boxPointer != null ||
                         Editor.FocusState != Microsoft.UI.Xaml.FocusState.Unfocused);
                     Interlocked.Exchange(ref pending, 0);
-                    if (Model.Searching || Model.TemporaryOrder || Model.HasConditions || Model.Filter.Length != 0) return;
+                    if (Model.Searching || Model.TemporaryOrder) return;
                     await RefreshListing();
                 });
             }
@@ -264,7 +290,7 @@ public sealed partial class BrowserPane
             // A reset during a drag would release the pointer and discard the selection.
             while (boxPointer != null || dragRows != null || fileMenuOpen || interacting) await Task.Delay(75, token);
             foreach (var row in sizes) usage[row.Path] = row;
-            var selected = Files.SelectedItems.Cast<Entry>().Select(e => e.Path).ToHashSet();
+            var selected = SelectedRows().Select(e => e.Path).ToHashSet();
             showingUsage = true;
             Model.SetUsage(usage);
             if (selected.Count > 0) SelectMatching(row => selected.Contains(row.Path));

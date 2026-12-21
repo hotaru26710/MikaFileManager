@@ -10,8 +10,26 @@ public static class TreeScan
 
     public static void CheckDirectory(string path)
     {
-        for (var dir = new DirectoryInfo(path); dir != null; dir = dir.Parent)
-            if (!dir.Exists || Unsafe(dir)) throw new IOException($"目录不可用或属于链接、云占位符：{dir}");
+        string current;
+        try { current = Path.GetFullPath(path); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            throw new IOException($"目录不可用或属于链接、云占位符：{path}", ex);
+        }
+        while (true)
+        {
+            FileAttributes attributes;
+            try { attributes = File.GetAttributes(current); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                throw new IOException($"目录不可用或属于链接、云占位符：{current}", ex);
+            }
+            if ((attributes & FileAttributes.Directory) == 0 || Unsafe(attributes))
+                throw new IOException($"目录不可用或属于链接、云占位符：{current}");
+            var parent = Path.GetDirectoryName(current);
+            if (parent == null || parent.Length == 0 || parent == current) break;
+            current = parent;
+        }
     }
 
     public static IEnumerable<FileSystemInfo> Walk(string root, CancellationToken token,

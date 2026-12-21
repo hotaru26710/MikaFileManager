@@ -22,31 +22,58 @@ public sealed partial class BrowserPane
     bool PreviewOpen => PreviewPane.Visibility == Visibility.Visible;
     CancellationTokenSource? loading;
     readonly List<IDisposable> resources = [];
+    ContentControl? previewHost;
+    MediaPlayerElement? videoElement;
+    Windows.Media.Playback.MediaPlayer? videoPlayer;
 
     void ReleaseContent()
     {
         loading?.Cancel();
         loading?.Dispose();
         loading = null;
+        var host = previewHost;
+        previewHost = null;
+        var element = videoElement;
+        var player = videoPlayer;
+        videoElement = null;
+        videoPlayer = null;
+        if (element != null || player != null)
+        {
+            // Unload the presenter and detach it from the player before disposing the
+            // player. Disposing a MediaPlayer while its MediaPlayerElement is still in
+            // the live tree leaves the video surface composited over the file list.
+            if (host != null) host.Content = null;
+            if (element != null)
+            {
+                try { element.SetMediaPlayer(null); } catch { }
+            }
+            if (player != null)
+            {
+                try { player.Pause(); } catch { }
+                try { player.Source = null; } catch { }
+            }
+            player?.Dispose();
+        }
         foreach (var item in resources.AsEnumerable().Reverse()) item.Dispose();
         resources.Clear();
     }
 
     void ClosePreview()
     {
-        ReleaseContent();
-        showingMultiple = false;
         PreviewPane.Visibility = Visibility.Collapsed;
         PreviewPane.Child = null;
-        PreviewToggle.IsChecked = false;
         var window = floating;
         floating = null;
+        if (window != null) window.Content = null;
+        ReleaseContent();
+        showingMultiple = false;
+        PreviewToggle.IsChecked = false;
         window?.Close();
     }
 
     bool PreviewKey(VirtualKey key, bool repeat)
     {
-        if (key == VirtualKey.Space && Files.SelectedItem is Entry)
+        if (key == VirtualKey.Space && listingRows.FirstSelected != null)
         {
             if (!repeat)
             {
@@ -69,18 +96,23 @@ public sealed partial class BrowserPane
     {
         if (Files.Items.Count == 0) return;
         int i = Math.Clamp(Files.SelectedIndex + offset, 0, Files.Items.Count - 1);
-        Files.SelectedItems.Clear();
+        ClearSelection();
         Files.SelectedIndex = i;
         Files.ScrollIntoView(Files.SelectedItem);
     }
 
     void TogglePreview(object sender, RoutedEventArgs args)
     {
+        if (InUse) return;
         if (PreviewOpen || floating != null) ClosePreview();
         else OpenPreview();
     }
 
-    void FitPreview(object sender, SizeChangedEventArgs args) => FitPreviewWidth();
+    void FitPreview(object sender, SizeChangedEventArgs args)
+    {
+        FitPreviewWidth();
+        PropertyHost.Width = Math.Clamp(args.NewSize.Width - 16, 0, 368);
+    }
 
     void FitPreviewWidth()
     {
@@ -108,8 +140,8 @@ public sealed partial class BrowserPane
     async void RenderPreview()
     {
         if (!PreviewOpen && floating == null) return;
-        if (Files.SelectedItems.Count > 1 && showingMultiple) return;
-        showingMultiple = Files.SelectedItems.Count > 1;
+        if (listingRows.SelectionCount > 1 && showingMultiple) return;
+        showingMultiple = listingRows.SelectionCount > 1;
         ReleaseContent();
         loading = new();
         var token = loading.Token;
@@ -123,6 +155,7 @@ public sealed partial class BrowserPane
         var info = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 3 };
         var host = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch, Content = T("正在加载…") };
+        previewHost = host;
         static ScrollViewer Strip(StackPanel content) => new()
         {
             Content = content, HorizontalScrollMode = ScrollMode.Enabled,
@@ -159,10 +192,10 @@ public sealed partial class BrowserPane
             if (error != null) System.Diagnostics.Debug.WriteLine(error);
             ReleaseContent();
             options.Children.Clear();
-            host.Content = new TextBlock { Text = Files.SelectedItems.Count == 0 ? T("请选择文件") : T("没有预览"),
+            host.Content = new TextBlock { Text = listingRows.SelectionCount == 0 ? T("请选择文件") : T("没有预览"),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = .72 };
         }
-        if (Files.SelectedItems.Count != 1 || Files.SelectedItem is not Entry { Folder: false } item)
+        if (listingRows.SelectionCount != 1 || listingRows.FirstSelected is not Entry { Folder: false } item)
         {
             Unavailable();
             return;
@@ -172,7 +205,7 @@ public sealed partial class BrowserPane
             Tool(options, T("解压到新文件夹"), () =>
             {
                 if (!InUse) _ = CreateOutput(T("解压到新文件夹"), Path.GetFileNameWithoutExtension(item.Name),
-                    (name, cancellation) => ExplorerFiles.ExtractAsync(item.Path, name, cancellation), item.Location, true);
+                    (name, token, progress) => ExplorerFiles.ExtractAsync(item.Path, name, token, progress), item.Location, true);
             });
         try
         {
@@ -238,7 +271,7 @@ public sealed partial class BrowserPane
                 var player = new Windows.Media.Playback.MediaPlayer { AutoPlay = false };
                 var source = MediaSource.CreateFromStream(stream, file.ContentType);
                 resources.Add(source);
-                resources.Add(player);
+                videoPlayer = player;
                 player.MediaOpened += (_, _) => DispatcherQueue.TryEnqueue(() =>
                 {
                     if (!token.IsCancellationRequested) info.Text += $" · {player.PlaybackSession.NaturalDuration:g} · {player.PlaybackSession.NaturalVideoWidth}×{player.PlaybackSession.NaturalVideoHeight}";
@@ -246,6 +279,7 @@ public sealed partial class BrowserPane
                 player.MediaFailed += (_, e) => DispatcherQueue.TryEnqueue(() => { if (!token.IsCancellationRequested) Unavailable(); });
                 var element = new MediaPlayerElement { AreTransportControlsEnabled = true };
                 element.SetMediaPlayer(player);
+                videoElement = element;
                 host.Content = element;
                 player.Source = source;
                 try

@@ -29,14 +29,56 @@ public sealed class DragOrderTests : IDisposable
         => Assert.Equal(expected, DropTarget.Hit(folder, y, 34));
 
     [Theory]
-    [InlineData(true, false, false, false)]
-    [InlineData(true, true, false, true)]
-    [InlineData(true, true, true, true)]
-    [InlineData(false, false, false, true)]
-    [InlineData(false, false, true, false)]
-    [InlineData(false, true, true, true)]
-    public void PreviewAndDropShareModifierRules(bool folder, bool ctrl, bool shift, bool copy)
-        => Assert.Equal(copy, DropTarget.ShouldCopy(folder, ctrl, shift));
+    [InlineData(@"C:\", @"c:\out", false, false, false, DropEffect.Move)]
+    [InlineData(@"C:\", @"D:\out", false, false, false, DropEffect.Copy)]
+    [InlineData(@"C:\", @"C:\out", true, false, false, DropEffect.Copy)]
+    [InlineData(@"C:\", @"D:\out", false, true, false, DropEffect.Move)]
+    [InlineData(@"C:\", @"C:\out", true, true, false, DropEffect.Link)]
+    [InlineData(@"C:\", @"D:\out", false, false, true, DropEffect.Link)]
+    [InlineData(null, @"D:\out", false, false, false, DropEffect.Copy)]
+    [InlineData(null, @"D:\out", false, true, false, DropEffect.Move)]
+    [InlineData(@"\\host\share", @"\\host\share\out", false, false, false, DropEffect.Move)]
+    [InlineData(@"\\host\share", @"\\host\other\out", false, false, false, DropEffect.Copy)]
+    public void PreviewAndDropShareModifierRules(string? source, string target, bool ctrl, bool shift, bool alt, DropEffect expected)
+        => Assert.Equal(expected, DropTarget.Effect(source, target, ctrl, shift, alt));
+
+    [Fact]
+    public void DestinationBarRejectsVirtualLocationsDescendantsAndRedundantMoves()
+    {
+        var folder = root.CreateSubdirectory("work");
+        var sibling = root.CreateSubdirectory("workshop");
+        var rows = new[] { new Entry(folder.FullName, true, "") };
+        Assert.False(DropTarget.CanTransferTo(rows, Browser.Bin, false));
+        Assert.False(DropTarget.CanTransferTo(rows, Browser.Computer, true));
+        Assert.False(DropTarget.CanTransferTo(rows, folder.FullName, true));
+        Assert.False(DropTarget.CanTransferTo(rows, Path.Combine(folder.FullName, "child"), false));
+        Assert.False(DropTarget.CanTransferTo(rows, root.FullName, true));
+        Assert.True(DropTarget.CanTransferTo(rows, root.FullName, false));
+        Assert.True(DropTarget.CanTransferTo(rows, sibling.FullName, true));
+    }
+
+    [Fact]
+    public void MixedSelectionsCannotDefaultToMove()
+    {
+        Assert.Null(DropTarget.CommonRoot([]));
+        Assert.Null(DropTarget.CommonRoot([new(@"C:\one", false, ""), new(@"D:\two", false, "")]));
+        Assert.Equal(@"C:\", DropTarget.CommonRoot([new(@"C:\one", false, ""), new(@"c:\two", true, "")]));
+    }
+
+    [Fact]
+    public void DroppingShortcutsPreservesExistingFilesAndTargets()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = root.CreateSubdirectory("source");
+        var output = root.CreateSubdirectory("out");
+        var original = Path.Combine(output.FullName, "source.lnk");
+        File.WriteAllText(original, "keep");
+        var path = ShellLink.CreateIn(new(folder.FullName, true, ""), output.FullName);
+        Assert.Equal("source (2).lnk", Path.GetFileName(path));
+        Assert.Equal("keep", File.ReadAllText(original));
+        Assert.Equal(folder.FullName, ShellLink.Target(path));
+        Assert.True(Directory.Exists(folder.FullName));
+    }
 
     [Fact]
     public async Task MovingNonAdjacentRowsPreservesDisplayOrderAndFiles()

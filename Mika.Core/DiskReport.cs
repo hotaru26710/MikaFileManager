@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 
 namespace Mika.Core;
@@ -22,14 +24,38 @@ public record DiskReport(DiskItem[] Files, int Skipped)
         catalog.Update(token);
         Dictionary<string,DiskItem> files = [];
         int skipped = 0;
-        foreach (var item in catalog.Find((e,_) => !e.Folder, token))
+        var options = new ParallelOptions
         {
+            MaxDegreeOfParallelism = Math.Min(3, Environment.ProcessorCount), CancellationToken = token
+        };
+        foreach (var batch in catalog.Find((e, _) => !e.Folder, token).Chunk(256))
+        {
+            var found = new DiskItem?[batch.Length];
+            int failed = 0;
             try
             {
-                var f = FolderUsage.Inspect(item.Path);
-                files.TryAdd(f.Id, new(item.Path, f.Id, f.Bytes, f.Allocation, f.Links, item.Modified!.Value));
+                Parallel.For(0, batch.Length, options, i =>
+                {
+                    var item = batch[i];
+                    try
+                    {
+                        var f = FolderUsage.Inspect(item.Path);
+                        found[i] = new(item.Path, f.Id, f.Bytes, f.Allocation, f.Links, item.Modified!.Value);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        Interlocked.Increment(ref failed);
+                    }
+                });
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { skipped++; }
+            catch (AggregateException ex) when (ex.InnerExceptions.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
+                throw;
+            }
+            skipped += failed;
+            foreach (var f in found)
+                if (f != null) files.TryAdd(f.Id, f);
         }
         var drive = new DriveInfo(Path.GetPathRoot(root)!);
         store.Put("space", PlatformStore.NewId(), new SpaceSample(root, DateTimeOffset.UtcNow,
@@ -41,28 +67,79 @@ public record DiskReport(DiskItem[] Files, int Skipped)
         return new([.. files.Values], skipped + catalog.Skipped);
     }
 
-    static string Digest(DiskItem file, bool partial, CancellationToken token)
+    const int HashBufferSize = 65536;
+
+    static List<DiskItem[]> DuplicateGroups(IGrouping<long, DiskItem> size, CancellationToken token)
     {
-        PlatformJob.Checkpoint(token);
-        using var input = File.OpenRead(file.Path);
+        var files = size.ToArray();
+        var buffer = ArrayPool<byte>.Shared.Rent(HashBufferSize);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        byte[] buffer = new byte[65536];
-        do
+        try
         {
-            int count = input.ReadAtLeast(buffer, buffer.Length, false);
-            hash.AppendData(buffer, 0, count);
-            PlatformJob.Checkpoint(token);
-            if (count < buffer.Length) break;
-        } while (!partial);
-        return Convert.ToHexString(hash.GetHashAndReset());
+            string DigestFile(DiskItem file, bool partial)
+            {
+                PlatformJob.Checkpoint(token);
+                using var input = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1, FileOptions.SequentialScan);
+                do
+                {
+                    PlatformJob.Checkpoint(token);
+                    int count = input.ReadAtLeast(buffer, HashBufferSize, false);
+                    if (count == 0) break;
+                    hash.AppendData(buffer, 0, count);
+                    if (count < HashBufferSize) break;
+                } while (!partial);
+                return Convert.ToHexString(hash.GetHashAndReset());
+            }
+            var prefix = new (DiskItem Item, string Hash)[files.Length];
+            for (int i = 0; i < files.Length; i++) prefix[i] = (files[i], DigestFile(files[i], true));
+            List<DiskItem[]> groups = [];
+            foreach (var samePrefix in prefix.GroupBy(x => x.Hash, StringComparer.Ordinal).Where(g => g.Count() > 1))
+            {
+                // Files no larger than the prefix buffer were already hashed in full.
+                if (size.Key <= HashBufferSize)
+                {
+                    groups.Add(Order(samePrefix.Select(x => x.Item)));
+                    continue;
+                }
+                var full = new (DiskItem Item, string Hash)[samePrefix.Count()];
+                int index = 0;
+                foreach (var entry in samePrefix) full[index++] = (entry.Item, DigestFile(entry.Item, false));
+                foreach (var sameContent in full.GroupBy(x => x.Hash, StringComparer.Ordinal).Where(g => g.Count() > 1))
+                    groups.Add(Order(sameContent.Select(x => x.Item)));
+            }
+            return groups;
+        }
+        finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
+        static DiskItem[] Order(IEnumerable<DiskItem> group) => group.OrderByDescending(f => f.Modified).ToArray();
     }
 
     public IEnumerable<DiskItem[]> Duplicates(CancellationToken token)
     {
-        foreach (var size in Files.GroupBy(f => f.Bytes).Where(g => g.Count() > 1))
-        foreach (var prefix in size.GroupBy(f => Digest(f,true,token)).Where(g => g.Count() > 1))
-        foreach (var group in prefix.GroupBy(f => Digest(f,false,token)).Where(g => g.Count() > 1))
-            yield return group.OrderByDescending(f => f.Modified).ToArray();
+        const int batchSize = 32;
+        var sizes = Files.GroupBy(f => f.Bytes).Where(g => g.Count() > 1).ToArray();
+        var options = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount), CancellationToken = token
+        };
+        for (int start = 0; start < sizes.Length; start += batchSize)
+        {
+            int count = Math.Min(batchSize, sizes.Length - start);
+            var results = new List<DiskItem[]>?[count];
+            try
+            {
+                Parallel.For(0, count, options, i => results[i] = DuplicateGroups(sizes[start + i], token));
+            }
+            catch (AggregateException ex) when (ex.InnerExceptions.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
+                throw;
+            }
+            foreach (var group in results)
+            {
+                if (group == null) continue;
+                foreach (var items in group) yield return items;
+            }
+        }
     }
 
     public static DiskItem Keep(DiskItem[] group,string strategy,string preferred) => strategy switch

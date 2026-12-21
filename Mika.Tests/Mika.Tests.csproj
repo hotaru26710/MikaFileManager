@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../tools/ClipboardProbe.cs" Link="ClipboardProbe.cs" />
     <None Include="../sdk/python.json" Link="python.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

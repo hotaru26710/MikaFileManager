@@ -1,6 +1,7 @@
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -56,33 +57,25 @@ public sealed partial class BrowserPane
     {
         QuickActions.Visibility = Show(FileToolbar.ActualWidth >= 620 && !Model.InBin);
         foreach (Button button in QuickActions.Children)
-            button.IsEnabled = Model.Idle && Available((ActionId)button.Tag);
+            button.IsEnabled = Model.Idle && inlineMode == InlineMode.None && Available((ActionId)button.Tag);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern uint GetClipboardSequenceNumber();
 
-    bool Available(ActionId id) => Model.InBin ? id == ActionId.All : id switch
+    bool Available(ActionId id) => Model.InBin ? id == ActionId.All || id == ActionId.Delete && listingRows.SelectionCount > 0 : id switch
     {
         ActionId.Paste or ActionId.All => true,
-        _ => Files.SelectedItems.Count > 0
+        _ => listingRows.SelectionCount > 0
     };
 
     void SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (args.AddedItems.Count + args.RemovedItems.Count > 8 && Files.ItemsPanelRoot is { } panel)
-        {
-            // Select-all may affect thousands of rows. Recycled rows repaint on RowChanged.
+        CancelSystemMenu();
+        if (Files.ItemsPanelRoot is { } panel)
             foreach (var item in panel.Children)
                 if (item is ListViewItem { ContentTemplateRoot: Grid row } container)
-                    PaintSelection(row, isSelected: container.IsSelected);
-        }
-        else
-        {
-            foreach (var item in args.AddedItems.Concat(args.RemovedItems))
-                if (Files.ContainerFromItem(item) is ListViewItem { ContentTemplateRoot: Grid row })
-                    PaintSelection(row);
-        }
+                    PaintSelection(row, listingRows.IsSelected(Files.IndexFromContainer(container)));
         UpdateQuickActions();
         RenderPreview();
         if (!selectionSummaryPending)
@@ -92,17 +85,18 @@ public sealed partial class BrowserPane
     static Entry? Row(object source)
     {
         for (var el = source as DependencyObject; el != null; el = VisualTreeHelper.GetParent(el))
-            if (el is ListViewItem { Content: Entry entry }) return entry;
+            if (el is Button { Name: "GroupHeading" }) return null;
+            else if (el is ListViewItem { Content: Entry entry }) return entry;
         return null;
     }
 
     void ContextMenu(object sender, RightTappedRoutedEventArgs e)
     {
         e.Handled = true;
-        if (Model.Busy) return;
+        if (InUse) return;
         var row = Row(e.OriginalSource);
-        if (row == null) Files.SelectedItems.Clear();
-        else if (!Files.SelectedItems.Contains(row)) Files.SelectedItem = row;
+        if (row == null) ClearSelection();
+        else if (!listingRows.IsSelected(listingRows.IndexOf(row))) Files.SelectedItem = row;
         if (row != null && !Model.InBin && Down(VirtualKey.Shift))
         {
             ShowSystemMenu(SelectedRows(), true);
@@ -111,7 +105,49 @@ public sealed partial class BrowserPane
         CreateMenu().ShowAt(Files, e.GetPosition(Files));
     }
 
-    void MoreActions(object sender, RoutedEventArgs args) => CreateMenu().ShowAt(More);
+    FrameworkElement KeyboardMenuTarget(DependencyObject? focus)
+    {
+        if (listingRows.SelectionCount == 0) return Files;
+        var (first, last) = Files.ItemsPanelRoot switch
+        {
+            ItemsStackPanel rows => (rows.FirstVisibleIndex, rows.LastVisibleIndex),
+            ItemsWrapGrid tiles => (tiles.FirstVisibleIndex, tiles.LastVisibleIndex),
+            _ => (-1, -1)
+        };
+        if (first < 0) return Files;
+        for (var el = focus; el != null && el != Files; el = VisualTreeHelper.GetParent(el))
+        {
+            if (el is not ListViewItem item) continue;
+            int index = Files.IndexFromContainer(item);
+            if (index >= first && index <= last && listingRows.IsSelected(index)) return item;
+            break;
+        }
+        // Only inspect visible rows. A keyboard menu should never scroll the list.
+        for (int i = first; i <= last; i++)
+            if (listingRows.IsSelected(i) && Files.ContainerFromIndex(i) is ListViewItem row) return row;
+        return Files;
+    }
+
+    MenuFlyout OpenKeyboardMenu(DependencyObject? focus)
+    {
+        var target = KeyboardMenuTarget(focus);
+        var menu = CreateMenu();
+        var options = new FlyoutShowOptions { ShowMode = FlyoutShowMode.Standard };
+        if (target == Files) options.Position = new Windows.Foundation.Point(12, 12);
+        else
+        {
+            options.Position = new Windows.Foundation.Point(Math.Min(32, target.ActualWidth / 2), target.ActualHeight);
+            options.ExclusionRect = new Windows.Foundation.Rect(0, 0, target.ActualWidth, target.ActualHeight);
+        }
+        menu.ShowAt(target, options);
+        return menu;
+    }
+
+    void MoreActions(object sender, RoutedEventArgs args)
+    {
+        if (InUse) return;
+        CreateMenu().ShowAt(More);
+    }
 
     internal event Action<Entry>? ShareRequested;
 
@@ -124,24 +160,28 @@ public sealed partial class BrowserPane
         menu.Closed += (_, _) => fileMenuOpen = false;
         if (Model.InBin)
         {
-            var restore = new MenuFlyoutItem { Text = T("恢复"), IsEnabled = Files.SelectedItems.Count > 0 };
+            var restore = new MenuFlyoutItem { Text = T("恢复"), IsEnabled = listingRows.SelectionCount > 0 };
             restore.Click += async (_, _) => await Model.RestoreItems(SelectedRows());
             menu.Items.Add(restore);
+            var purge = new MenuFlyoutItem { Text = T("永久删除"), IsEnabled = Available(ActionId.Delete),
+                KeyboardAcceleratorTextOverride = "Delete" };
+            purge.Click += async (_, _) => await InvokeAsync(ActionId.Delete);
+            menu.Items.Add(purge);
             return menu;
         }
         AddExplorerActions(menu);
-        int position = Files.SelectedItems.Count == 1 ? 1 : 0;
+        int position = listingRows.SelectionCount == 1 ? 1 : 0;
         foreach (var command in Commands.Where(c => c.Id != ActionId.All && Available(c.Id)))
         {
-            var item = new MenuFlyoutItem { Text = command.Id == ActionId.Rename && Files.SelectedItems.Count > 1 ? T("批量重命名") : command.Label, KeyboardAcceleratorTextOverride = command.Shortcut,
+            var item = new MenuFlyoutItem { Text = command.Id == ActionId.Rename && listingRows.SelectionCount > 1 ? T("批量重命名") : command.Label, KeyboardAcceleratorTextOverride = command.Shortcut,
                 Icon = new FontIcon { Glyph = command.Icon }, IsEnabled = Available(command.Id) };
             item.Click += async (_, _) => await InvokeAsync(command.Id);
             menu.Items.Insert(position++, item);
         }
         menu.Items.Insert(position, new MenuFlyoutSeparator());
-        if (Files.SelectedItems.Count > 0)
+        if (listingRows.SelectionCount > 0)
         {
-            if (Files.SelectedItems.Count == 1 && Files.SelectedItems[0] is Entry { Folder: true } folder)
+            if (listingRows.SelectionCount == 1 && listingRows.FirstSelected is Entry { Folder: true } folder)
             {
                 var share = new MenuFlyoutItem { Text = T("共享此文件夹"), Icon = new FontIcon { Glyph = "\uE72D" } };
                 share.Click += (_, _) => ShareRequested?.Invoke(folder);
@@ -194,8 +234,23 @@ public sealed partial class BrowserPane
 
     internal async void NavigationShortcut(KeyRoutedEventArgs e)
     {
-        if (InUse || Down(VirtualKey.Shift)) return;
+        if (e.Key == VirtualKey.Escape && (StopEdit() || CancelSystemMenu() || Model.CancelNavigation()))
+        {
+            e.Handled = true;
+            return;
+        }
+        if (!CanNavigate || Down(VirtualKey.Shift)) return;
         bool alt = Down(VirtualKey.Menu), ctrl = Down(VirtualKey.Control);
+        if (!alt && (ctrl && e.Key == VirtualKey.E || !ctrl && e.Key == VirtualKey.F3))
+        {
+            e.Handled = true;
+            if (!e.KeyStatus.WasKeyDown)
+            {
+                Model.CancelNavigation();
+                FocusSearchBox();
+            }
+            return;
+        }
         if (alt == ctrl) return;
         if ((alt && e.Key == VirtualKey.D) || (ctrl && e.Key == VirtualKey.L))
         {
@@ -226,6 +281,25 @@ public sealed partial class BrowserPane
 
     async void Shortcut(object sender, KeyRoutedEventArgs e)
     {
+        if (e.Key == VirtualKey.Escape && (StopEdit() || CancelSystemMenu() || Model.CancelNavigation()))
+        {
+            e.Handled = true;
+            return;
+        }
+        if (PropertyHost.Child != null)
+        {
+            var focus = FocusManager.GetFocusedElement(Root.XamlRoot) as DependencyObject;
+            while (focus != null && focus != PropertyHost && focus != Root && focus is not TextBox)
+                focus = VisualTreeHelper.GetParent(focus);
+            if (e.Key == VirtualKey.Escape && focus is not TextBox)
+            {
+                e.Handled = true;
+                CloseProperties();
+                if (focus == PropertyHost) FocusList();
+                return;
+            }
+            if (focus == PropertyHost) return;
+        }
         if (archiveRequest != null && e.Key == VirtualKey.Escape)
         {
             e.Handled = true;
@@ -243,10 +317,27 @@ public sealed partial class BrowserPane
         if (FilterBox.FocusState != FocusState.Unfocused || Editor.FocusState != FocusState.Unfocused) return;
         for (var el = FocusManager.GetFocusedElement(Root.XamlRoot) as DependencyObject; el != null; el = VisualTreeHelper.GetParent(el))
             if (el is TextBox) return;
+        if (e.Key == VirtualKey.Escape && destinationSources.Length > 0)
+        {
+            e.Handled = true;
+            CancelDestination(sender, e);
+            return;
+        }
         if (!Model.InComputer && !Model.InBin && ExplorerShortcut(e)) return;
+        if (!ctrl && !Down(VirtualKey.Menu) && Down(VirtualKey.Shift) && e.Key == VirtualKey.Delete)
+        {
+            e.Handled = true;
+            if (!e.KeyStatus.WasKeyDown) await InvokeAsync(ActionId.Delete, permanent: true);
+            return;
+        }
         if (Down(VirtualKey.Menu) || Down(VirtualKey.Shift)) return;
         if (Model.InComputer && e.Key != VirtualKey.F5) return;
         if (!ctrl && PreviewKey(e.Key, e.KeyStatus.WasKeyDown)) { e.Handled = true; return; }
+        if (!ctrl && !e.KeyStatus.WasKeyDown && e.Key == VirtualKey.Escape && CancelCut())
+        {
+            e.Handled = true;
+            return;
+        }
         ActionId? id = (ctrl, e.Key) switch
         {
             (true, VirtualKey.C) => ActionId.Copy,
@@ -264,9 +355,28 @@ public sealed partial class BrowserPane
         else await Model.RefreshCommand.ExecuteAsync(null);
     }
 
-    async Task InvokeAsync(ActionId id)
+    async Task InvokeAsync(ActionId id, bool permanent = false)
     {
-        if (Model.InComputer || Model.Busy || interacting || !Available(id) || Model.Current.Length == 0) return;
+        if (Model.InComputer || InUse || !Available(id) || Model.Current.Length == 0) return;
+        if (id == ActionId.Delete)
+        {
+            await DeleteSelection(SelectedRows(), permanent || Model.InBin);
+            return;
+        }
+        if (id == ActionId.Rename)
+        {
+            var selected = SelectedRows();
+            if (selected.Length == 1)
+            {
+                BeginRename(selected[0]);
+                return;
+            }
+        }
+        if (id is ActionId.Copy or ActionId.Cut)
+        {
+            await CopySelection(SelectedRows(), id == ActionId.Cut);
+            return;
+        }
         interacting = true;
         try
         {
@@ -278,60 +388,16 @@ public sealed partial class BrowserPane
             Entry[] selection = id == ActionId.Paste ? [] : SelectedRows();
             switch (id)
             {
-                case ActionId.Cut:
-                case ActionId.Copy:
-                    var package = new DataPackage { RequestedOperation = id == ActionId.Cut ?
-                        DataPackageOperation.Move : DataPackageOperation.Copy };
-                    package.SetStorageItems(await StorageItems(selection), false);
-                    Clipboard.SetContent(package);
-                    Model.Status = T(id == ActionId.Cut ? "已剪切" : "已复制") + " · " + F("{0} 项", selection.Length);
-                    break;
                 case ActionId.Paste:
-                    var sequence = GetClipboardSequenceNumber();
-                    var view = Clipboard.GetContent();
-                    if (!view.Contains(StandardDataFormats.StorageItems)) throw new IOException(T("剪贴板中没有文件。"));
-                    var operation = view.RequestedOperation == DataPackageOperation.Move ?
-                        DataPackageOperation.Move : DataPackageOperation.Copy;
-                    if (await Transfer(view, Model.Current, operation) && operation == DataPackageOperation.Move)
-                    {
-                        view.ReportOperationCompleted(operation);
-                        if (sequence != 0 && sequence == GetClipboardSequenceNumber()) Clipboard.Clear();
-                    }
+                    _ = PasteFiles(Model.Current);
                     break;
                 case ActionId.Rename:
-                    if (selection.Length > 1)
-                    {
-                        await RenameMany(selection);
-                        break;
-                    }
-                    var entry = selection.Single();
-                    var input = new TextBox { Text = entry.Name };
-                    input.Loaded += (_, _) =>
-                    {
-                        input.Focus(FocusState.Programmatic);
-                        input.Select(0, entry.Folder ? entry.Name.Length : Path.GetFileNameWithoutExtension(entry.Name).Length);
-                    };
-                    if (await Confirm(T("重命名"), input, T("确定")) && input.Text != entry.Name)
-                    {
-                        await Modify(FileAction.Rename, [entry.Path], input.Text);
-                        if (Model.Error.Length == 0) SelectPath(Path.Combine(entry.Location, input.Text));
-                    }
-                    break;
-                case ActionId.Delete:
-                    var sample = string.Join("\n", selection.Take(4).Select(i => i.Path));
-                    if (selection.Length > 4) sample += "\n" + F("另有 {0} 项", selection.Length - 4);
-                    var warning = new TextBlock
-                    {
-                        Text = T("将请求系统移入回收站。如果系统提示永久删除，确认后将无法从回收站还原。") + "\n\n" + sample,
-                        TextWrapping = TextWrapping.Wrap, MaxWidth = 440, MaxLines = 14, TextTrimming = TextTrimming.CharacterEllipsis
-                    };
-                    if (await Confirm(F("删除这 {0} 项？", selection.Length), warning, T("删除")))
-                        await Modify(FileAction.Delete, selection.Select(i => i.Path).ToArray(), "");
+                    if (selection.Length > 1) await RenameMany(selection);
                     break;
             }
         }
         catch (Exception error) { Model.Error = error.Message; }
-        finally { interacting = false; Files.Focus(FocusState.Programmatic); }
+        finally { interacting = false; if (inlineMode == InlineMode.None) Files.Focus(FocusState.Programmatic); }
     }
 
     async Task<bool> Confirm(string title, object content, string primary)
@@ -342,29 +408,160 @@ public sealed partial class BrowserPane
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
-    Task Modify(FileAction action, string[] paths, string target)
+    static readonly HashSet<string> deletingPaths = new(StringComparer.OrdinalIgnoreCase);
+
+    CancellationTokenSource? preparingDeletion;
+
+    async Task<DeletionPlan?> PrepareDeletion(Entry[] selection, bool permanent, string origin)
     {
-        var owner = ownerHandle;
-        Task Execute() => ShellFiles.ExecuteAsync(action, paths, target, owner);
-        return Model.ModifyAsync(() => action == FileAction.Rename
-            ? TrackEdit(T("重命名"), [(paths[0], Path.Combine(Path.GetDirectoryName(paths[0])!, target))], Execute)
-            : TrackDeletion(paths, Execute));
+        using var check = new CancellationTokenSource();
+        preparingDeletion = check;
+        var previous = Model.Status;
+        string? shown = null;
+        void Report(int count)
+        {
+            if (preparingDeletion != check || check.IsCancellationRequested || Model.Current != origin || Model.Busy) return;
+            UpdateNavigation();
+            Model.Status = shown = F("正在核对待删除项目 · {0:N0} 项", count);
+        }
+        try
+        {
+            if (selection.Length >= 128 || permanent && selection.Any(row => row.Folder)) Report(0);
+            var progress = new Progress<int>(Report);
+            var plan = await Task.Run(() => DeletionPlan.Capture(selection, permanent, check.Token, progress), check.Token);
+            check.Token.ThrowIfCancellationRequested();
+            return plan;
+        }
+        catch (OperationCanceledException) when (check.IsCancellationRequested)
+        {
+            if (Model.Current == origin && !Model.Busy) Model.Status = T("已取消");
+            return null;
+        }
+        finally
+        {
+            preparingDeletion = null;
+            if (shown != null && Model.Current == origin && Model.Status == shown) Model.Status = previous;
+            UpdateNavigation();
+        }
+    }
+
+    async Task DeleteSelection(Entry[] selection, bool permanent)
+    {
+        if (selection.Length == 0 || preparingDeletion != null) return;
+        bool inBin = Model.InBin;
+        string origin = Model.Current;
+        var paths = selection.Select(row => row.Path).ToArray();
+        if (paths.Any(deletingPaths.Contains)) return;
+        deletingPaths.UnionWith(paths);
+        PathEdit? edit = null;
+        bool finished = false;
+        try
+        {
+            var plan = await PrepareDeletion(selection, permanent, origin);
+            if (plan == null) return;
+            if (permanent || preferences.ConfirmRecycle)
+            {
+                if (!IsLoaded || !tabActive || Model.Current != origin) return;
+                var names = string.Join("\n", selection.Take(3).Select(row => row.OriginalPath ?? row.Path));
+                if (paths.Length > 3) names += "\n…";
+                if (plan.Count > paths.Length) names += "\n" + F("含子项共 {0:N0} 项", plan.Count);
+                if (permanent) names += "\n" + T("删除后无法还原。");
+                if (!await Confirm(F(permanent ? "永久删除 {0} 项？" : "将 {0} 项移入回收站？", paths.Length),
+                    new TextBlock { Text = names, TextWrapping = TextWrapping.Wrap }, T(permanent ? "永久删除" : "删除"))) return;
+            }
+            void ReportDeletion(int count)
+            {
+                if (!finished && Model.Current == origin)
+                    Model.Status = F("正在删除 {0} / {1} 项", Math.Min(count, plan.Count), plan.Count);
+            }
+            var progress = new Progress<int>(ReportDeletion);
+            if (inBin)
+            {
+                ReportDeletion(0);
+                await ShellFiles.PurgeAsync(plan, progress);
+            }
+            else
+            {
+                using var check = new CancellationTokenSource();
+                preparingDeletion = check;
+                var snapshots = new Progress<(int Completed, int Total)>(value =>
+                {
+                    if (preparingDeletion != check || check.IsCancellationRequested || Model.Current != origin) return;
+                    UpdateNavigation();
+                    Model.Status = F("正在保存版本 · {0:N0} / {1:N0}", value.Completed, value.Total);
+                });
+                void BeginDelete()
+                {
+                    if (preparingDeletion == check) preparingDeletion = null;
+                    UpdateNavigation();
+                    ReportDeletion(0);
+                }
+                try
+                {
+                    await ShellFiles.DeleteAsync(plan, ownerHandle, progress, check.Token, snapshots, BeginDelete);
+                }
+                catch (OperationCanceledException error) when (check.IsCancellationRequested &&
+                    error.CancellationToken == check.Token && plan.Completed == 0)
+                {
+                    if (Model.Current == origin) Model.Status = T("已取消");
+                    return;
+                }
+                finally
+                {
+                    if (preparingDeletion == check)
+                    {
+                        preparingDeletion = null;
+                        UpdateNavigation();
+                    }
+                    if (!permanent) edit = await RecordDeletion(plan);
+                }
+            }
+            finished = true;
+            if (IsLoaded && Model.Current == origin && !InUse && !Model.Searching)
+            {
+                await RefreshListing();
+                if (Model.Current == origin && Model.Error.Length == 0)
+                {
+                    Model.Status = F(permanent ? "已永久删除 {0} 项" : "已移入回收站 {0} 项", paths.Length);
+                    if (edit != null && PendingEdit(false)?.Edit == edit) OfferUndo(edit, Model.Status);
+                }
+            }
+        }
+        catch (Exception error)
+        {
+            finished = true;
+            if (IsLoaded && Model.Current == origin && !InUse && !Model.Searching) await RefreshListing();
+            Model.Error = error.Message;
+            if (edit != null && PendingEdit(false)?.Edit == edit && IsLoaded && Model.Current == origin)
+                OfferUndo(edit, F("已移入回收站 {0} 项", edit.Count));
+        }
+        finally { deletingPaths.ExceptWith(paths); }
     }
 
     static async Task<IStorageItem[]> StorageItems(Entry[] entries)
     {
-        var items = new List<IStorageItem>();
-        foreach (var entry in entries)
-            items.Add(entry.Folder ? await StorageFolder.GetFolderFromPathAsync(entry.Path)
-                : await StorageFile.GetFileFromPathAsync(entry.Path));
-        return items.ToArray();
+        var items = new IStorageItem[entries.Length];
+        await Parallel.ForEachAsync(Enumerable.Range(0, entries.Length),
+            new ParallelOptions { MaxDegreeOfParallelism = 8 }, async (i, token) =>
+            {
+                var entry = entries[i];
+                items[i] = entry.Folder ? await StorageFolder.GetFolderFromPathAsync(entry.Path).AsTask(token)
+                    : await StorageFile.GetFileFromPathAsync(entry.Path).AsTask(token);
+            });
+        return items;
     }
 
     void StartDrag(object sender, DragItemsStartingEventArgs e)
     {
-        if (boxPointer != null || Model.Busy || interacting) { e.Cancel = true; return; }
-        var entries = e.Items.Cast<Entry>().ToArray();
+        if (boxPointer != null || InUse) { e.Cancel = true; return; }
+        // WinUI omits SelectedItems for a virtualized selection. If the drag
+        // started on a different, unselected row, only that row can be dragged.
+        var entries = SelectedRows();
+        if (e.Items is { Count: 1 } && e.Items[0] is Entry origin && !entries.Contains(origin))
+            entries = [origin];
+        if (entries.Length == 0) { e.Cancel = true; return; }
         activeDrag = dragRows = entries;
+        sourceRoot = DropTarget.CommonRoot(entries);
         dragView = Model.Entries;
         handledHere = false;
         if (Model.InBin)
@@ -373,7 +570,8 @@ public sealed partial class BrowserPane
             e.Data.SetData(RestoreFormat, "restore");
             return;
         }
-        e.Data.RequestedOperation = DataPackageOperation.Copy | DataPackageOperation.Move;
+        e.Data.RequestedOperation = DataPackageOperation.Copy | DataPackageOperation.Move | DataPackageOperation.Link;
+        e.Data.SetData(InternalDragFormat, true);
         e.Data.SetDataProvider(StandardDataFormats.StorageItems, async request =>
         {
             var deferral = request.GetDeferral();
@@ -400,6 +598,7 @@ public sealed partial class BrowserPane
         previewOwner?.HidePreview();
         ClearHint();
         activeDrag = dragRows = dragView = null;
+        sourceRoot = null;
         if (!handledHere && e.DropResult == DataPackageOperation.Move && Model.Idle)
             await Model.RefreshCommand.ExecuteAsync(null);
         handledHere = false;
@@ -446,18 +645,22 @@ public sealed partial class BrowserPane
         expand.Begin();
     }
 
-    readonly record struct DropPlan(DataPackageOperation Operation, string? Directory = null, int Slot = -1,
-        bool FolderTarget = true);
+    readonly record struct DropPlan(DataPackageOperation Operation, string? Directory = null, int Slot = -1);
 
     DropPlan ResolveDrop(object sender, DragEventArgs e)
     {
         bool place = sender is Button or TextBlock;
         if ((Model.InBin || Model.InComputer) && !place) return default;
-        if (Model.Busy || interacting || !e.DataView.Contains(RestoreFormat) && !e.DataView.Contains(StandardDataFormats.StorageItems)) return default;
-        var operation = TransferOperation(e.AllowedOperations, true);
-        if (place && sender is FrameworkElement { Tag: string path }) return new(operation, path);
-        bool local = dragRows != null && !Model.Searching;
-        if (local && !ReferenceEquals(dragView, Model.Entries)) return default;
+        if (InUse || !e.DataView.Contains(RestoreFormat) && !e.DataView.Contains(StandardDataFormats.StorageItems)) return default;
+        var operation = TransferOperation(e.AllowedOperations, Model.Current);
+        if (place && sender is FrameworkElement { Tag: string path })
+        {
+            operation = TransferOperation(e.AllowedOperations, path);
+            if (SameFolderMove(operation, path)) return default;
+            return new(operation, path);
+        }
+        if (dragRows != null && !ReferenceEquals(dragView, Model.Entries)) return default;
+        bool local = dragRows != null && !Model.Searching && !Model.Grouped && operation == DataPackageOperation.Move;
         var point = e.GetPosition(Files);
         if (Files.ItemsPanelRoot != null)
         {
@@ -472,6 +675,14 @@ public sealed partial class BrowserPane
                 int index = Files.IndexFromContainer(item);
                 if (index < 0 || index >= Model.Entries.Length || !ReferenceEquals(Model.Entries[index], row)) continue;
                 double top = point.Y - y;
+                if (viewMode == 0 && row.HasGroupLabel)
+                {
+                    if (y < GroupHeight) break;
+                    top += GroupHeight;
+                    y -= GroupHeight;
+                    height -= GroupHeight;
+                }
+                if (row.Folder) operation = TransferOperation(e.AllowedOperations, row.Path);
                 if (viewMode != 0)
                 {
                     if (!row.Folder) break;
@@ -482,7 +693,8 @@ public sealed partial class BrowserPane
                 var zone = DropTarget.Hit(row.Folder, y, height);
                 if (row.Folder && (!local || zone == DropZone.Folder))
                 {
-                    if (dragRows?.Contains(row) == true || operation == DataPackageOperation.None) return default;
+                    if (dragRows?.Contains(row) == true || operation == DataPackageOperation.None ||
+                        SameFolderMove(operation, row.Path)) return default;
                     Hint(top, height, -1);
                     return new(operation, row.Path);
                 }
@@ -502,8 +714,15 @@ public sealed partial class BrowserPane
             }
             return default;
         }
-        // Preserve the existing copy default for drops on empty space from another view.
-        return new(TransferOperation(e.AllowedOperations, false), Model.Current, FolderTarget: false);
+        var fallback = TransferOperation(e.AllowedOperations, Model.Current);
+        if (SameFolderMove(fallback, Model.Current)) return default;
+        return new(fallback, Model.Current);
+
+        bool SameFolderMove(DataPackageOperation candidate, string directory) =>
+            candidate == DataPackageOperation.Move && activeDrag is { Length: > 0 } rows &&
+            rows.All(row => row.OriginalPath == null &&
+                string.Equals(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(row.Path)),
+                    Path.TrimEndingDirectorySeparator(directory), StringComparison.OrdinalIgnoreCase));
 
         DropPlan Insert(int slot, double edge)
         {
@@ -542,31 +761,56 @@ public sealed partial class BrowserPane
             {
                 if (dragRows is { } rows && Model.Reorder(rows, plan.Slot))
                 {
-                    Files.SelectedItems.Clear();
-                    foreach (var row in rows) Files.SelectedItems.Add(row);
+                    var selected = rows.ToHashSet(ReferenceEqualityComparer.Instance);
+                    SelectMatching(selected.Contains);
                 }
                 return;
             }
-            if (!await Transfer(e.DataView, plan.Directory!, plan.Operation))
+            if (!await DropFiles(e.DataView, plan.Directory!, plan.Operation))
                 e.AcceptedOperation = DataPackageOperation.None;
         }
         catch (Exception error) { e.AcceptedOperation = DataPackageOperation.None; Model.Error = error.Message; }
         finally { deferral.Complete(); }
     }
 
-    internal Task<bool> CopyFromTab(DataPackageView data) => Transfer(data, Model.Current, DataPackageOperation.Copy);
-
-    Task<bool> Transfer(DataPackageView data, string target, DataPackageOperation operation)
+    internal Task<bool> DropFiles(DataPackageView data, string target, DataPackageOperation operation)
     {
-        return ReadAndSchedule();
-
-        async Task<bool> ReadAndSchedule()
+        if (operation == DataPackageOperation.None || target is Browser.Bin or Browser.Computer) return Task.FromResult(false);
+        // Capture the immutable path selection before the drag ends. No StorageItem round trip or
+        // drag deferral while an internal job waits for the user to resolve a name conflict.
+        if (data.Contains(InternalDragFormat) && activeDrag is { Length: > 0 } rows)
         {
-            if (target == Browser.Bin) return false;
-            if (data.Contains(RestoreFormat) && activeDrag is { Length: > 0 } recycled && recycled.All(e => e.OriginalPath != null))
-                return await Model.RestoreItems(recycled, target);
-            var items = await data.GetStorageItemsAsync();
-            return await Schedule(items.Select(i => i.Path).ToArray(), target, operation == DataPackageOperation.Move);
+            if (operation == DataPackageOperation.Move && rows.All(row =>
+                row.Location.Equals(target, StringComparison.OrdinalIgnoreCase))) return Task.FromResult(false);
+            if (operation == DataPackageOperation.Link) _ = CreateLinks(rows, target);
+            else _ = Schedule(rows.Select(row => row.Path).ToArray(), target, operation == DataPackageOperation.Move);
+            return Task.FromResult(true);
         }
+        return Transfer(data, target, operation);
+    }
+
+    async Task<bool> CreateLinks(Entry[] rows, string target)
+    {
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var row in rows) ShellLink.CreateIn(row, target);
+            });
+            if (Model.Current == target && !InUse && !Model.Searching) await RefreshListing();
+            return true;
+        }
+        catch (Exception error) { Model.Error = error.Message; return false; }
+    }
+
+    async Task<bool> Transfer(DataPackageView data, string target, DataPackageOperation operation)
+    {
+        if (target is Browser.Bin or Browser.Computer) return false;
+        if (data.Contains(RestoreFormat) && activeDrag is { Length: > 0 } recycled && recycled.All(e => e.OriginalPath != null))
+            return await Model.RestoreItems(recycled, target);
+        var items = await data.GetStorageItemsAsync();
+        if (operation == DataPackageOperation.Link)
+            return await CreateLinks(items.Select(i => new Entry(i.Path, i.IsOfType(StorageItemTypes.Folder), "")).ToArray(), target);
+        return await Schedule(items.Select(i => i.Path).ToArray(), target, operation == DataPackageOperation.Move);
     }
 }
